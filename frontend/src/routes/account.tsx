@@ -7,7 +7,7 @@ import { ConnectedAccounts } from "@/components/auth/ConnectedAccounts";
 import { authHead, failureText, inputClass } from "@/components/auth/helpers";
 import { api } from "@/lib/api";
 import type { Profile } from "@/lib/api";
-import { useClearSession, useRefreshSession, useSession } from "@/lib/session";
+import { useClearSession, useRefreshSession, useSession, useSignOut } from "@/lib/session";
 
 export const Route = createFileRoute("/account")({
   head: authHead("My account"),
@@ -38,6 +38,7 @@ function Signed({ user }: { user: Profile }) {
   const navigate = useNavigate();
   const clear = useClearSession();
   const refresh = useRefreshSession();
+  const endSession = useSignOut();
   const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [password, setPassword] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -46,9 +47,14 @@ function Signed({ user }: { user: Profile }) {
   const marketing = user.consents.some((c) => c.type === "marketing" && c.withdrawnAt === null);
 
   const signOut = async () => {
-    await api.auth.logout();
-    clear();
-    await navigate({ to: "/" });
+    setMessage(null);
+    // Only reports success once the server has ended the session, so nobody walks away still signed in.
+    if (!(await endSession())) {
+      setMessage({
+        kind: "error",
+        text: "We could not sign you out. Check your connection and try again.",
+      });
+    }
   };
 
   const toggleMarketing = async (granted: boolean) => {

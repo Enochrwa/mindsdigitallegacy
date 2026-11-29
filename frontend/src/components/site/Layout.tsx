@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { LogOut, Menu, X } from "lucide-react";
 import { Mark } from "@/components/brand/Mark";
 import { Pattern } from "@/components/brand/Pattern";
 import { Button } from "@/components/ui/button";
 import { nav } from "@/lib/content";
-import { useSession } from "@/lib/session";
+import { useSession, useSignOut } from "@/lib/session";
 
 export function Logo({ onDark = false }: { onDark?: boolean }) {
   return (
@@ -22,7 +22,7 @@ export function Logo({ onDark = false }: { onDark?: boolean }) {
   );
 }
 
-function AccountLink({ onClick }: { onClick?: () => void }) {
+function AccountLink({ onClick, inMenu = false }: { onClick?: () => void; inMenu?: boolean }) {
   const session = useSession();
   // While loading (and on the server) show the sign-in link, so markup never depends on the cookie.
   const signedIn = session.status === "authenticated";
@@ -30,15 +30,77 @@ function AccountLink({ onClick }: { onClick?: () => void }) {
     <Link
       to={signedIn ? "/account" : "/login"}
       onClick={onClick}
-      className="rounded-lg px-3 py-2 text-sm font-semibold text-foreground/80 transition-colors hover:text-primary"
+      className={
+        // In the mobile menu this row must look like its neighbours (same size and weight).
+        inMenu
+          ? "rounded-md px-3 py-2 font-medium hover:bg-muted"
+          : "rounded-lg px-3 py-2 text-sm font-semibold text-foreground/80 transition-colors hover:text-primary"
+      }
     >
       {signedIn ? "My account" : "Sign in"}
     </Link>
   );
 }
 
+/** Last row of the mobile menu for a signed-in person. Says so if the server could not be reached. */
+function SignOutButton({ onDone }: { onDone: () => void }) {
+  const signOut = useSignOut();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const problem = useRef<HTMLParagraphElement>(null);
+
+  // On a short screen the message sits below the visible part of the scrolling menu; bring it into view.
+  useEffect(() => {
+    if (failed) problem.current?.scrollIntoView?.({ block: "nearest" });
+  }, [failed]);
+
+  const click = async () => {
+    setBusy(true);
+    setFailed(false);
+    const ok = await signOut();
+    setBusy(false);
+    if (ok) onDone();
+    else setFailed(true);
+  };
+
+  return (
+    <div className="mt-1 border-t border-border/70 pt-1">
+      <button
+        type="button"
+        onClick={() => void click()}
+        disabled={busy}
+        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left font-medium hover:bg-muted disabled:opacity-60"
+      >
+        <LogOut className="h-4 w-4" aria-hidden="true" />
+        {busy ? "Signing out…" : "Sign out"}
+      </button>
+      {failed && (
+        <p ref={problem} role="alert" className="px-3 pb-1 text-sm text-destructive">
+          We could not sign you out. Check your connection and try again.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const session = useSession();
+  const menuId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  // Escape closes the menu and puts the focus back on its button, as people using a keyboard expect.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      toggleRef.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur-md">
       <div className="container-mdl flex h-16 items-center justify-between gap-4">
@@ -64,12 +126,25 @@ export function SiteHeader() {
             <Link to="/contact">Contact us</Link>
           </Button>
         </div>
-        <button className="lg:hidden" onClick={() => setOpen(!open)} aria-label="Toggle menu">
+        <button
+          ref={toggleRef}
+          type="button"
+          className="-mr-2 p-2 lg:hidden"
+          onClick={() => setOpen(!open)}
+          aria-label="Toggle menu"
+          aria-expanded={open}
+          aria-controls={menuId}
+        >
           {open ? <X /> : <Menu />}
         </button>
       </div>
       {open && (
-        <nav className="container-mdl flex flex-col gap-1 pb-4 lg:hidden">
+        // The header is sticky, so a menu taller than the screen could not be scrolled. Cap it and let it scroll.
+        <nav
+          id={menuId}
+          aria-label="Menu"
+          className="container-mdl flex max-h-[calc(100dvh-4rem)] flex-col gap-1 overflow-y-auto overscroll-contain pb-4 lg:hidden"
+        >
           {[...nav, { to: "/contact", label: "Contact" } as const].map((n) => (
             <Link
               key={n.to}
@@ -80,7 +155,8 @@ export function SiteHeader() {
               {n.label}
             </Link>
           ))}
-          <AccountLink onClick={() => setOpen(false)} />
+          <AccountLink inMenu onClick={() => setOpen(false)} />
+          {session.status === "authenticated" && <SignOutButton onDone={() => setOpen(false)} />}
         </nav>
       )}
     </header>

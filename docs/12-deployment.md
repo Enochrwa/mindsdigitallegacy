@@ -138,7 +138,7 @@ After saving, **Redeploy** without the build cache.
 | Everyone hits "too many requests" together | `TRUST_PROXY` too low: all visitors look like one address | Set `TRUST_PROXY=2`, see section 7 |
 | First request after quiet is very slow | Render free plan sleeping | Paid plan, or accept for testing |
 | No emails arrive | No `EMAIL_*` configured | docs/06; check the Render log for `email not sent` |
-| Sign-in provider: `redirect_uri_mismatch` | Provider registered with the Render address | Register `https://mindsdigitallegacy-sigma.vercel.app/api/v1/auth/oauth/<provider>/callback` (docs/11) |
+| Sign-in provider: `redirect_uri_mismatch` | `API_PUBLIC_URL` on Render is not the website address, or the provider has a different address registered | Set `API_PUBLIC_URL` to `https://mindsdigitallegacy-sigma.vercel.app` and register `https://mindsdigitallegacy-sigma.vercel.app/api/v1/auth/oauth/<provider>/callback`. The Render log prints the exact address at start-up (docs/11, section 13.1) |
 
 ## 7. Verify `TRUST_PROXY` (one minute)
 

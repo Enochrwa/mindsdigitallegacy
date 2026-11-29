@@ -30,7 +30,7 @@ import {
   createMongoPostingRepository,
 } from "./modules/internships/internships.mongo.js";
 import { createMongoOAuthIdentityRepository } from "./modules/oauth/oauth.mongo.js";
-import { oauthSettings } from "./modules/oauth/oauth.config.js";
+import { oauthSettings, oauthStartupReport } from "./modules/oauth/oauth.config.js";
 import { createProviders } from "./modules/oauth/providers.js";
 import { createPurgeService, schedule } from "./modules/retention/purge.js";
 import { createMongoPurgeStore } from "./modules/retention/purge.mongo.js";
@@ -40,6 +40,17 @@ const SHUTDOWN_GRACE_MS = 10_000;
 async function main(): Promise<void> {
   const env = loadEnv();
   const logger = createLogger(env);
+
+  const oauthProviders = createProviders(oauthSettings(env));
+  // Print the exact callback address each provider must be given, and warn about a setup that cannot work.
+  const oauthReport = oauthStartupReport(env, [...oauthProviders.keys()]);
+  for (const r of oauthReport.redirects) {
+    logger.info(
+      { provider: r.provider, redirectUri: r.redirectUri },
+      "sign-in provider enabled: this exact redirect address must be registered in its console",
+    );
+  }
+  for (const warning of oauthReport.warnings) logger.warn(warning);
 
   if (env.MONGODB_URI === undefined) {
     logger.warn("MONGODB_URI is not set; running without a database (/ready will report 503)");
@@ -73,7 +84,7 @@ async function main(): Promise<void> {
     catalogueAdmin: createMongoCatalogueAdminRepository(),
     leadAdmin: createMongoLeadAdminRepository(),
     referrals: createMongoReferralRepository(),
-    oauthProviders: createProviders(oauthSettings(env)),
+    oauthProviders,
     oauthIdentities: createMongoOAuthIdentityRepository(),
     internshipPostings: createMongoPostingRepository(),
     internshipApplications: createMongoApplicationRepository(),

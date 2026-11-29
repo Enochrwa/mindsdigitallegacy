@@ -8,6 +8,7 @@ import { hasPassword } from "../users/users.types.js";
 import type { UserRepository } from "../users/users.repository.js";
 import type { User } from "../users/users.types.js";
 import type { OAuthIdentity, OAuthIdentityRepository } from "./oauth.repository.js";
+import { redirectUriFor } from "./oauth.config.js";
 import { PROVIDER_LABEL, ProviderError } from "./oauth.types.js";
 import type { ProviderAdapter, ProviderId } from "./oauth.types.js";
 import type { Sealer } from "./seal.js";
@@ -130,8 +131,7 @@ export function createOAuthService(deps: OAuthServiceDeps) {
   const { providers, identities, users, auth, audit, mailer, sealer, apiPublicUrl } = deps;
   const now = deps.now ?? ((): Date => new Date());
 
-  const redirectUri = (p: ProviderId): string =>
-    `${apiPublicUrl.replace(/\/+$/, "")}/api/v1/auth/oauth/${p}/callback`;
+  const redirectUri = (p: ProviderId): string => redirectUriFor(apiPublicUrl, p);
 
   async function record(
     action: AuditAction,
@@ -216,8 +216,17 @@ export function createOAuthService(deps: OAuthServiceDeps) {
   }
 
   return {
-    enabled: (): { id: ProviderId; label: string }[] =>
-      [...providers.values()].map((p) => ({ id: p.id, label: p.label })),
+    /**
+     * The providers switched on. `redirectUri` is the exact callback address this API sends to the provider, which
+     * is also what must be registered in the provider's console. It already appears in every sign-in redirect, so it
+     * is not a secret; showing it makes a mismatch a one-minute fix.
+     */
+    enabled: (): { id: ProviderId; label: string; redirectUri: string }[] =>
+      [...providers.values()].map((p) => ({
+        id: p.id,
+        label: p.label,
+        redirectUri: redirectUri(p.id),
+      })),
 
     /** Builds the provider address and the sealed state cookie. `userId` is set only for "link". */
     begin(
