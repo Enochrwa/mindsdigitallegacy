@@ -52,8 +52,9 @@ const internshipDeps = memoryInternshipDeps();
 
 /**
  * Pretend providers so the social sign-in screens can be tried with no keys and no internet. The "provider"
- * page is skipped: the browser goes straight back to the callback as a fixed demo person. Google and GitHub
- * both vouch for the email. Never part of a real server (see server.ts).
+ * page is skipped: the browser goes straight back to the callback as a fixed demo person. Google, GitHub and
+ * LinkedIn vouch for the email; Microsoft and Facebook do not, so they show the mailbox-code step (the code
+ * is printed in this console by the log mailer). Never part of a real server (see server.ts).
  */
 const devProviders = new Map<ProviderId, ProviderAdapter>(
   PROVIDER_IDS.map((id) => [
@@ -67,7 +68,7 @@ const devProviders = new Map<ProviderId, ProviderAdapter>(
           provider: id,
           subject: `dev-${id}-1`,
           email: `${id}.demo@example.rw`,
-          emailVerified: true,
+          emailVerified: id === "google" || id === "github" || id === "linkedin",
           name: `${PROVIDER_LABEL[id]} Demo`,
         }),
     },

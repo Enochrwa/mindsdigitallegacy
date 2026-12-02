@@ -80,8 +80,26 @@ const envSchema = z
     OAUTH_STATE_KEY: z.string().min(32).max(200).optional(),
     OAUTH_GOOGLE_CLIENT_ID: z.string().min(1).max(300).optional(),
     OAUTH_GOOGLE_CLIENT_SECRET: z.string().min(1).max(500).optional(),
+    OAUTH_MICROSOFT_CLIENT_ID: z.string().min(1).max(300).optional(),
+    OAUTH_MICROSOFT_CLIENT_SECRET: z.string().min(1).max(500).optional(),
     OAUTH_GITHUB_CLIENT_ID: z.string().min(1).max(300).optional(),
     OAUTH_GITHUB_CLIENT_SECRET: z.string().min(1).max(500).optional(),
+    OAUTH_FACEBOOK_CLIENT_ID: z.string().min(1).max(300).optional(),
+    OAUTH_FACEBOOK_CLIENT_SECRET: z.string().min(1).max(500).optional(),
+    OAUTH_LINKEDIN_CLIENT_ID: z.string().min(1).max(300).optional(),
+    OAUTH_LINKEDIN_CLIENT_SECRET: z.string().min(1).max(500).optional(),
+    /** "common" (work, school and personal), "organizations", "consumers", or one tenant id. */
+    OAUTH_MICROSOFT_TENANT: z
+      .string()
+      .regex(
+        /^(common|organizations|consumers|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
+      )
+      .default("common"),
+    /** Facebook Graph API version, for example v25.0. */
+    OAUTH_FACEBOOK_GRAPH_VERSION: z
+      .string()
+      .regex(/^v\d{1,2}\.\d$/)
+      .default("v25.0"),
     /** Per-client cap on browser CSP violation reports. */
     RATE_LIMIT_CSP_REPORTS_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(30),
     /** Days between an account deletion request and permanent removal of its data. Confirm with counsel. */
@@ -91,7 +109,7 @@ const envSchema = z
   })
   .superRefine((env, ctx) => {
     // A provider needs both halves of its keys, or neither. Half-configured is always a mistake.
-    for (const name of ["GOOGLE", "GITHUB"] as const) {
+    for (const name of ["GOOGLE", "MICROSOFT", "GITHUB", "FACEBOOK", "LINKEDIN"] as const) {
       const id = env[`OAUTH_${name}_CLIENT_ID`];
       const secret = env[`OAUTH_${name}_CLIENT_SECRET`];
       if ((id === undefined) !== (secret === undefined)) {
@@ -103,7 +121,7 @@ const envSchema = z
       }
     }
     if (env.NODE_ENV !== "production") return;
-    const anyProvider = (["GOOGLE", "GITHUB"] as const).some(
+    const anyProvider = (["GOOGLE", "MICROSOFT", "GITHUB", "FACEBOOK", "LINKEDIN"] as const).some(
       (n) => env[`OAUTH_${n}_CLIENT_ID`] !== undefined,
     );
     if (anyProvider && !env.OAUTH_STATE_KEY) {

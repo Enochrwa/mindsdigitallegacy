@@ -4,7 +4,7 @@ import { ProviderError } from "./oauth.types.js";
 import type { HttpFetch } from "./oauth.types.js";
 
 /**
- * OpenID Connect id_token checks. Used for Google.
+ * OpenID Connect id_token checks. Used for Google, Microsoft and LinkedIn.
  *
  * Even though the token arrives straight from the provider over TLS (which the OIDC spec accepts on its own),
  * we still verify the signature against the provider's published keys and check issuer, audience, expiry and

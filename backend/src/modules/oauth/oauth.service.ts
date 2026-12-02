@@ -14,7 +14,7 @@ import type { ProviderAdapter, ProviderId } from "./oauth.types.js";
 import type { Sealer } from "./seal.js";
 
 /**
- * Sign in and sign up with a provider (Google or GitHub only).
+ * Sign in and sign up with a provider (Google, Microsoft, GitHub, Facebook, LinkedIn).
  *
  * The rules that keep it safe, each covered by a test:
  *  1. The `state` is sealed into the visitor's own cookie, so a callback only works in the browser that
@@ -22,8 +22,8 @@ import type { Sealer } from "./seal.js";
  *  2. An identity is the provider's stable id, never the email. Emails change and get reassigned.
  *  3. A provider account is NEVER silently attached to an existing MDL account because the emails match.
  *     Linking happens only while signed in, started by that person (blocks account takeover by email).
- *  4. A new account is created only with a proven email: the provider vouches for it (Google, GitHub) or the
- *     person types a code we mailed them (kept for a provider that does not vouch for the address).
+ *  4. A new account is created only with a proven email: the provider vouches for it (Google, GitHub,
+ *     LinkedIn) or the person types a code we mailed them (Microsoft, Facebook).
  *  5. New people still choose their age group and accept the privacy notice, so the under-16 guardian
  *     rule applies to them exactly as it does to email sign-up.
  *  6. Visitors only ever see the fixed error codes below, never text from a provider.

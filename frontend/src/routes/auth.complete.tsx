@@ -18,7 +18,8 @@ export const Route = createFileRoute("/auth/complete")({
 /**
  * The last step for someone who came from Google, GitHub, etc. and has no MDL account yet. Nothing has been
  * created at this point: the provider only told us who they are. They choose their age group and agree to the
- * privacy notice, exactly as on the email sign-up form. For a provider that does not vouch for the email we also email a code to prove they own the mailbox.
+ * privacy notice, exactly as on the email sign-up form. For providers that do not vouch for the email (Microsoft,
+ * Facebook) we also email a code to prove they own the mailbox.
  */
 function CompletePage() {
   const navigate = useNavigate();
