@@ -159,14 +159,15 @@ describe("finding internships", () => {
 
   it("rejects nonsense in the search address", async () => {
     const { t } = await world();
-    for (const q of [
+    const cases: Record<string, string>[] = [
       { sort: "hack" },
       { department: "nope" },
       { pageSize: "1000" },
       { unknown: "1" },
       { page: "0" },
       { maxWeeks: "99" },
-    ]) {
+    ];
+    for (const q of cases) {
       expect((await list(t, q)).status, JSON.stringify(q)).toBe(400);
     }
   });
