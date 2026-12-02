@@ -12,6 +12,24 @@ export type AuditAction =
   | "auth.password_reset.request"
   | "auth.password_reset.complete"
   | "auth.session.reuse_detected"
+  | "auth.password_change"
+  | "auth.email_change.request"
+  | "auth.email_change.complete"
+  | "auth.reauth"
+  | "auth.mfa.enable"
+  | "auth.mfa.disable"
+  | "auth.mfa.recovery_codes"
+  | "auth.mfa.login"
+  | "auth.mfa.failure"
+  | "auth.session.revoke"
+  | "auth.session.revoke_all"
+  | "user.profile.update"
+  | "user.privacy.update"
+  | "user.notifications.update"
+  | "user.avatar.update"
+  | "user.avatar.remove"
+  | "user.deactivate"
+  | "user.reactivate"
   | "user.consent.update"
   | "user.export"
   | "user.delete"
@@ -95,6 +113,8 @@ export interface AuditMeta {
 
 export interface AuditQuery extends PageRequest {
   action?: string | undefined;
+  /** Any of these exact actions. Used for a person's own security activity. */
+  actions?: readonly string[] | undefined;
   actorId?: string | undefined;
   targetId?: string | undefined;
   outcome?: "success" | "failure" | undefined;
@@ -135,9 +155,10 @@ export function createMongoAuditLog(): AuditLog {
     async append(event) {
       await AuditModel.create(event);
     },
-    async list({ action, actorId, targetId, outcome, from, to, page, pageSize }) {
+    async list({ action, actions, actorId, targetId, outcome, from, to, page, pageSize }) {
       const filter: Record<string, unknown> = {};
-      if (action !== undefined)
+      if (actions !== undefined) filter["action"] = trusted({ $in: [...actions] });
+      if (action !== undefined && actions === undefined)
         filter["action"] = action.endsWith("*")
           ? new RegExp(`^${escapeRegex(action.slice(0, -1))}`)
           : action;

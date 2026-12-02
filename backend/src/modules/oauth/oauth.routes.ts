@@ -9,6 +9,7 @@ import {
   authLocals,
   contextOf,
   requireAuth,
+  requireRecentAuth,
 } from "../auth/auth.middleware.js";
 import type { AuthService } from "../auth/auth.service.js";
 import { PROVIDER_LABEL } from "./oauth.types.js";
@@ -26,6 +27,7 @@ interface Deps {
   limiter: RequestHandler;
   /** Emergency switch from settings: false pauses new sign-ups, social ones included. */
   registrationOpen?: () => Promise<boolean>;
+  now?: () => Date;
 }
 
 const PATH = "/api/v1/auth/oauth";
@@ -54,6 +56,7 @@ export function createOAuthRouter({
   production,
   limiter,
   registrationOpen,
+  now = () => new Date(),
 }: Deps): Router {
   const router = Router();
   const web = (path: string): string => `${webBaseUrl.replace(/\/+$/, "")}${path}`;
@@ -109,7 +112,10 @@ export function createOAuthRouter({
   router.post("/:provider/link", limiter, requireAuth(auth, cookie), (req, res) => {
     const provider = providerParam(req.params["provider"]);
     if (provider === null || !oauth.enabled().some((p) => p.id === provider)) throw notFound();
-    const { user } = authLocals(res);
+    const locals = authLocals(res);
+    // Connecting a sign-in method changes how the account can be entered, so it needs a recent sign-in.
+    requireRecentAuth(locals, now());
+    const { user } = locals;
     const { url, cookie: state } = oauth.begin(provider, { intent: "link", userId: user.id });
     res.cookie(stateName, state, options(10 * 60_000));
     res.json({ url });
@@ -207,6 +213,9 @@ export function createOAuthRouter({
     const outcome = await oauth.completeSignup(
       readSealed(req, signupName),
       {
+        username: input.username,
+        country: input.country,
+        categories: input.categories,
         ageBracket: input.ageBracket,
         guardianEmail: input.guardianEmail,
         privacyNoticeVersion: input.privacyNoticeVersion,
@@ -246,7 +255,9 @@ export function createOAuthRouter({
   router.delete("/identities/:provider", requireAuth(auth, cookie), async (req, res) => {
     const provider = providerParam(req.params["provider"]);
     if (provider === null) throw notFound();
-    await oauth.unlink(authLocals(res).user, provider, contextOf(req, getRequestId(res)));
+    const locals = authLocals(res);
+    requireRecentAuth(locals, now());
+    await oauth.unlink(locals.user, provider, contextOf(req, getRequestId(res)));
     res.status(204).end();
   });
 

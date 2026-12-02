@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { categories, country, username } from "../users/profile.rules.js";
 import { isProviderId } from "./oauth.types.js";
 import type { ProviderId } from "./oauth.types.js";
 
@@ -7,9 +8,12 @@ const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 /** The second step of a social sign-up: the same choices the email form asks for. */
 export const completeSchema = z
   .strictObject({
+    username,
+    country,
+    categories,
     ageBracket: z.enum(["under_16", "16_plus"]),
     guardianEmail: email.optional(),
-    consent: z.literal(true, "Consent to data processing is required"),
+    consent: z.literal(true, "You must accept the Terms of Service and the Privacy Notice"),
     privacyNoticeVersion: z.string().trim().min(1).max(20),
     referralCode: z.string().trim().max(20).optional(),
   })

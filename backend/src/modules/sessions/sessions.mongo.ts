@@ -13,8 +13,10 @@ interface SessionDoc {
   absoluteExpiresAt: Date;
   rotatedAt?: Date | null;
   mfaVerifiedAt?: Date | null;
+  reauthAt?: Date | null;
   userAgentSummary: string;
   ipPrefix: string;
+  place?: string | null;
 }
 
 function toSession(doc: SessionDoc): Session {
@@ -29,6 +31,8 @@ function toSession(doc: SessionDoc): Session {
     absoluteExpiresAt: doc.absoluteExpiresAt,
     rotatedAt: doc.rotatedAt ?? undefined,
     mfaVerifiedAt: doc.mfaVerifiedAt ?? undefined,
+    reauthAt: doc.reauthAt ?? undefined,
+    place: doc.place ?? undefined,
     userAgentSummary: doc.userAgentSummary,
     ipPrefix: doc.ipPrefix,
   };
@@ -55,6 +59,20 @@ export function createMongoSessionRepository(): SessionRepository {
     },
     async setMfaVerified(family, at) {
       await SessionModel.updateMany({ family }, { $set: { mfaVerifiedAt: at } });
+    },
+    async setReauth(family, at) {
+      await SessionModel.updateMany({ family }, { $set: { reauthAt: at } });
+    },
+    async listActiveForUser(userId, now) {
+      const docs = await SessionModel.find({
+        userId,
+        rotatedAt: trusted({ $exists: false }),
+        expiresAt: trusted({ $gt: now }),
+        absoluteExpiresAt: trusted({ $gt: now }),
+      })
+        .sort({ lastUsedAt: -1 })
+        .lean();
+      return docs.map(toSession);
     },
     async revokeAllForUser(userId, exceptFamily) {
       await SessionModel.deleteMany({

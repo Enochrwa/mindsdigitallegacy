@@ -90,7 +90,14 @@ const post = (
 ) =>
   t.api.post(`/api/v1/auth/oauth${path}`).set(headers).set("Cookie", cookies.join("; ")).send(body);
 
-const FORM = { ageBracket: "16_plus", consent: true, privacyNoticeVersion: "2026-11" };
+const FORM = {
+  username: "ada-uwase",
+  country: "RW",
+  categories: ["learner"],
+  ageBracket: "16_plus",
+  consent: true,
+  privacyNoticeVersion: "2026-11",
+};
 
 /** New person via Google, all the way to a signed-in session. Returns the session cookie. */
 async function signUpWithGoogle(t: T, code = "ada") {
@@ -179,6 +186,7 @@ describe("signing up with a provider that verifies the email", () => {
         name: "Ada Uwase",
         needsCode: false,
         codeSent: false,
+        suggestedUsername: "ada-uwase",
       },
     });
 
@@ -307,9 +315,11 @@ describe("a social-only account and passwords", () => {
     expect((await del({ confirmEmail: "someone@else.rw" })).status).toBe(401);
     expect((await del({ password: PASSWORD })).status).toBe(401);
     expect((await del({ confirmEmail: "ADA@example.rw" })).status).toBe(204);
-    // A deleted account cannot be entered through the provider either.
+    // A deleted account cannot be entered through the provider either, and its provider link is removed.
+    expect(t.oauthIdentities.all).toHaveLength(0);
     const { res } = await visit(t, "google", "ada");
-    expect(where(res)).toContain("error=oauth_failed");
+    expect(cookieValue(res, "mdl_sid")).toBeUndefined();
+    expect(where(res)).toContain("error=oauth_account_exists");
   });
 });
 

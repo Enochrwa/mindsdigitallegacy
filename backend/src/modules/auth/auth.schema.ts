@@ -1,19 +1,37 @@
 import { z } from "zod";
 import { PASSWORD_MAX } from "../../core/security/passwordPolicy.js";
+import {
+  categories,
+  city,
+  country,
+  displayName,
+  organization,
+  phone,
+  username,
+} from "../users/profile.rules.js";
 
-const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
+export const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const token = z.string().regex(/^[A-Za-z0-9_-]{20,128}$/, "Invalid token");
 /** Length is enforced here only as a DoS bound; the real policy runs in the service. */
-const password = z.string().min(1).max(PASSWORD_MAX);
+export const password = z.string().min(1).max(PASSWORD_MAX);
 
 export const registerSchema = z
   .strictObject({
     email,
     password,
-    displayName: z.string().trim().min(2).max(100),
+    displayName,
+    username,
+    country,
+    /** What the person is here for. Self-described; it never grants access. */
+    categories,
     ageBracket: z.enum(["under_16", "16_plus"]),
     guardianEmail: email.optional(),
-    consent: z.literal(true, "Consent to data processing is required"),
+    /** Optional at sign-up; more can be added later on the personal information page. */
+    phone: phone.optional(),
+    organization: organization.optional(),
+    city: city.optional(),
+    /** Accepting the Terms of Service and the Privacy Notice, which the version below identifies. */
+    consent: z.literal(true, "You must accept the Terms of Service and the Privacy Notice"),
     privacyNoticeVersion: z.string().trim().min(1).max(20),
     /** From an invitation link. Unknown or invalid codes are ignored without telling the visitor. */
     referralCode: z.string().trim().max(20).optional(),
@@ -29,6 +47,12 @@ export const registerSchema = z
 
 export const tokenSchema = z.strictObject({ token });
 export const loginSchema = z.strictObject({ email, password });
+/** Second step of a sign-in for accounts with two-step verification. */
+export const loginMfaSchema = z.strictObject({
+  mfaToken: z.string().regex(/^[A-Za-z0-9_-]{20,128}$/, "Invalid token"),
+  code: z.string().trim().min(6).max(14),
+});
+export const emailChangeConfirmSchema = tokenSchema;
 export const forgotSchema = z.strictObject({ email });
 export const resetSchema = z.strictObject({ token, password });
 export const consentUpdateSchema = z.strictObject({

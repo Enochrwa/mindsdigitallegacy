@@ -30,6 +30,7 @@ import {
   createMongoPostingRepository,
 } from "./modules/internships/internships.mongo.js";
 import { createMongoOAuthIdentityRepository } from "./modules/oauth/oauth.mongo.js";
+import { createMongoAvatars } from "./modules/users/avatar.mongo.js";
 import { oauthSettings, oauthStartupReport } from "./modules/oauth/oauth.config.js";
 import { createProviders } from "./modules/oauth/providers.js";
 import { createPurgeService, schedule } from "./modules/retention/purge.js";
@@ -86,6 +87,7 @@ async function main(): Promise<void> {
     referrals: createMongoReferralRepository(),
     oauthProviders,
     oauthIdentities: createMongoOAuthIdentityRepository(),
+    avatars: createMongoAvatars(),
     internshipPostings: createMongoPostingRepository(),
     internshipApplications: createMongoApplicationRepository(),
     internshipPlacements: createMongoPlacementRepository(),

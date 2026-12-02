@@ -5,10 +5,18 @@ import type { PasswordHasher } from "../../core/security/password.js";
 import { generateToken, hashToken, ipPrefix } from "../../core/security/tokens.js";
 import type { AuditAction, AuditLog, AuditMeta } from "../audit/audit.js";
 import { isStaff } from "./permissions.js";
+import { describeDevice } from "./device.js";
+import { checkSecondFactor } from "./mfa.js";
+import type { SecretBox } from "../admin/totp.js";
 import type { SessionRepository } from "../sessions/sessions.types.js";
 import type { UserRepository } from "../users/users.repository.js";
-import { DuplicateEmailError, hasPassword, isActive } from "../users/users.types.js";
-import type { User } from "../users/users.types.js";
+import {
+  DuplicateEmailError,
+  DuplicateUsernameError,
+  hasPassword,
+  isActive,
+} from "../users/users.types.js";
+import type { AccountCategory, User } from "../users/users.types.js";
 import type { AuthTokenRepository, TokenPurpose } from "./authTokens.js";
 import type { RegisterInput } from "./auth.schema.js";
 import type { Mailer } from "./mailer.js";
@@ -29,7 +37,11 @@ const TOKEN_TTL_MS: Record<TokenPurpose, number> = {
   verify_email: DAY,
   reset_password: HOUR,
   guardian_consent: 7 * DAY,
+  login_mfa: 5 * 60_000,
 };
+
+/** How long after a sign-in or a "confirm it's you" step a sensitive change is still allowed without asking again. */
+export const REAUTH_WINDOW_MS = 10 * 60_000;
 
 const LOCK_AFTER_FAILURES = 5;
 const LOCK_BASE_MS = 30_000;
@@ -41,12 +53,15 @@ export interface RequestContext {
   ip: string | undefined;
   userAgent: string | undefined;
   requestId: string;
+  /** Two-letter country hint from the hosting platform, when there is one. */
+  place?: string | undefined;
 }
 
 export interface AuthenticatedSession {
   user: User;
   sessionFamily: string;
   mfaVerifiedAt?: Date | undefined;
+  reauthAt?: Date | undefined;
   /** Present when the session id was rotated; the caller must set the new cookie. */
   rotated?: { token: string; maxAgeSeconds: number };
 }
@@ -57,6 +72,10 @@ export interface LoginResult {
   maxAgeSeconds: number;
 }
 
+/** A password sign-in either opens a session, or asks for the authenticator code first. */
+export type LoginOutcome =
+  ({ kind: "session" } & LoginResult) | { kind: "mfa_required"; mfaToken: string };
+
 export interface AuthDeps {
   users: UserRepository;
   sessions: SessionRepository;
@@ -65,6 +84,8 @@ export interface AuthDeps {
   mailer: Mailer;
   hasher: PasswordHasher;
   breach: BreachChecker;
+  /** Opens stored authenticator secrets for the sign-in code step. */
+  secretBox: SecretBox;
   /**
    * Optional side effects owned by other modules (referrals). They run after the main action has
    * succeeded and must never make it fail, so errors are swallowed here and surface in their own logs.
@@ -85,15 +106,15 @@ const breachedPassword = (): AppError =>
       message: "This password has appeared in a data breach. Choose a different one.",
     },
   ]);
+const usernameTaken = (): AppError =>
+  new AppError(409, "USERNAME_TAKEN", "That username is not available.", [
+    { path: "username", message: "That username is not available. Try another." },
+  ]);
 const invalidToken = (): AppError =>
   new AppError(400, "INVALID_TOKEN", "This link is invalid or has expired.");
 
 function policyFor(user: User): (typeof SESSION_POLICY)["learner"] {
   return isStaff(user.roles) ? SESSION_POLICY.admin : SESSION_POLICY.learner;
-}
-
-function summariseUserAgent(ua: string | undefined): string {
-  return (ua ?? "").replace(/[^\x20-\x7e]/g, "").slice(0, 80);
 }
 
 export function createAuthService(deps: AuthDeps) {
@@ -148,6 +169,7 @@ export function createAuthService(deps: AuthDeps) {
     family?: string,
     startedAt?: Date,
     mfaVerifiedAt?: Date,
+    reauthAt?: Date,
   ) {
     const policy = policyFor(user);
     const at = now();
@@ -164,11 +186,29 @@ export function createAuthService(deps: AuthDeps) {
       lastUsedAt: at,
       expiresAt,
       absoluteExpiresAt,
-      userAgentSummary: summariseUserAgent(ctx.userAgent),
+      userAgentSummary: describeDevice(ctx.userAgent),
       ipPrefix: ipPrefix(ctx.ip),
+      place: ctx.place,
       mfaVerifiedAt,
+      reauthAt,
     });
     return { token, maxAgeSeconds: Math.floor((expiresAt.getTime() - at.getTime()) / 1000) };
+  }
+
+  /** Opens the session, and switches a paused account back on: signing in again is how it is reactivated. */
+  async function openSession(
+    user: User,
+    ctx: RequestContext,
+    mfaVerifiedAt?: Date,
+  ): Promise<LoginResult> {
+    if (user.deactivatedAt !== undefined) {
+      await users.setDeactivated(user.id, undefined);
+      await record("user.reactivate", ctx, "success", user.id);
+    }
+    const at = now();
+    // A fresh sign-in counts as proof of identity for the next few minutes (REAUTH_WINDOW_MS).
+    const session = await startSession(user, ctx, undefined, undefined, mfaVerifiedAt, at);
+    return { user, ...session };
   }
 
   return {
@@ -188,6 +228,7 @@ export function createAuthService(deps: AuthDeps) {
         ]);
       }
       if (await breach.isBreached(input.password)) throw breachedPassword();
+      if ((await users.findByUsername(input.username)) !== null) throw usernameTaken();
       // Hash before looking the address up so both branches take similar time.
       const passwordHash = await hasher.hash(input.password);
       const at = now();
@@ -205,12 +246,17 @@ export function createAuthService(deps: AuthDeps) {
           email: input.email,
           passwordHash,
           displayName: input.displayName,
+          username: input.username,
+          country: input.country,
+          categories: input.categories,
+          organization: input.organization,
+          city: input.city,
           roles: ["learner"],
           ageBracket: input.ageBracket,
           guardian: input.guardianEmail === undefined ? undefined : { email: input.guardianEmail },
           consents: [{ type: "service", noticeVersion: input.privacyNoticeVersion, at }],
           emailVerifiedAt: undefined,
-          phone: undefined,
+          phone: input.phone,
           lockedUntil: undefined,
           deletedAt: undefined,
         });
@@ -219,6 +265,7 @@ export function createAuthService(deps: AuthDeps) {
           await mailer.sendExistingAccountNotice(input.email);
           return;
         }
+        if (err instanceof DuplicateUsernameError) throw usernameTaken();
         throw err;
       }
 
@@ -280,9 +327,9 @@ export function createAuthService(deps: AuthDeps) {
           "Your account is not active yet. Check your email, or your guardian's confirmation.",
         );
       }
-      const session = await startSession(user, ctx);
+      const result = await openSession(user, ctx);
       await record("auth.oauth.login", ctx, "success", user.id, { detail: method });
-      return { user, ...session };
+      return result;
     },
 
     /**
@@ -294,6 +341,9 @@ export function createAuthService(deps: AuthDeps) {
       input: {
         email: string;
         displayName: string;
+        username: string;
+        country: string;
+        categories: AccountCategory[];
         ageBracket: "under_16" | "16_plus";
         guardianEmail?: string | undefined;
         privacyNoticeVersion: string;
@@ -309,6 +359,9 @@ export function createAuthService(deps: AuthDeps) {
           email: input.email,
           passwordHash: "",
           displayName: input.displayName,
+          username: input.username,
+          country: input.country,
+          categories: input.categories,
           roles: ["learner"],
           ageBracket: input.ageBracket,
           guardian: input.guardianEmail === undefined ? undefined : { email: input.guardianEmail },
@@ -322,6 +375,7 @@ export function createAuthService(deps: AuthDeps) {
         if (err instanceof DuplicateEmailError) {
           throw new AppError(409, "ACCOUNT_EXISTS", "An account with this email already exists.");
         }
+        if (err instanceof DuplicateUsernameError) throw usernameTaken();
         throw err;
       }
       if (user.ageBracket === "under_16" && user.guardian !== undefined) {
@@ -340,7 +394,7 @@ export function createAuthService(deps: AuthDeps) {
       return user;
     },
 
-    async login(email: string, password: string, ctx: RequestContext): Promise<LoginResult> {
+    async login(email: string, password: string, ctx: RequestContext): Promise<LoginOutcome> {
       const user = await users.findByEmail(email);
       // Accounts without a password (social sign-in only) are checked against a dummy hash like unknown
       // addresses, so timing gives nothing away, and the result is forced to "wrong password".
@@ -376,12 +430,65 @@ export function createAuthService(deps: AuthDeps) {
           "Your account is not active yet. Check your email for the verification link, or your guardian's confirmation.",
         );
       }
+
+      // Two-step verification, when the person turned it on. Staff pass their second factor at the admin
+      // console instead (modules/admin), so their sign-in is unchanged. The failure counter is NOT reset here:
+      // it resets only after the code is also right, so the password cannot be reused to reset code guesses.
+      if (user.totp?.enabledAt !== undefined && !isStaff(user.roles)) {
+        return { kind: "mfa_required", mfaToken: await issueToken(user.id, "login_mfa") };
+      }
+
       if (user.failedLogins > 0 || user.lockedUntil !== undefined)
         await users.clearLoginState(user.id);
 
-      const session = await startSession(user, ctx);
+      const result = await openSession(user, ctx);
       await record("auth.login.success", ctx, "success", user.id);
-      return { user, ...session };
+      return { kind: "session", ...result };
+    },
+
+    /** Second step of a sign-in: the authenticator (or a recovery) code that goes with the one-time token. */
+    async loginMfa(mfaToken: string, code: string, ctx: RequestContext): Promise<LoginResult> {
+      const hash = hashToken(mfaToken);
+      const userId = await tokens.peek("login_mfa", hash, now());
+      const user = userId === null ? null : await users.findById(userId);
+      if (user === null || user.deletedAt !== undefined || !isActive(user)) throw invalidToken();
+
+      const result = await checkSecondFactor({ users, secretBox: deps.secretBox, now }, user, code);
+      if (!result.ok) {
+        await record("auth.mfa.failure", ctx, "failure", user.id, {
+          reason: result.locked ? "locked" : "code",
+        });
+        throw new AppError(400, "INVALID_CODE", "That code is not right.");
+      }
+      // Spend the token only now, so a typo does not force the person to start again.
+      if ((await tokens.consume("login_mfa", hash, now())) === null) throw invalidToken();
+      const session = await openSession(user, ctx, now());
+      await record("auth.mfa.login", ctx, "success", user.id, {
+        detail: result.usedRecoveryCode
+          ? `recovery code, ${String(result.recoveryLeft)} left`
+          : "app",
+      });
+      return session;
+    },
+
+    /**
+     * Checks the password for a "confirm it's you" step or a sensitive change. Wrong guesses count towards the
+     * same lock-out as sign-in, so a stolen session cannot be used to guess the password offline of the limiter.
+     */
+    async confirmPassword(user: User, password: string, ctx: RequestContext): Promise<boolean> {
+      if (!hasPassword(user)) return false;
+      if (user.lockedUntil !== undefined && user.lockedUntil > now()) return false;
+      if (await hasher.verify(password, user.passwordHash)) {
+        if (user.failedLogins > 0) await users.clearLoginState(user.id);
+        return true;
+      }
+      const failures = await users.incrementFailedLogins(user.id);
+      if (failures >= LOCK_AFTER_FAILURES) {
+        const wait = Math.min(LOCK_BASE_MS * 2 ** (failures - LOCK_AFTER_FAILURES), LOCK_MAX_MS);
+        await users.lockUntil(user.id, new Date(now().getTime() + wait));
+      }
+      await record("auth.login.failure", ctx, "failure", user.id, { reason: "reauth" });
+      return false;
     },
 
     /** Returns null for any unusable session. Rotates old session ids and detects reuse of rotated ones. */
@@ -409,7 +516,12 @@ export function createAuthService(deps: AuthDeps) {
         return null;
       }
       if (session.rotatedAt !== undefined)
-        return { user, sessionFamily: session.family, mfaVerifiedAt: session.mfaVerifiedAt };
+        return {
+          user,
+          sessionFamily: session.family,
+          mfaVerifiedAt: session.mfaVerifiedAt,
+          reauthAt: session.reauthAt,
+        };
 
       const policy = policyFor(user);
       if (at.getTime() - session.createdAt.getTime() >= SESSION_POLICY.rotateAfterMs) {
@@ -420,12 +532,14 @@ export function createAuthService(deps: AuthDeps) {
           session.family,
           new Date(session.absoluteExpiresAt.getTime() - policy.absoluteMs),
           session.mfaVerifiedAt,
+          session.reauthAt,
         );
         return {
           user,
           sessionFamily: session.family,
           rotated: next,
           mfaVerifiedAt: session.mfaVerifiedAt,
+          reauthAt: session.reauthAt,
         };
       }
 
@@ -433,7 +547,12 @@ export function createAuthService(deps: AuthDeps) {
         Math.min(at.getTime() + policy.idleMs, session.absoluteExpiresAt.getTime()),
       );
       await sessions.touch(session.id, at, newExpiry);
-      return { user, sessionFamily: session.family, mfaVerifiedAt: session.mfaVerifiedAt };
+      return {
+        user,
+        sessionFamily: session.family,
+        mfaVerifiedAt: session.mfaVerifiedAt,
+        reauthAt: session.reauthAt,
+      };
     },
 
     async logout(token: string, userId: string, ctx: RequestContext): Promise<void> {
@@ -472,6 +591,7 @@ export function createAuthService(deps: AuthDeps) {
       await users.clearLoginState(userId);
       await sessions.revokeAllForUser(userId);
       await record("auth.password_reset.complete", ctx, "success", userId);
+      await mailer.sendSecurityNotice(user.email, user.displayName, "password_reset");
     },
   };
 }

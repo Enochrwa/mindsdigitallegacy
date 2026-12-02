@@ -95,6 +95,10 @@ export function createHttpMailer(
         templates.guardianConsent(name, link("/guardian-consent", token)),
       ),
     sendExistingAccountNotice: (to) => deliver("existing_account", to, templates.existingAccount()),
+    sendEmailChangeVerification: (to, token) =>
+      deliver("change_email", to, templates.changeEmail(link("/confirm-email-change", token))),
+    sendSecurityNotice: (to, name, kind, detail) =>
+      deliver(`security_${kind}`, to, templates.securityNotice(name, kind, detail)),
     sendSignInCode: (to, name, code) =>
       deliver("signin_code", to, templates.signInCode(name, code)),
     sendInternshipUpdate: (to, name, title, kind) =>

@@ -6,7 +6,8 @@ import type { Mailer } from "../auth/mailer.js";
 import type { AuthService, LoginResult, RequestContext } from "../auth/auth.service.js";
 import { hasPassword } from "../users/users.types.js";
 import type { UserRepository } from "../users/users.repository.js";
-import type { User } from "../users/users.types.js";
+import type { AccountCategory, User } from "../users/users.types.js";
+import { suggestUsername } from "../users/profile.rules.js";
 import type { OAuthIdentity, OAuthIdentityRepository } from "./oauth.repository.js";
 import { redirectUriFor } from "./oauth.config.js";
 import { PROVIDER_LABEL, ProviderError } from "./oauth.types.js";
@@ -51,6 +52,9 @@ export type SignupResult =
   | { kind: "code_sent"; cookie: string; email: string };
 
 export interface SignupInput {
+  username: string;
+  country: string;
+  categories: AccountCategory[];
   ageBracket: "under_16" | "16_plus";
   guardianEmail?: string | undefined;
   privacyNoticeVersion: string;
@@ -182,6 +186,9 @@ export function createOAuthService(deps: OAuthServiceDeps) {
       {
         email: pending.email,
         displayName: cleanName(pending.name),
+        username: input.username,
+        country: input.country,
+        categories: input.categories,
         ageBracket: input.ageBracket,
         guardianEmail: input.guardianEmail,
         privacyNoticeVersion: input.privacyNoticeVersion,
@@ -320,6 +327,11 @@ export function createOAuthService(deps: OAuthServiceDeps) {
           return fail("identity_in_use", sessionUser.id);
         }
         await record("auth.oauth.link", ctx, "success", sessionUser.id, { detail: id });
+        await mailer.sendSecurityNotice(
+          sessionUser.email,
+          sessionUser.displayName,
+          "provider_linked",
+        );
         return { kind: "linked", provider: id };
       }
 
@@ -361,6 +373,7 @@ export function createOAuthService(deps: OAuthServiceDeps) {
       name: string;
       needsCode: boolean;
       codeSent: boolean;
+      suggestedUsername: string;
     } | null {
       const p = sealer.unseal<PendingPayload>("oauth-signup", cookie);
       if (p === null) return null;
@@ -371,6 +384,7 @@ export function createOAuthService(deps: OAuthServiceDeps) {
         name: p.name,
         needsCode: !p.ev,
         codeSent: p.stage === 2,
+        suggestedUsername: suggestUsername(p.name, p.email),
       };
     },
 
@@ -396,6 +410,11 @@ export function createOAuthService(deps: OAuthServiceDeps) {
           "The guardian email must differ from your own.",
           [{ path: "guardianEmail", message: "The guardian email must differ from your own" }],
         );
+      }
+      if ((await users.findByUsername(input.username)) !== null) {
+        throw new AppError(409, "USERNAME_TAKEN", "That username is not available.", [
+          { path: "username", message: "That username is not available. Try another." },
+        ]);
       }
       if (pending.ev) return finish(pending, input, ctx);
 
@@ -460,6 +479,7 @@ export function createOAuthService(deps: OAuthServiceDeps) {
       }
       await identities.remove(user.id, provider);
       await record("auth.oauth.unlink", ctx, "success", user.id, { detail: provider });
+      await mailer.sendSecurityNotice(user.email, user.displayName, "provider_unlinked");
     },
   };
 }

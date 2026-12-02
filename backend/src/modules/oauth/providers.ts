@@ -51,7 +51,7 @@ interface OidcSpec {
   tokenUrl: string;
   jwksUri: string;
   scope: string;
-  /** Google and Microsoft accept PKCE; see docs/11 for why the others do not use it. */
+  /** Google, Microsoft and GitHub accept PKCE; see docs/11 for why Facebook and LinkedIn do not use it. */
   pkce: boolean;
   accept: (claims: JWTPayload) => boolean;
   profile: (claims: JWTPayload) => Omit<IdentityProfile, "provider" | "subject">;
@@ -224,6 +224,9 @@ export function createProviders(
           scope: "read:user user:email",
           state: p.state,
           allow_signup: "true",
+          // GitHub supports PKCE for OAuth apps; the account requirements ask for it wherever available.
+          code_challenge: p.challenge,
+          code_challenge_method: "S256",
         }).toString()}`,
       async exchange(input) {
         const body = await postForm(fetchFn, "https://github.com/login/oauth/access_token", {
@@ -231,6 +234,7 @@ export function createProviders(
           client_secret: keys.clientSecret,
           code: input.code,
           redirect_uri: input.redirectUri,
+          code_verifier: input.verifier,
         });
         const token = accessToken(body);
         const user = (await getJson(fetchFn, "https://api.github.com/user", {
@@ -283,6 +287,7 @@ export function createProviders(
           client_secret: keys.clientSecret,
           code: input.code,
           redirect_uri: input.redirectUri,
+          code_verifier: input.verifier,
         });
         const token = accessToken(body);
         const me = (await getJson(

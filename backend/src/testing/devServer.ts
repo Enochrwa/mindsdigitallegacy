@@ -14,6 +14,7 @@ import type { ProviderAdapter, ProviderId } from "../modules/oauth/oauth.types.j
 import {
   buildCatalogueData,
   memoryAudit,
+  memoryAvatars,
   memoryAuthTokens,
   memoryCatalogue,
   memoryEnrolments,
@@ -113,6 +114,7 @@ const app = createApp({
   ...internshipDeps,
   oauthProviders: devProviders,
   oauthIdentities: memoryOAuthIdentities(),
+  avatars: memoryAvatars(),
   entitlements: growth.entitlements,
   unlockCodes: growth.unlockCodes,
   settings: growth.settings,

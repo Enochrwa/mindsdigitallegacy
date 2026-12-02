@@ -106,6 +106,12 @@ describe("authorize URLs", () => {
     }
   });
 
+  it("sends a PKCE challenge to GitHub as well", () => {
+    const url = new URL(providers.get("github")?.authorizeUrl(params) ?? "");
+    expect(url.searchParams.get("code_challenge")).toBe("CHALLENGE1");
+    expect(url.searchParams.get("code_challenge_method")).toBe("S256");
+  });
+
   it("asks only for identity scopes", () => {
     expect(
       new URL(providers.get("google")?.authorizeUrl(params) ?? "").searchParams.get("scope"),
@@ -374,6 +380,15 @@ describe("GitHub", () => {
       Authorization: "Bearer gho_token",
       "User-Agent": "mdl-sign-in",
     });
+  });
+
+  it("sends the PKCE verifier when trading the code", async () => {
+    const n = net([{ email: "ada@example.rw", primary: true, verified: true }]);
+    await exchange(n);
+    const token = n.calls.find((c) => c.url.includes("access_token"));
+    expect((token?.init?.body as URLSearchParams).toString()).toContain(
+      `code_verifier=${"v".repeat(43)}`,
+    );
   });
 
   it("falls back to any verified address, and never to an unverified one", async () => {
