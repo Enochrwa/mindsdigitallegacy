@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { gotoReady } from "./ready";
+import { fillAboutYouAndConsent, gotoReady } from "./ready";
 import { DEV_ADMIN, totpNow } from "./totp";
 
 test.describe("accounts", () => {
@@ -11,7 +11,7 @@ test.describe("accounts", () => {
     await page.getByLabel("Email", { exact: true }).fill(email);
     await page.getByLabel("Password", { exact: true }).fill("a-long-unusual-passphrase-2026");
     await page.getByLabel("Age group").selectOption({ index: 1 });
-    await page.getByRole("checkbox").check();
+    await fillAboutYouAndConsent(page, `e2e${String(Date.now() % 1_000_000_000)}`);
     await page.getByRole("button", { name: "Create account" }).click();
 
     await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();

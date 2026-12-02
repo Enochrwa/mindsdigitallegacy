@@ -6,7 +6,11 @@ import { AuthShell, Field, Notice } from "@/components/auth/AuthShell";
 import { ProviderIcon } from "@/components/auth/SocialButtons";
 import { authHead, inputClass } from "@/components/auth/helpers";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/api";
+import { AboutYouFields } from "@/components/account/AboutYouFields";
+import type { AboutYou } from "@/components/account/AboutYouFields";
+import { isCountryCode } from "@/lib/countries";
 import { KEYS, completeFailureWording, oauthApi } from "@/lib/oauth";
+import { usernameProblem } from "@/lib/profile";
 import { looksLikeCode, normaliseCode, recalledCode, forgetCode } from "@/lib/referrals";
 import { useRefreshSession } from "@/lib/session";
 
@@ -36,6 +40,7 @@ function CompletePage() {
     },
   });
 
+  const [about, setAbout] = useState<AboutYou>({ username: "", country: "", categories: [] });
   const [age, setAge] = useState<"" | "under_16" | "16_plus">("");
   const [guardian, setGuardian] = useState("");
   const [referral, setReferral] = useState("");
@@ -48,6 +53,11 @@ function CompletePage() {
   useEffect(() => {
     setReferral(recalledCode());
   }, []);
+  // Start from a username made from the provider's name, unless the person has already typed one.
+  const suggested = pending.data?.suggestedUsername ?? "";
+  useEffect(() => {
+    if (suggested !== "") setAbout((a) => (a.username === "" ? { ...a, username: suggested } : a));
+  }, [suggested]);
   useEffect(() => {
     if (pending.data?.codeSent === true) setStage("code");
   }, [pending.data?.codeSent]);
@@ -61,13 +71,23 @@ function CompletePage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const problem = usernameProblem(about.username);
+    if (problem !== null) return setError(problem);
+    if (!isCountryCode(about.country)) return setError("Choose your country.");
+    if (about.categories.length === 0)
+      return setError("Choose at least one thing that brings you to MDL.");
     if (age === "") return setError("Select your age group.");
     if (age === "under_16" && guardian.trim() === "") {
       return setError("A parent or guardian email is required for learners under 16.");
     }
-    if (!consent) return setError("Please accept the privacy notice to continue.");
+    if (!consent) {
+      return setError("Please accept the Terms of Service and Privacy Notice to continue.");
+    }
     setBusy(true);
     const r = await oauthApi.complete({
+      username: about.username.trim().toLowerCase(),
+      country: about.country,
+      categories: about.categories,
       ageBracket: age,
       ...(age === "under_16" ? { guardianEmail: guardian.trim().toLowerCase() } : {}),
       consent: true,
@@ -194,6 +214,7 @@ function CompletePage() {
         </form>
       ) : (
         <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
+          <AboutYouFields value={about} errors={{}} onChange={setAbout} />
           <Field label="Age group">
             <select
               value={age}
@@ -236,9 +257,13 @@ function CompletePage() {
               className="mt-1 h-4 w-4"
             />
             <span>
-              I agree that MDL may store and use my details to run my account, as described in the{" "}
+              I accept the{" "}
+              <Link to="/terms" className="font-medium text-primary underline">
+                Terms of Service
+              </Link>{" "}
+              and agree that MDL may store and use my details to run my account, as described in the{" "}
               <Link to="/privacy" className="font-medium text-primary underline">
-                privacy notice
+                Privacy Notice
               </Link>
               .
             </span>

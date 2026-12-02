@@ -1,3 +1,4 @@
+import { CookiePreferencesLink } from "@/components/site/CookiePreferences";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { LogOut, Menu, X } from "lucide-react";
@@ -209,6 +210,12 @@ export function SiteFooter() {
         <Link to="/privacy" className="underline hover:text-accent">
           Privacy notice
         </Link>
+        {" · "}
+        <Link to="/terms" className="underline hover:text-accent">
+          Terms of Service
+        </Link>
+        {" · "}
+        <CookiePreferencesLink className="underline hover:text-accent" />
       </div>
     </footer>
   );

@@ -27,6 +27,12 @@ describe("country and time zone", () => {
     expect(country.parse("rw")).toBe("RW");
     expect(isCountryCode("ZZ")).toBe(false);
     expect(isCountryCode("Rwanda")).toBe(false);
+    // Retired and alias codes the runtime still knows are not countries a person can pick.
+    for (const retired of ["UK", "SU", "AN", "YU", "EU", "UN"]) {
+      expect(isCountryCode(retired), retired).toBe(false);
+    }
+    expect(isCountryCode("GB")).toBe(true);
+    expect(isCountryCode("XK")).toBe(true);
   });
   it("accepts IANA zones only", () => {
     expect(isTimeZone("Africa/Kigali")).toBe(true);

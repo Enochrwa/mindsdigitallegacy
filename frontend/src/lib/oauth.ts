@@ -3,6 +3,7 @@
  * to the provider and brings it back; this file only builds addresses, asks the API a few questions, and words
  * the fixed error codes the API returns. Provider text is never shown, because the API never forwards it.
  */
+import type { AccountCategory } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 import { BASE_URL, request } from "./api";
 
@@ -32,6 +33,8 @@ export interface Pending {
   name: string;
   needsCode: boolean;
   codeSent: boolean;
+  /** A valid username made from the provider's name, to start from. May be empty. */
+  suggestedUsername: string;
 }
 
 export interface LinkedAccount {
@@ -65,6 +68,9 @@ export const oauthApi = {
   providers: () => request<{ providers: EnabledProvider[] }>("GET", "/auth/oauth/providers"),
   pending: () => request<{ pending: Pending | null }>("GET", "/auth/oauth/pending"),
   complete: (input: {
+    username: string;
+    country: string;
+    categories: AccountCategory[];
     ageBracket: "under_16" | "16_plus";
     guardianEmail?: string;
     consent: true;
@@ -138,6 +144,8 @@ export function completeFailureWording(code: string | undefined, reason: string)
       return "That code is not right. Check your email and try again.";
     case "CODE_NOT_SENT":
       return "Ask for a code first.";
+    case "USERNAME_TAKEN":
+      return "That username is not available. Choose another.";
     case "REGISTRATION_CLOSED":
       return "New sign-ups are paused for a short while. Please try again later.";
     default:

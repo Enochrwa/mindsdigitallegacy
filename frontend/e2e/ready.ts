@@ -14,3 +14,14 @@ export async function gotoReady(page: Page, path: string): Promise<void> {
     { timeout: 30_000 },
   );
 }
+
+/**
+ * Fills the "about you" part of sign-up (username, country, what brings you here) and ticks the Terms and
+ * Privacy box. The same fields appear on the register page and on "Finish signing up" after a provider.
+ */
+export async function fillAboutYouAndConsent(page: Page, username: string): Promise<void> {
+  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Country").selectOption("RW");
+  await page.getByRole("checkbox", { name: "Learner" }).check();
+  await page.getByRole("checkbox", { name: /Terms of Service/ }).check();
+}

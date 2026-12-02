@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api } from "./api";
+import { api, requestFile } from "./api";
 
 type Init = { method: string; credentials: string; headers: Record<string, string>; body?: string };
 
@@ -59,6 +59,9 @@ describe("api client", () => {
         email: "a@b.rw",
         password: "x",
         displayName: "A",
+        username: "ada",
+        country: "RW",
+        categories: ["learner"],
         ageBracket: "16_plus",
         consent: true,
         privacyNoticeVersion: "1",
@@ -75,5 +78,40 @@ describe("api client", () => {
     expect(await api.auth.logout()).toEqual({ ok: false, reason: "network" });
     mockFetch(204);
     expect(await api.auth.logout()).toEqual({ ok: true, data: undefined });
+  });
+
+  it("treats REAUTH_REQUIRED as a refusal the page can answer, not a generic 'forbidden'", async () => {
+    mockFetch(403, { error: { code: "REAUTH_REQUIRED" } });
+    expect(await api.users.requestEmailChange("new@b.rw")).toMatchObject({
+      ok: false,
+      reason: "rejected",
+      code: "REAUTH_REQUIRED",
+    });
+  });
+
+  it("keeps a second-step sign-in answer apart from a normal one", async () => {
+    mockFetch(200, { status: "mfa_required", mfaToken: "t".repeat(30) });
+    const r = await api.auth.login("a@b.rw", "pw");
+    expect(r.ok && r.data.status).toBe("mfa_required");
+  });
+
+  it("sends a photo as the raw body with its own type, and the CSRF header", async () => {
+    const fn = mockFetch(200, { avatarVersion: 1 });
+    const file = new Blob(["png"], { type: "image/png" });
+    await requestFile("PUT", "/users/me/avatar", file);
+    const [url, init] = fn.mock.calls[0] as [
+      string,
+      RequestInit & { headers: Record<string, string> },
+    ];
+    expect(url).toContain("/api/v1/users/me/avatar");
+    expect(init.body).toBe(file);
+    expect(init.headers["Content-Type"]).toBe("image/png");
+    expect(init.headers["X-Requested-With"]).toBe("mdl-web");
+  });
+
+  it("builds a versioned photo address", async () => {
+    const { avatarUrl } = await import("./api");
+    expect(avatarUrl("ada", null)).toBeNull();
+    expect(avatarUrl("ada", 7)).toMatch(/\/api\/v1\/profiles\/ada\/avatar\?v=7$/);
   });
 });

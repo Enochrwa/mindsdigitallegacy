@@ -47,6 +47,10 @@ function LoginPage() {
   const navigate = useNavigate();
   const refresh = useRefreshSession();
   const [error, setError] = useState<{ text: string; inactive: boolean } | null>(null);
+  // Set when the password was right but the account also needs an authenticator (or recovery) code.
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaBusy, setMfaBusy] = useState(false);
   const {
     register,
     watch,
@@ -62,6 +66,10 @@ function LoginPage() {
     setError(null);
     const result = await api.auth.login(values.email, values.password);
     if (result.ok) {
+      if (result.data.status === "mfa_required") {
+        setMfaToken(result.data.mfaToken);
+        return;
+      }
       await refresh();
       await navigate({ to: "/account" });
       return;
@@ -77,6 +85,83 @@ function LoginPage() {
       setError({ text: failureText(result.reason), inactive: false });
     }
   };
+
+  const submitCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (mfaToken === null) return;
+    setError(null);
+    setMfaBusy(true);
+    const result = await api.auth.loginMfa(mfaToken, mfaCode.trim());
+    setMfaBusy(false);
+    if (result.ok) {
+      await refresh();
+      await navigate({ to: "/account" });
+      return;
+    }
+    if (result.reason === "rejected" && result.code === "INVALID_TOKEN") {
+      // The five minutes ran out: start again from the password.
+      setMfaToken(null);
+      setMfaCode("");
+      setError({ text: "That took too long. Please sign in again.", inactive: false });
+      return;
+    }
+    setError({
+      text:
+        result.reason === "rejected" || result.reason === "validation"
+          ? "That code is not right. Try again, or use one of your recovery codes."
+          : failureText(result.reason),
+      inactive: false,
+    });
+  };
+
+  if (mfaToken !== null) {
+    return (
+      <AuthShell
+        eyebrow="Two-step verification"
+        title="Enter your code"
+        text="Open your authenticator app and enter the 6-digit code, or use a recovery code."
+        progress={0.8}
+      >
+        <form onSubmit={(e) => void submitCode(e)} noValidate className="space-y-4">
+          <Field label="Code">
+            <input
+              autoFocus
+              inputMode="text"
+              autoComplete="one-time-code"
+              autoCapitalize="characters"
+              spellCheck={false}
+              value={mfaCode}
+              onChange={(e) => setMfaCode(e.target.value)}
+              className={`${inputClass} font-mono tracking-widest`}
+            />
+          </Field>
+          {error && <Notice kind="error">{error.text}</Notice>}
+          <Button
+            type="submit"
+            variant="gold"
+            size="lg"
+            className="w-full"
+            disabled={mfaBusy || mfaCode.trim().length < 6}
+          >
+            {mfaBusy ? "Checking…" : "Verify and sign in"}
+          </Button>
+          <p className="text-center text-sm text-muted-foreground">
+            <button
+              type="button"
+              className="font-medium text-primary underline"
+              onClick={() => {
+                setMfaToken(null);
+                setMfaCode("");
+                setError(null);
+              }}
+            >
+              Back to sign in
+            </button>
+          </p>
+        </form>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell
