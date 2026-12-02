@@ -1,20 +1,17 @@
 /**
- * Sign in with Google, Microsoft, GitHub, Facebook or LinkedIn. The browser is sent to the API, which sends it
+ * Sign in with Google or GitHub (the only providers MDL offers). The browser is sent to the API, which sends it
  * to the provider and brings it back; this file only builds addresses, asks the API a few questions, and words
  * the fixed error codes the API returns. Provider text is never shown, because the API never forwards it.
  */
 import { useQuery } from "@tanstack/react-query";
 import { BASE_URL, request } from "./api";
 
-export const PROVIDER_IDS = ["google", "microsoft", "github", "facebook", "linkedin"] as const;
+export const PROVIDER_IDS = ["google", "github"] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 export const PROVIDER_LABEL: Record<ProviderId, string> = {
   google: "Google",
-  microsoft: "Microsoft",
   github: "GitHub",
-  facebook: "Facebook",
-  linkedin: "LinkedIn",
 };
 
 export const isProviderId = (v: unknown): v is ProviderId =>

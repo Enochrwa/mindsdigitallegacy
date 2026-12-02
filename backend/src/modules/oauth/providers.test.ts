@@ -8,12 +8,7 @@ import type { HttpFetch, OAuthSettings } from "./oauth.types.js";
 const KEYS = { clientId: "client-123", clientSecret: "SUPER-SECRET-VALUE" };
 const SETTINGS: OAuthSettings = {
   google: KEYS,
-  microsoft: KEYS,
   github: KEYS,
-  facebook: KEYS,
-  linkedin: KEYS,
-  microsoftTenant: "common",
-  facebookVersion: "v25.0",
 };
 const REDIRECT = "https://api.example.rw/api/v1/auth/oauth/google/callback";
 const TID = "9188040d-6c67-4c5b-b112-36a304b66dad";
@@ -97,13 +92,19 @@ describe("authorize URLs", () => {
     }
   });
 
-  it("uses PKCE for Google and Microsoft", () => {
-    for (const id of ["google", "microsoft"] as const) {
+  it("uses PKCE (S256) for Google and GitHub", () => {
+    for (const id of ["google", "github"] as const) {
       const url = new URL(providers.get(id)?.authorizeUrl(params) ?? "");
-      expect(url.searchParams.get("code_challenge")).toBe("CHALLENGE1");
-      expect(url.searchParams.get("code_challenge_method")).toBe("S256");
-      expect(url.searchParams.get("nonce")).toBe("NONCE1");
+      expect(url.searchParams.get("code_challenge"), id).toBe("CHALLENGE1");
+      expect(url.searchParams.get("code_challenge_method"), id).toBe("S256");
     }
+    expect(new URL(providers.get("google")?.authorizeUrl(params) ?? "").searchParams.get("nonce")).toBe(
+      "NONCE1",
+    );
+  });
+
+  it("offers only Google and GitHub", () => {
+    expect([...providers.keys()].sort()).toEqual(["github", "google"]);
   });
 
   it("asks only for identity scopes", () => {
@@ -113,33 +114,15 @@ describe("authorize URLs", () => {
     expect(
       new URL(providers.get("github")?.authorizeUrl(params) ?? "").searchParams.get("scope"),
     ).toBe("read:user user:email");
-    expect(
-      new URL(providers.get("facebook")?.authorizeUrl(params) ?? "").searchParams.get("scope"),
-    ).toBe("public_profile,email");
-    expect(
-      new URL(providers.get("linkedin")?.authorizeUrl(params) ?? "").searchParams.get("scope"),
-    ).toBe("openid profile email");
-  });
-
-  it("uses the configured Microsoft tenant and Facebook version", () => {
-    expect(providers.get("microsoft")?.authorizeUrl(params)).toContain(
-      "login.microsoftonline.com/common/oauth2/v2.0/authorize",
-    );
-    expect(providers.get("facebook")?.authorizeUrl(params)).toContain(
-      "facebook.com/v25.0/dialog/oauth",
-    );
   });
 
   it("only offers providers whose keys are set", () => {
     const some = createProviders({
       ...SETTINGS,
-      microsoft: undefined,
       github: undefined,
-      facebook: undefined,
-      linkedin: undefined,
     });
     expect([...some.keys()]).toEqual(["google"]);
-    expect(createProviders({ microsoftTenant: "common", facebookVersion: "v25.0" }).size).toBe(0);
+    expect(createProviders({}).size).toBe(0);
   });
 });
 
@@ -259,93 +242,6 @@ describe("Google", () => {
   });
 });
 
-describe("Microsoft", () => {
-  const claims = (over: Record<string, unknown> = {}) => ({
-    iss: `https://login.microsoftonline.com/${TID}/v2.0`,
-    aud: "client-123",
-    sub: "m-1",
-    tid: TID,
-    nonce: NONCE,
-    email: "ada@example.rw",
-    name: "Ada Uwase",
-    ...over,
-  });
-  const exchange = async (token: string, settings: OAuthSettings = SETTINGS) => {
-    const net = fakeNet({
-      "https://login.microsoftonline.com/": (init) =>
-        init?.method === "POST" ? { id_token: token } : jwks(),
-    });
-    return (
-      createProviders(settings, net.fetchFn).get("microsoft")?.exchange(exchangeInput) ??
-      Promise.reject(new Error("none"))
-    );
-  };
-
-  it("never treats the email as verified", async () => {
-    await expect(exchange(await idToken(claims()))).resolves.toMatchObject({
-      provider: "microsoft",
-      subject: "m-1",
-      emailVerified: false,
-    });
-  });
-
-  it("accepts any tenant with 'common' but requires the issuer to match the signed tenant id", async () => {
-    expect(
-      (
-        await rejected(
-          exchange(await idToken(claims({ tid: "11111111-1111-1111-1111-111111111111" }))),
-        )
-      ).code,
-    ).toBe("invalid_token");
-    expect(
-      (
-        await rejected(
-          exchange(
-            await idToken(claims({ iss: "https://login.microsoftonline.com.evil.example/x/v2.0" })),
-          ),
-        )
-      ).code,
-    ).toBe("invalid_token");
-    expect(
-      (await rejected(exchange(await idToken(claims({ iss: `https://sts.windows.net/${TID}/` })))))
-        .code,
-    ).toBe("invalid_token");
-  });
-
-  it("pins a specific tenant when one is configured", async () => {
-    const pinned = { ...SETTINGS, microsoftTenant: "22222222-2222-2222-2222-222222222222" };
-    expect((await rejected(exchange(await idToken(claims()), pinned))).code).toBe("invalid_token");
-  });
-});
-
-describe("LinkedIn", () => {
-  it("verifies the id_token and reads the verified email", async () => {
-    const token = await idToken({
-      iss: "https://www.linkedin.com/oauth",
-      aud: "client-123",
-      sub: "l-1",
-      nonce: NONCE,
-      email: "ada@example.rw",
-      email_verified: true,
-      name: "Ada",
-    });
-    const net = fakeNet({
-      "https://www.linkedin.com/oauth/v2/accessToken": () => ({ id_token: token }),
-      "https://www.linkedin.com/oauth/openid/jwks": jwks,
-    });
-    const profile = await createProviders(SETTINGS, net.fetchFn)
-      .get("linkedin")
-      ?.exchange(exchangeInput);
-    expect(profile).toMatchObject({
-      provider: "linkedin",
-      subject: "l-1",
-      email: "ada@example.rw",
-      emailVerified: true,
-    });
-    expect((net.calls[0]?.init?.body as URLSearchParams).toString()).not.toContain("code_verifier");
-  });
-});
-
 describe("GitHub", () => {
   const net = (emails: object, user: object = { id: 4242, login: "ada", name: null }) =>
     fakeNet({
@@ -376,6 +272,14 @@ describe("GitHub", () => {
     });
   });
 
+  it("sends the PKCE verifier when trading the code", async () => {
+    const n = net([{ email: "ada@example.rw", primary: true, verified: true }]);
+    await exchange(n);
+    const token = n.calls.find((c) => c.url.includes("access_token"));
+    const body = (token?.init?.body as URLSearchParams).toString();
+    expect(body).toContain(`code_verifier=${"v".repeat(43)}`);
+  });
+
   it("falls back to any verified address, and never to an unverified one", async () => {
     const some = await exchange(net([{ email: "x@example.rw", primary: false, verified: true }]));
     expect(some.email).toBe("x@example.rw");
@@ -396,39 +300,3 @@ describe("GitHub", () => {
   });
 });
 
-describe("Facebook", () => {
-  it("reads the profile with the versioned Graph API and never trusts the email", async () => {
-    const n = fakeNet({
-      "https://graph.facebook.com/v25.0/oauth/access_token": () => ({ access_token: "fb-token" }),
-      "https://graph.facebook.com/v25.0/me": () => ({
-        id: "fb-9",
-        name: "Ada Uwase",
-        email: "ada@example.rw",
-      }),
-    });
-    const profile = await createProviders(SETTINGS, n.fetchFn)
-      .get("facebook")
-      ?.exchange(exchangeInput);
-    expect(profile).toEqual({
-      provider: "facebook",
-      subject: "fb-9",
-      email: "ada@example.rw",
-      emailVerified: false,
-      name: "Ada Uwase",
-    });
-    expect(n.calls[1]?.url).toContain("fields=id,name,email");
-    expect(n.calls[1]?.url).not.toContain("fb-token");
-    expect(n.calls[1]?.init?.headers).toMatchObject({ Authorization: "Bearer fb-token" });
-  });
-
-  it("copes with a person who has no email on Facebook", async () => {
-    const n = fakeNet({
-      "https://graph.facebook.com/v25.0/oauth/access_token": () => ({ access_token: "t" }),
-      "https://graph.facebook.com/v25.0/me": () => ({ id: "fb-10", name: "No Email" }),
-    });
-    const profile = await createProviders(SETTINGS, n.fetchFn)
-      .get("facebook")
-      ?.exchange(exchangeInput);
-    expect(profile?.email).toBeUndefined();
-  });
-});

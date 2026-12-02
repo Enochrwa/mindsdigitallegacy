@@ -1,13 +1,13 @@
-/** The sign-in providers MDL can offer. A provider appears on the site only when its keys are configured. */
-export const PROVIDER_IDS = ["google", "microsoft", "github", "facebook", "linkedin"] as const;
+/**
+ * The sign-in providers MDL offers: Google and GitHub only (Account requirements, section 3). A provider
+ * appears on the site only when its keys are configured. Do not add others without a new decision record.
+ */
+export const PROVIDER_IDS = ["google", "github"] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 export const PROVIDER_LABEL: Record<ProviderId, string> = {
   google: "Google",
-  microsoft: "Microsoft",
   github: "GitHub",
-  facebook: "Facebook",
-  linkedin: "LinkedIn",
 };
 
 export const isProviderId = (value: unknown): value is ProviderId =>
@@ -70,12 +70,5 @@ export interface ProviderKeys {
 
 export interface OAuthSettings {
   google?: ProviderKeys | undefined;
-  microsoft?: ProviderKeys | undefined;
   github?: ProviderKeys | undefined;
-  facebook?: ProviderKeys | undefined;
-  linkedin?: ProviderKeys | undefined;
-  /** "common" accepts work, school and personal accounts; "organizations", "consumers" or a tenant id narrow it. */
-  microsoftTenant: string;
-  /** Facebook Graph API version, for example "v25.0". */
-  facebookVersion: string;
 }

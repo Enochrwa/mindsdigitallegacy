@@ -51,7 +51,7 @@ interface OidcSpec {
   tokenUrl: string;
   jwksUri: string;
   scope: string;
-  /** Google and Microsoft accept PKCE; see docs/11 for why the others do not use it. */
+  /** Authorization Code flow with PKCE (S256). */
   pkce: boolean;
   accept: (claims: JWTPayload) => boolean;
   profile: (claims: JWTPayload) => Omit<IdentityProfile, "provider" | "subject">;
@@ -106,8 +106,6 @@ function oidcProvider(
 /** Google writes `email_verified` as a boolean, and some older libraries as the text "true". */
 const truthy = (v: unknown): boolean => v === true || v === "true";
 
-const MS_ISSUER = /^https:\/\/login\.microsoftonline\.com\/([0-9a-f-]{36})\/v2\.0$/i;
-
 // ------------------------------------------------------------------ the registry
 
 export function createProviders(
@@ -143,69 +141,6 @@ export function createProviders(
     );
   }
 
-  if (settings.microsoft) {
-    const tenant = settings.microsoftTenant;
-    const base = `https://login.microsoftonline.com/${tenant}`;
-    providers.set(
-      "microsoft",
-      oidcProvider(
-        {
-          id: "microsoft",
-          keys: settings.microsoft,
-          authorizeUrl: `${base}/oauth2/v2.0/authorize`,
-          tokenUrl: `${base}/oauth2/v2.0/token`,
-          jwksUri: `${base}/discovery/v2.0/keys`,
-          scope: "openid email profile",
-          pkce: true,
-          extraAuthorize: { prompt: "select_account", response_mode: "query" },
-          // With "common" the issuer carries the person's own tenant id, so check its shape and that it
-          // agrees with the signed `tid` claim. A fixed tenant must match exactly.
-          accept: (c) => {
-            const match = MS_ISSUER.exec(typeof c.iss === "string" ? c.iss : "");
-            if (match === null) return false;
-            const tid = str(c["tid"]);
-            if (tid === undefined || tid.toLowerCase() !== match[1]?.toLowerCase()) return false;
-            return !/^[0-9a-f-]{36}$/i.test(tenant) || tid.toLowerCase() === tenant.toLowerCase();
-          },
-          // Microsoft does not vouch for the `email` claim, so it is never trusted as verified (the
-          // "nOAuth" class of account takeover). MDL asks the person to prove the mailbox instead.
-          profile: (c) => ({
-            email: str(c["email"]),
-            emailVerified: false,
-            name: str(c["name"]) ?? "Microsoft user",
-          }),
-        },
-        fetchFn,
-        jwks,
-      ),
-    );
-  }
-
-  if (settings.linkedin) {
-    providers.set(
-      "linkedin",
-      oidcProvider(
-        {
-          id: "linkedin",
-          keys: settings.linkedin,
-          authorizeUrl: "https://www.linkedin.com/oauth/v2/authorization",
-          tokenUrl: "https://www.linkedin.com/oauth/v2/accessToken",
-          jwksUri: "https://www.linkedin.com/oauth/openid/jwks",
-          scope: "openid profile email",
-          pkce: false,
-          accept: (c) => c.iss === "https://www.linkedin.com/oauth",
-          profile: (c) => ({
-            email: str(c["email"]),
-            emailVerified: truthy(c["email_verified"]) && str(c["email"]) !== undefined,
-            name: str(c["name"]) ?? "LinkedIn member",
-          }),
-        },
-        fetchFn,
-        jwks,
-      ),
-    );
-  }
-
   if (settings.github) {
     const keys = settings.github;
     const gh = (token: string): Record<string, string> => ({
@@ -224,6 +159,9 @@ export function createProviders(
           scope: "read:user user:email",
           state: p.state,
           allow_signup: "true",
+          // GitHub supports PKCE for OAuth apps; the account requirements ask for it wherever available.
+          code_challenge: p.challenge,
+          code_challenge_method: "S256",
         }).toString()}`,
       async exchange(input) {
         const body = await postForm(fetchFn, "https://github.com/login/oauth/access_token", {
@@ -231,6 +169,7 @@ export function createProviders(
           client_secret: keys.clientSecret,
           code: input.code,
           redirect_uri: input.redirectUri,
+          code_verifier: input.verifier,
         });
         const token = accessToken(body);
         const user = (await getJson(fetchFn, "https://api.github.com/user", {
@@ -258,49 +197,6 @@ export function createProviders(
           email,
           emailVerified: email !== undefined,
           name: str(user["name"]) ?? str(user["login"]) ?? "GitHub user",
-        };
-      },
-    });
-  }
-
-  if (settings.facebook) {
-    const keys = settings.facebook;
-    const v = settings.facebookVersion;
-    providers.set("facebook", {
-      id: "facebook",
-      label: PROVIDER_LABEL.facebook,
-      authorizeUrl: (p) =>
-        `https://www.facebook.com/${v}/dialog/oauth?${new URLSearchParams({
-          client_id: keys.clientId,
-          redirect_uri: p.redirectUri,
-          response_type: "code",
-          scope: "public_profile,email",
-          state: p.state,
-        }).toString()}`,
-      async exchange(input) {
-        const body = await postForm(fetchFn, `https://graph.facebook.com/${v}/oauth/access_token`, {
-          client_id: keys.clientId,
-          client_secret: keys.clientSecret,
-          code: input.code,
-          redirect_uri: input.redirectUri,
-        });
-        const token = accessToken(body);
-        const me = (await getJson(
-          fetchFn,
-          `https://graph.facebook.com/${v}/me?fields=id,name,email`,
-          {
-            headers: bearer(token),
-          },
-        )) as Record<string, unknown>;
-        const id = str(me["id"]);
-        if (id === undefined) throw new ProviderError("profile_failed", "no user id");
-        // Facebook does not say whether the address is verified, so it is never treated as verified.
-        return {
-          provider: "facebook",
-          subject: id,
-          email: str(me["email"]),
-          emailVerified: false,
-          name: str(me["name"]) ?? "Facebook user",
         };
       },
     });

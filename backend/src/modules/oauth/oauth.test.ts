@@ -23,7 +23,7 @@ function setup() {
     twin: { subject: "g-twin", email: "taken@example.rw", emailVerified: true, name: "Twin" },
     boom: new ProviderError("invalid_token", "bad"),
   });
-  const microsoft = fakeProvider("microsoft", {
+  const github = fakeProvider("github", {
     mo: { subject: "m-1", email: "mo@example.rw", emailVerified: false, name: "Mo Mugisha" },
     mo2: { subject: "m-2", email: "mo2@example.rw", emailVerified: false, name: "Mo Two" },
     noemail: { subject: "m-3", email: undefined, emailVerified: false, name: "No Email" },
@@ -31,10 +31,10 @@ function setup() {
   const t = harness({
     oauthProviders: new Map<ProviderId, ProviderAdapter>([
       ["google", google],
-      ["microsoft", microsoft],
+      ["github", github],
     ]),
   });
-  return { t, google, microsoft };
+  return { t, google, github };
 }
 type T = ReturnType<typeof setup>["t"];
 
@@ -115,9 +115,9 @@ describe("provider list and start", () => {
           redirectUri: "http://localhost:4000/api/v1/auth/oauth/google/callback",
         },
         {
-          id: "microsoft",
-          label: "Microsoft",
-          redirectUri: "http://localhost:4000/api/v1/auth/oauth/microsoft/callback",
+          id: "github",
+          label: "GitHub",
+          redirectUri: "http://localhost:4000/api/v1/auth/oauth/github/callback",
         },
       ],
     });
@@ -152,9 +152,10 @@ describe("provider list and start", () => {
     expect(google.authorized).toHaveLength(1);
   });
 
-  it("answers 404 for providers that are unknown or not switched on", async () => {
+  it("answers 404 for providers that are unknown, removed or not switched on", async () => {
     const { t } = setup();
-    for (const name of ["github", "nope", "..%2Fetc"]) {
+    // Only Google and GitHub exist (Account requirements, section 3): other providers are never routable.
+    for (const name of ["microsoft", "facebook", "linkedin", "nope", "..%2Fetc"]) {
       expect((await t.api.get(`/api/v1/auth/oauth/${name}/start`)).status).toBe(404);
     }
   });
@@ -333,7 +334,7 @@ describe("protection against forged and replayed callbacks", () => {
   it("rejects a state cookie started for a different provider", async () => {
     const { t } = setup();
     const s = await start(t, "google");
-    const res = await callback(t, "microsoft", { code: "mo", state: s.state ?? "" }, [
+    const res = await callback(t, "github", { code: "mo", state: s.state ?? "" }, [
       s.stateCookie ?? "",
     ]);
     expect(where(res)).toContain("error=oauth_failed");
@@ -422,7 +423,7 @@ describe("account takeover by matching email", () => {
 
   it("refuses when the provider gives no email", async () => {
     const { t } = setup();
-    const { res } = await visit(t, "microsoft", "noemail");
+    const { res } = await visit(t, "github", "noemail");
     expect(where(res)).toContain("error=oauth_email_missing");
   });
 
@@ -440,7 +441,7 @@ describe("account takeover by matching email", () => {
 describe("providers that do not vouch for the email", () => {
   it("makes the person prove the mailbox with a code before any account exists", async () => {
     const { t } = setup();
-    const { res } = await visit(t, "microsoft", "mo");
+    const { res } = await visit(t, "github", "mo");
     const pending = cookieValue(res, "mdl_oauth_signup") ?? "";
     const info = await t.api.get("/api/v1/auth/oauth/pending").set("Cookie", pending);
     expect(body(info)["pending"]).toMatchObject({ needsCode: true, codeSent: false });
@@ -470,8 +471,8 @@ describe("providers that do not vouch for the email", () => {
 
   it("does not let one person's code finish someone else's sign-up", async () => {
     const { t } = setup();
-    const a = await visit(t, "microsoft", "mo");
-    const b = await visit(t, "microsoft", "mo2");
+    const a = await visit(t, "github", "mo");
+    const b = await visit(t, "github", "mo2");
     const sentA = await post(t, "/complete", [cookieValue(a.res, "mdl_oauth_signup") ?? ""], FORM);
     const sentB = await post(t, "/complete", [cookieValue(b.res, "mdl_oauth_signup") ?? ""], FORM);
     const codeA = t.mailer.sent.filter((m) => m.kind === "code")[0]?.code ?? "";
@@ -485,7 +486,7 @@ describe("providers that do not vouch for the email", () => {
 
   it("cannot confirm a code that was never requested", async () => {
     const { t } = setup();
-    const { res } = await visit(t, "microsoft", "mo");
+    const { res } = await visit(t, "github", "mo");
     const r = await post(t, "/confirm-code", [cookieValue(res, "mdl_oauth_signup") ?? ""], {
       code: "12345678",
     });
@@ -494,14 +495,14 @@ describe("providers that do not vouch for the email", () => {
 
   it("expires a half-finished sign-up after fifteen minutes", async () => {
     let now = new Date("2026-12-01T10:00:00Z");
-    const ms = fakeProvider("microsoft", {
+    const gh = fakeProvider("github", {
       mo: { subject: "m-1", email: "mo@example.rw", emailVerified: false, name: "Mo" },
     });
     const t = harness({
       now: () => now,
-      oauthProviders: new Map<ProviderId, ProviderAdapter>([["microsoft", ms]]),
+      oauthProviders: new Map<ProviderId, ProviderAdapter>([["github", gh]]),
     });
-    const { res } = await visit(t, "microsoft", "mo");
+    const { res } = await visit(t, "github", "mo");
     const pending = cookieValue(res, "mdl_oauth_signup") ?? "";
     now = new Date(now.getTime() + 16 * 60_000);
     const late = await post(t, "/complete", [pending], FORM);
