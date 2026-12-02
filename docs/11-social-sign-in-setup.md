@@ -64,6 +64,8 @@ production (see section 5).
 > The session cookie belongs to the API address, so the website and the API must share the same site (for example
 > `mindsdigitallegacy.com` and `api.mindsdigitallegacy.com`). This is already how MDL is designed.
 
+> **When the website forwards `/api` to the API (the Vercel + Render setup in docs/12), use the *website's* address as `API_PUBLIC_URL`** and in every provider's redirect address, for example `https://mindsdigitallegacy-sigma.vercel.app/api/v1/auth/oauth/google/callback`. The sign-in cookie then belongs to the website.
+
 ## 3. Switch it on: the settings
 
 Set these on the **API** (never in the website). A provider appears on the site only when **both** its id and secret are set.
@@ -87,6 +89,12 @@ Rules the API checks when it starts (it refuses to start rather than run half-co
 
 Local file: copy `backend/.env.example` to `backend/.env` and uncomment the lines you need. In staging and production,
 inject them from your hosting platform's secret manager instead of a file.
+
+**Check what the API will really send.** When it starts, the API prints one line per enabled provider with the exact
+redirect address that provider must have registered (search the log for `sign-in provider enabled`), and a warning if
+`API_PUBLIC_URL` looks inconsistent with the website address. The same addresses are returned, without any secret, by
+`GET <WEB or API>/api/v1/auth/oauth/providers` (field `redirectUri`). Compare them with the provider console character by
+character; see section 13.1 if a provider says the address does not match.
 
 ---
 
@@ -279,14 +287,45 @@ If a secret leaks: (1) generate a new one in the provider console, (2) deploy it
 
 ## 13. Troubleshooting
 
+### 13.1 "Error 400: redirect_uri_mismatch" (Google) or "The redirect_uri is not associated with this application" (GitHub)
+
+The provider compares the address the API sent with the addresses registered in its console, character by character. They
+differ. Nothing is wrong with the keys; the two places simply disagree. Fix it in three steps:
+
+1. **Find the address the API sends.** Any one of these shows it:
+   - the API log at start-up: `sign-in provider enabled: this exact redirect address must be registered...` (Render > Logs);
+   - `curl https://<your-site>/api/v1/auth/oauth/providers` and read `redirectUri` for the provider;
+   - Google's own error page: click **error details**; it shows the `redirect_uri` that was rejected.
+2. **Register exactly that address** with the provider, then wait a few minutes:
+   - **Google:** Cloud Console > Google Auth Platform > **Clients** > your web client > **Authorized redirect URIs** > Add URI > **Save**.
+   - **GitHub:** Settings > Developer settings > OAuth Apps > your app > **Authorization callback URL**. GitHub keeps only **one**, so use one app for the live site and a second app for `localhost`.
+3. **If the address is not the one you expected**, the cause is `API_PUBLIC_URL` on the API (Render). Change it, redeploy, and register the new address.
+
+Which address is right depends on how the site reaches the API:
+
+| Setup | `API_PUBLIC_URL` on the API | Register with the provider |
+| --- | --- | --- |
+| Website forwards `/api` to the API (Vercel + Render, docs/12) | the **website** address, e.g. `https://mindsdigitallegacy-sigma.vercel.app` | `https://mindsdigitallegacy-sigma.vercel.app/api/v1/auth/oauth/<provider>/callback` |
+| Browser calls the API directly (own domain, e.g. `api.example.rw`) | the **API** address | `https://api.example.rw/api/v1/auth/oauth/<provider>/callback` |
+| Your laptop (`npm run dev`) | unset (defaults to `http://localhost:4000`) | `http://localhost:4000/api/v1/auth/oauth/<provider>/callback` |
+
+Use the **website** address when the site forwards `/api`: the sign-in cookies belong to the address the browser used, so
+the provider must send people back to that same address. Pointing `API_PUBLIC_URL` at the Render address in that setup
+causes this error, or ends in "the sign-in took too long" because the cookie is lost. The API prints a warning at
+start-up when it sees this combination. Register each environment you use; the provider accepts several addresses
+(Google) or one per app (GitHub).
+
+If it is still blocked afterwards: a Google app left in **Testing** only admits the accounts listed under **Test users**
+(add the address you are signing in with, or **Publish app**).
+
 | Symptom | Usual cause | Fix |
 | --- | --- | --- |
-| Button does not appear | Only one of id/secret set, a typo in the setting name, API not restarted | Set both, restart, open `GET <API>/api/v1/auth/oauth/providers` to see what is on |
-| Google: `redirect_uri_mismatch` | Registered address differs from the real one | Compare character by character: `https`, host, path, no trailing slash. Wait a few minutes after editing |
+| Button does not appear | Only one of id/secret set, a typo in the setting name, API not restarted | Set both, restart, open `GET <API>/api/v1/auth/oauth/providers` to see what is on (it also shows each `redirectUri`) |
+| Google: `redirect_uri_mismatch` | Registered address differs from the real one | See **13.1**. Compare character by character: `https`, host, path, no trailing slash. Wait a few minutes after editing |
 | Google: "Access blocked: app not verified" or only some people can sign in | App still in **Testing** | Audience > **Publish app** |
 | Microsoft: `AADSTS50011` | Redirect URI not registered as platform **Web** | Add it under **Authentication** |
 | Microsoft: `AADSTS7000215` / "invalid client secret" | Used the *Secret ID* instead of the *Value*, or the secret expired | Create a new secret and copy the **Value** |
-| GitHub: "The redirect_uri is not associated with this application" | Callback differs, or you used the production app locally | One app per environment |
+| GitHub: "The redirect_uri is not associated with this application" | Callback differs, or you used the production app locally | See **13.1**. One app per environment |
 | Facebook: "URL Blocked: This redirect failed..." | Redirect URI not in **Valid OAuth Redirect URIs**, or Strict Mode with a mismatch | Add the exact address and save |
 | Facebook: only some people can sign in | App is in **Development** mode | Switch **App mode** to **Live** |
 | LinkedIn: `unauthorized_scope_error` | The OpenID Connect product was not added | **Products** tab > request **Sign In with LinkedIn using OpenID Connect** |

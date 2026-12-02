@@ -30,7 +30,7 @@ import {
   createMongoPostingRepository,
 } from "./modules/internships/internships.mongo.js";
 import { createMongoOAuthIdentityRepository } from "./modules/oauth/oauth.mongo.js";
-import { oauthSettings } from "./modules/oauth/oauth.config.js";
+import { oauthSettings, oauthStartupReport } from "./modules/oauth/oauth.config.js";
 import { createProviders } from "./modules/oauth/providers.js";
 import { createMongoExtras } from "./modules/internships/internships.extras.mongo.js";
 import { createExtrasService } from "./modules/internships/internships.extras.service.js";
@@ -42,6 +42,17 @@ const SHUTDOWN_GRACE_MS = 10_000;
 async function main(): Promise<void> {
   const env = loadEnv();
   const logger = createLogger(env);
+
+  const oauthProviders = createProviders(oauthSettings(env));
+  // Print the exact callback address each provider must be given, and warn about a setup that cannot work.
+  const oauthReport = oauthStartupReport(env, [...oauthProviders.keys()]);
+  for (const r of oauthReport.redirects) {
+    logger.info(
+      { provider: r.provider, redirectUri: r.redirectUri },
+      "sign-in provider enabled: this exact redirect address must be registered in its console",
+    );
+  }
+  for (const warning of oauthReport.warnings) logger.warn(warning);
 
   if (env.MONGODB_URI === undefined) {
     logger.warn("MONGODB_URI is not set; running without a database (/ready will report 503)");
@@ -109,7 +120,7 @@ async function main(): Promise<void> {
     catalogueAdmin: createMongoCatalogueAdminRepository(),
     leadAdmin: createMongoLeadAdminRepository(),
     referrals: createMongoReferralRepository(),
-    oauthProviders: createProviders(oauthSettings(env)),
+    oauthProviders,
     oauthIdentities: createMongoOAuthIdentityRepository(),
     internshipExtras: createMongoExtras(),
     internshipPostings: createMongoPostingRepository(),
@@ -126,6 +137,14 @@ async function main(): Promise<void> {
     isDbReady,
   });
 
+  // Say plainly which mode this is, and warn about the one production setting that silently weakens security.
+  const production = env.NODE_ENV === "production";
+  logger.info({ mode: env.NODE_ENV, production }, "starting api");
+  if (production && env.TRUST_PROXY === 0) {
+    logger.warn(
+      "TRUST_PROXY is 0 in production. Behind a proxy (Render, Vercel) every visitor will look like the same address, so rate limits and audit IPs will be wrong. Set TRUST_PROXY to the number of proxies in front of the API.",
+    );
+  }
   const server = app.listen(env.PORT, env.HOST, () => {
     logger.info({ host: env.HOST, port: env.PORT, nodeEnv: env.NODE_ENV }, "api listening");
   });

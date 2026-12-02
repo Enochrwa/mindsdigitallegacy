@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { gotoReady } from "./ready";
 import { DEV_ADMIN, totpNow } from "./totp";
 
 test.describe("accounts", () => {
   test("registering shows the check-your-email screen", async ({ page }) => {
     const email = `e2e-${String(Date.now())}@example.rw`;
-    await page.goto("/register");
+    await gotoReady(page, "/register");
 
     await page.getByLabel("Full name").fill("E2E Learner");
     await page.getByLabel("Email", { exact: true }).fill(email);
@@ -17,7 +18,7 @@ test.describe("accounts", () => {
   });
 
   test("registration refuses a weak password and says why", async ({ page }) => {
-    await page.goto("/register");
+    await gotoReady(page, "/register");
     await page.getByLabel("Full name").fill("E2E Learner");
     await page.getByLabel("Email", { exact: true }).fill("weak@example.rw");
     await page.getByLabel("Password", { exact: true }).fill("short");
@@ -27,7 +28,7 @@ test.describe("accounts", () => {
   });
 
   test("a wrong password gives one generic message", async ({ page }) => {
-    await page.goto("/login");
+    await gotoReady(page, "/login");
     await page.getByLabel("Email", { exact: true }).fill(DEV_ADMIN.email);
     await page.getByLabel("Password", { exact: true }).fill("definitely-not-the-password");
     await page.getByRole("button", { name: "Sign in" }).click();
@@ -38,7 +39,7 @@ test.describe("accounts", () => {
 
 test.describe("staff console", () => {
   test("staff must pass two-step verification before the console opens", async ({ page }) => {
-    await page.goto("/login");
+    await gotoReady(page, "/login");
     await page.getByLabel("Email", { exact: true }).fill(DEV_ADMIN.email);
     await page.getByLabel("Password", { exact: true }).fill(DEV_ADMIN.password);
     await page.getByRole("button", { name: "Sign in" }).click();

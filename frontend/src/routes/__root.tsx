@@ -9,6 +9,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -72,6 +73,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
+/**
+ * The page is shown before React has attached to it. A form submitted in that gap is sent by the browser itself, as
+ * a GET, which writes what the person typed (email and password included) into the address bar, history and logs.
+ * This runs before anything else and cancels such submits; the page marks itself ready once React is in control.
+ */
+const HOLD_SUBMITS_UNTIL_READY = `document.addEventListener("submit",function(e){if(!window.__mdlReady)e.preventDefault()},true)`;
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
@@ -103,6 +111,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap",
       },
     ],
+    scripts: [{ children: HOLD_SUBMITS_UNTIL_READY }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -126,6 +135,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    (window as unknown as { __mdlReady?: boolean }).__mdlReady = true;
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

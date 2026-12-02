@@ -109,10 +109,33 @@ describe("provider list and start", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       providers: [
-        { id: "google", label: "Google" },
-        { id: "microsoft", label: "Microsoft" },
+        {
+          id: "google",
+          label: "Google",
+          redirectUri: "http://localhost:4000/api/v1/auth/oauth/google/callback",
+        },
+        {
+          id: "microsoft",
+          label: "Microsoft",
+          redirectUri: "http://localhost:4000/api/v1/auth/oauth/microsoft/callback",
+        },
       ],
     });
+  });
+
+  it("shows the same callback address that it sends to the provider and uses to trade the code", async () => {
+    const { t, google } = setup();
+    const listed = (await t.api.get("/api/v1/auth/oauth/providers")).body as {
+      providers: { id: string; redirectUri: string }[];
+    };
+    const expected = listed.providers.find((p) => p.id === "google")?.redirectUri;
+    expect(expected).toBeDefined();
+
+    const { s } = await visit(t, "google", "ada");
+    // What the browser is told to ask the provider for, and what the API says when it trades the code, must
+    // be the very same address, or the provider refuses with redirect_uri_mismatch.
+    expect(new URL(where(s.res)).searchParams.get("redirect_uri")).toBe(expected);
+    expect(google.exchanged[0]?.redirectUri).toBe(expected);
   });
 
   it("sends the browser to the provider with a sealed, httpOnly state cookie", async () => {
