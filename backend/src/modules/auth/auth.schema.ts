@@ -50,7 +50,7 @@ export const loginSchema = z.strictObject({ email, password });
 /** Second step of a sign-in for accounts with two-step verification. */
 export const loginMfaSchema = z.strictObject({
   mfaToken: z.string().regex(/^[A-Za-z0-9_-]{20,128}$/, "Invalid token"),
-  code: z.string().trim().min(6).max(14),
+  code: z.string().trim().min(6).max(24),
 });
 export const emailChangeConfirmSchema = tokenSchema;
 export const forgotSchema = z.strictObject({ email });

@@ -66,7 +66,9 @@ function ReauthDialog({ user, onDone }: { user: Profile; onDone: (confirmed: boo
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const r = await api.users.reauth(mode === "password" ? { password: secret } : { code: secret });
+    const r = await api.users.reauth(
+      mode === "password" ? { password: secret } : { code: secret.replace(/\s/g, "") },
+    );
     setBusy(false);
     if (r.ok) return onDone(true);
     setError(

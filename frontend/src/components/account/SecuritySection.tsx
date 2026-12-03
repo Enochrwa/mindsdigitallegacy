@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Field, Notice } from "@/components/auth/AuthShell";
 import { ConnectedAccounts } from "@/components/auth/ConnectedAccounts";
 import { PasswordField } from "@/components/auth/PasswordField";
+import { RecoveryCodes } from "@/components/auth/RecoveryCodes";
+import { TotpEnrollment } from "@/components/auth/TotpEnrollment";
 import { failureText, inputClass, problemMap } from "@/components/auth/helpers";
 import { api } from "@/lib/api";
 import type { ApiResult, Profile } from "@/lib/api";
@@ -13,6 +15,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { useGuard } from "./guard";
 
 type Message = { kind: "error" | "success"; text: string } | null;
+
+/** "123 456" and "abcde-fghij " are fine to type or paste; the API ignores the spacing too. */
+const compact = (code: string): string => code.replace(/\s/g, "");
 
 function Card({ title, children, id }: { title: string; children: React.ReactNode; id: string }) {
   return (
@@ -229,7 +234,7 @@ function TwoStepCard({ user }: { user: Profile }) {
       kind: "error",
       text:
         r.reason === "rejected" && r.code === "INVALID_CODE"
-          ? "That code is not right. Try the newest one from your app."
+          ? "That code is not right. Use the newest one from your app, and check that your phone's clock is set automatically."
           : r.reason === "rejected" && r.code === "MFA_REQUIRED_FOR_STAFF"
             ? "Staff accounts must keep two-step verification on."
             : failureText(r.reason),
@@ -247,7 +252,7 @@ function TwoStepCard({ user }: { user: Profile }) {
   const enable = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const r = await guard(() => api.users.mfaEnable(code.trim()));
+    const r = await guard(() => api.users.mfaEnable(compact(code)));
     setBusy(false);
     if (!r.ok) return fail(r);
     setCodes(r.data.recoveryCodes);
@@ -257,7 +262,7 @@ function TwoStepCard({ user }: { user: Profile }) {
   const confirmOff = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const r = await guard(() => api.users.mfaDisable(code.trim()));
+    const r = await guard(() => api.users.mfaDisable(compact(code)));
     setBusy(false);
     if (!r.ok) return fail(r);
     await done("Two-step verification is off.");
@@ -266,7 +271,7 @@ function TwoStepCard({ user }: { user: Profile }) {
   const regenerate = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const r = await guard(() => api.users.mfaNewRecoveryCodes(code.trim()));
+    const r = await guard(() => api.users.mfaNewRecoveryCodes(compact(code)));
     setBusy(false);
     if (!r.ok) return fail(r);
     setCodes(r.data.recoveryCodes);
@@ -293,28 +298,15 @@ function TwoStepCard({ user }: { user: Profile }) {
       )}
 
       {setup !== null && (
-        <form onSubmit={(e) => void enable(e)} className="mt-4 max-w-sm space-y-3">
-          <p className="text-sm">
-            In your authenticator app, add an account using this key, then enter the 6-digit code it
-            shows.
-          </p>
-          <code className="block break-all rounded-md bg-muted px-3 py-2 font-mono text-sm tracking-wider">
-            {setup.secret}
-          </code>
-          <p className="text-xs text-muted-foreground">
-            On a phone, you can also{" "}
-            <a href={setup.otpauthUri} className="font-medium text-primary underline">
-              open it in your authenticator app
-            </a>
-            .
-          </p>
+        <form onSubmit={(e) => void enable(e)} className="mt-4 max-w-md space-y-3">
+          <TotpEnrollment secret={setup.secret} otpauthUri={setup.otpauthUri} />
           <Field label="6-digit code">
             <input
               inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={6}
+              maxLength={7}
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               className={`${inputClass} font-mono tracking-widest`}
             />
           </Field>
@@ -347,7 +339,7 @@ function TwoStepCard({ user }: { user: Profile }) {
           onSubmit={(e) => void (mode === "off" ? confirmOff(e) : regenerate(e))}
           className="mt-4 max-w-sm space-y-3"
         >
-          <Field label="Enter a code from your app to confirm">
+          <Field label="Enter a code from your app (or a recovery code) to confirm">
             <input
               autoComplete="one-time-code"
               value={code}
@@ -359,7 +351,7 @@ function TwoStepCard({ user }: { user: Profile }) {
             <Button
               type="submit"
               variant={mode === "off" ? "destructive" : "gold"}
-              disabled={busy || code.trim().length < 6}
+              disabled={busy || compact(code).length < 6}
             >
               {mode === "off" ? "Turn off" : "Create new codes"}
             </Button>
@@ -378,29 +370,8 @@ function TwoStepCard({ user }: { user: Profile }) {
       )}
 
       {codes !== null && (
-        <div className="mt-4 rounded-md border border-accent/50 bg-accent/10 p-4">
-          <p className="text-sm font-semibold">Your recovery codes</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Keep these somewhere safe. Each works once if you lose your phone. We will not show them
-            again.
-          </p>
-          <ul className="mt-3 grid grid-cols-2 gap-1 font-mono text-sm">
-            {codes.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-          <div className="mt-3 flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => void navigator.clipboard?.writeText(codes.join("\n"))}
-            >
-              Copy
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setCodes(null)}>
-              I have saved them
-            </Button>
-          </div>
+        <div className="mt-4">
+          <RecoveryCodes codes={codes} onDone={() => setCodes(null)} />
         </div>
       )}
       {message && (

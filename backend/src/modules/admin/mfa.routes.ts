@@ -4,18 +4,18 @@ import { AppError } from "../../core/errors.js";
 import { authLocals } from "../auth/auth.middleware.js";
 import { actorOf } from "./admin.context.js";
 import type { AdminDeps, StaffGuards } from "./admin.context.js";
+import { checkSecondFactor, secondFactorError } from "../auth/mfa.js";
 import {
   generateRecoveryCodes,
   generateSecret,
   hashRecoveryCode,
   otpauthUri,
+  parseSecondFactorCode,
   stepOf,
   verifyTotp,
 } from "./totp.js";
 
-const codeSchema = z.strictObject({ code: z.string().trim().min(6).max(14) });
-const FAILURES_BEFORE_LOCK = 5;
-const LOCK_MS = 15 * 60_000;
+const codeSchema = z.strictObject({ code: z.string().trim().min(6).max(24) });
 
 /** Second-factor setup and verification for staff. Only needs a staff session, not a verified one. */
 export function createMfaRouter(deps: AdminDeps, guards: StaffGuards): Router {
@@ -42,7 +42,11 @@ export function createMfaRouter(deps: AdminDeps, guards: StaffGuards): Router {
     const totp = actor.user.totp;
     if (totp === undefined || totp.enabledAt !== undefined)
       throw new AppError(409, "CONFLICT", "Start the setup first.");
-    const step = verifyTotp(deps.secretBox.open(totp.secretEnc), code, deps.now());
+    const typed = parseSecondFactorCode(code);
+    const step =
+      typed.kind === "totp"
+        ? verifyTotp(deps.secretBox.open(totp.secretEnc), typed.code, deps.now())
+        : null;
     if (step === null)
       throw new AppError(
         400,
@@ -61,39 +65,37 @@ export function createMfaRouter(deps: AdminDeps, guards: StaffGuards): Router {
     res.json({ recoveryCodes: recovery });
   });
 
-  /** Accepts an authenticator code or one recovery code. Repeated failures lock the account for a while. */
+  /**
+   * Accepts an authenticator code or one recovery code. Uses the same checker as the sign-in step, so the
+   * lock-out is enforced here too (a locked account cannot keep guessing), a code cannot be replayed even by
+   * two requests racing, and "123 456" works like "123456".
+   */
   router.post("/mfa/verify", ...guards.session, deps.strictLimiter, async (req, res) => {
     const actor = actorOf(deps, req, res);
     const { code } = codeSchema.parse(req.body);
-    const totp = actor.user.totp;
-    if (totp?.enabledAt === undefined)
+    if (actor.user.totp?.enabledAt === undefined)
       throw new AppError(409, "CONFLICT", "Two-step verification is not set up.");
 
-    const fail = async (): Promise<never> => {
-      const failures = await users.incrementFailedLogins(actor.user.id);
-      if (failures >= FAILURES_BEFORE_LOCK)
-        await users.lockUntil(actor.user.id, new Date(deps.now().getTime() + LOCK_MS));
-      throw new AppError(400, "INVALID_CODE", "That code is not right.");
-    };
-
-    if (/^\d{6}$/.test(code)) {
-      const step = verifyTotp(deps.secretBox.open(totp.secretEnc), code, deps.now(), totp.lastStep);
-      if (step === null) return fail();
-      await users.setTotp(actor.user.id, { ...totp, lastStep: step });
-    } else {
-      const hash = hashRecoveryCode(code);
-      if (!totp.recoveryHashes.includes(hash)) return fail();
-      await users.setTotp(actor.user.id, {
-        ...totp,
-        recoveryHashes: totp.recoveryHashes.filter((h) => h !== hash),
+    const result = await checkSecondFactor(
+      { users, secretBox: deps.secretBox, now: deps.now },
+      actor.user,
+      code,
+    );
+    if (!result.ok) {
+      await actor.record("admin.mfa.failure", {
+        targetType: "user",
+        targetId: actor.user.id,
+        detail: result.locked ? "locked" : "code",
       });
+      throw secondFactorError(result);
+    }
+    if (result.usedRecoveryCode) {
       await actor.record("admin.mfa.recovery_used", {
         targetType: "user",
         targetId: actor.user.id,
-        detail: `${totp.recoveryHashes.length - 1} left`,
+        detail: `${String(result.recoveryLeft)} left`,
       });
     }
-    await users.clearLoginState(actor.user.id);
     await sessions.setMfaVerified(authLocals(res).sessionFamily, deps.now());
     await actor.record("admin.mfa.verify", { targetType: "user", targetId: actor.user.id });
     res.status(204).end();

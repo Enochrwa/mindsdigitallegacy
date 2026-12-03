@@ -151,6 +151,15 @@ export function createOAuthRouter({
         setSessionCookie(res, cookie, result.login.token, result.login.maxAgeSeconds);
         res.redirect(302, web(result.next));
         return;
+      case "mfa_required": {
+        // No session yet. The one-time token travels in the URL fragment, which browsers never send to any
+        // server and never put in a Referer header; the login page reads it and clears it at once. It is single
+        // use, lasts five minutes and is useless without the person's authenticator code.
+        const next = result.next === "/account" ? "" : `?next=${encodeURIComponent(result.next)}`;
+        res.setHeader("Cache-Control", "no-store");
+        res.redirect(302, web(`/login${next}#mfa=${result.mfaToken}`));
+        return;
+      }
       case "linked":
         res.redirect(302, web(`/account?connected=${result.provider}`));
         return;

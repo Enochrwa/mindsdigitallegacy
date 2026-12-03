@@ -27,5 +27,5 @@ categories, privacy controls, a security centre) and say sign-in should offer **
 
 - New required sign-up fields changed the register and provider-completion APIs; existing accounts are unaffected and
   are prompted to complete their profile.
-- Provider sign-in does not add MDL's code step (see doc 13, section 5).
+- Provider sign-in for an account with two-step verification now also asks for MDL's code (token in the URL fragment, then `POST /auth/login/mfa`); see doc 13.
 - Reverting to Google and GitHub only is a configuration change, not a code change.

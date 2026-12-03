@@ -42,6 +42,8 @@ export type OAuthFailure =
 
 export type CallbackResult =
   | { kind: "signed_in"; login: LoginResult; next: string }
+  /** The provider vouched for them, but their account also needs an authenticator (or recovery) code. */
+  | { kind: "mfa_required"; mfaToken: string; next: string }
   | { kind: "linked"; provider: ProviderId }
   | { kind: "signup"; cookie: string }
   | { kind: "error"; code: OAuthFailure; intent: "signin" | "link" };
@@ -86,7 +88,7 @@ export interface OAuthServiceDeps {
   providers: Map<ProviderId, ProviderAdapter>;
   identities: OAuthIdentityRepository;
   users: UserRepository;
-  auth: Pick<AuthService, "signInVerified" | "registerFromIdentity">;
+  auth: Pick<AuthService, "signInVerified" | "signInProvider" | "registerFromIdentity">;
   audit: AuditLog;
   mailer: Mailer;
   sealer: Sealer;
@@ -339,9 +341,11 @@ export function createOAuthService(deps: OAuthServiceDeps) {
         const user = await users.findById(existing.userId);
         if (user === null || user.deletedAt !== undefined) return fail("failed");
         try {
-          const login = await auth.signInVerified(user, id, ctx);
+          const outcome = await auth.signInProvider(user, id, ctx);
           await identities.touch(existing.id, now());
-          return { kind: "signed_in", login, next: bundle.x };
+          if (outcome.kind === "mfa_required")
+            return { kind: "mfa_required", mfaToken: outcome.mfaToken, next: bundle.x };
+          return { kind: "signed_in", login: outcome.login, next: bundle.x };
         } catch (err) {
           if (err instanceof AppError && err.code === "ACCOUNT_NOT_ACTIVE")
             return { kind: "error", code: "inactive", intent };

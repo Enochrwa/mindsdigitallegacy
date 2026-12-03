@@ -8,6 +8,7 @@ import {
   generateSecret,
   hashRecoveryCode,
   otpauthUri,
+  parseSecondFactorCode,
   verifyTotp,
 } from "../admin/totp.js";
 import type { SecretBox } from "../admin/totp.js";
@@ -24,7 +25,7 @@ import type {
   User,
 } from "../users/users.types.js";
 import type { AuthService, RequestContext } from "./auth.service.js";
-import { checkSecondFactor } from "./mfa.js";
+import { checkSecondFactor, secondFactorError } from "./mfa.js";
 import type { Mailer, SecurityNotice } from "./mailer.js";
 import { isStaff } from "./permissions.js";
 
@@ -427,7 +428,11 @@ export function createAccountService(deps: AccountDeps) {
       if (totp === undefined || totp.enabledAt !== undefined) {
         throw new AppError(409, "CONFLICT", "Start the setup first.");
       }
-      const step = verifyTotp(secretBox.open(totp.secretEnc), code.trim(), now());
+      const typed = parseSecondFactorCode(code);
+      const step =
+        typed.kind === "totp"
+          ? verifyTotp(secretBox.open(totp.secretEnc), typed.code, now())
+          : null;
       if (step === null) {
         throw new AppError(
           400,
@@ -462,7 +467,7 @@ export function createAccountService(deps: AccountDeps) {
       const result = await checkSecondFactor({ users, secretBox, now }, user, code);
       if (!result.ok) {
         await record("auth.mfa.failure", ctx, "failure", user.id, { reason: "disable" });
-        throw new AppError(400, "INVALID_CODE", "That code is not right.");
+        throw secondFactorError(result);
       }
       await users.setTotp(user.id, undefined);
       await record("auth.mfa.disable", ctx, "success", user.id);
@@ -476,7 +481,7 @@ export function createAccountService(deps: AccountDeps) {
       const result = await checkSecondFactor({ users, secretBox, now }, user, code);
       if (!result.ok) {
         await record("auth.mfa.failure", ctx, "failure", user.id, { reason: "recovery_codes" });
-        throw new AppError(400, "INVALID_CODE", "That code is not right.");
+        throw secondFactorError(result);
       }
       // Re-read: checking the code may have updated the replay marker or used up a recovery code.
       const fresh = (await users.findById(user.id)) ?? user;

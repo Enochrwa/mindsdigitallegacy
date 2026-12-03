@@ -10,14 +10,14 @@ import type { AccountService } from "../auth/account.service.js";
 
 const proofSchema = z.strictObject({
   password: z.string().min(1).max(256).optional(),
-  code: z.string().trim().min(6).max(14).optional(),
+  code: z.string().trim().min(6).max(24).optional(),
 });
 const passwordChangeSchema = z.strictObject({
   currentPassword: z.string().min(1).max(256).optional(),
   newPassword: password,
 });
 const emailChangeSchema = z.strictObject({ newEmail: email });
-const codeSchema = z.strictObject({ code: z.string().trim().min(6).max(14) });
+const codeSchema = z.strictObject({ code: z.string().trim().min(6).max(24) });
 const activityQuery = z.object({
   page: z.coerce.number().int().min(1).max(500).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
