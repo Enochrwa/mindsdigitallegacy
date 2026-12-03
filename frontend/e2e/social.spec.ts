@@ -1,3 +1,4 @@
+import { fillAboutYouAndConsent } from "./ready";
 import { expect, test } from "@playwright/test";
 
 /**
@@ -22,9 +23,11 @@ test.describe("social sign-in", () => {
     await expect(page.getByText("github.demo@example.rw")).toBeVisible();
 
     await page.getByLabel("Age group").selectOption("16_plus");
-    await page.getByRole("checkbox").check();
+    await fillAboutYouAndConsent(page, "github-demo");
     await page.getByRole("button", { name: "Create my account" }).click();
     await expect(page).toHaveURL(/\/account/);
+    // Sign-in methods live in the Security tab of the account centre.
+    await page.getByRole("tab", { name: "Security" }).click();
     await expect(page.getByRole("heading", { name: "Sign-in methods" })).toBeVisible();
   });
 
@@ -33,7 +36,7 @@ test.describe("social sign-in", () => {
     await page.getByRole("link", { name: /Sign up with Microsoft/ }).click();
     await expect(page).toHaveURL(/\/auth\/complete/);
     await page.getByLabel("Age group").selectOption("16_plus");
-    await page.getByRole("checkbox").check();
+    await fillAboutYouAndConsent(page, "microsoft-demo");
     await page.getByRole("button", { name: "Send me a code" }).click();
     await expect(page.getByLabel("Confirmation code")).toBeVisible();
     await page.getByLabel("Confirmation code").fill("00000000");

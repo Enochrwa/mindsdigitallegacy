@@ -18,11 +18,15 @@ function setup() {
   const api = request(t.app);
   const cookieOf = (res: { headers: Record<string, unknown> }): string =>
     ((res.headers["set-cookie"] as string[])[0] ?? "").split(";")[0] ?? "";
+  let n = 0;
   const user = async (email: string): Promise<string> => {
     await api.post("/api/v1/auth/register").send({
       email,
       password: PASSWORD,
       displayName: "Learner",
+      username: `learner${String((n += 1))}`,
+      country: "RW",
+      categories: ["learner"],
       ageBracket: "16_plus",
       consent: true,
       privacyNoticeVersion: "2026-11",

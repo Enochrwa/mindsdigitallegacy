@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/auth/AuthShell";
+import { useGuard } from "@/components/account/guard";
 import { ProviderIcon } from "@/components/auth/SocialButtons";
 import {
   KEYS,
@@ -21,6 +22,8 @@ import type { ProviderId } from "@/lib/oauth";
  */
 export function ConnectedAccounts({ hasPassword }: { hasPassword: boolean }) {
   const client = useQueryClient();
+  // Connecting or disconnecting changes how the account can be entered, so it may ask the person to confirm.
+  const guard = useGuard();
   const enabled = useProviders();
   const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [busy, setBusy] = useState<ProviderId | null>(null);
@@ -56,7 +59,7 @@ export function ConnectedAccounts({ hasPassword }: { hasPassword: boolean }) {
   const connect = async (provider: ProviderId) => {
     setBusy(provider);
     setMessage(null);
-    const r = await oauthApi.link(provider);
+    const r = await guard(() => oauthApi.link(provider));
     if (r.ok) {
       window.location.assign(r.data.url);
       return;
@@ -67,7 +70,7 @@ export function ConnectedAccounts({ hasPassword }: { hasPassword: boolean }) {
 
   const disconnect = async (provider: ProviderId) => {
     setBusy(provider);
-    const r = await oauthApi.unlink(provider);
+    const r = await guard(() => oauthApi.unlink(provider));
     setBusy(null);
     setConfirming(null);
     if (r.ok) {
@@ -76,7 +79,7 @@ export function ConnectedAccounts({ hasPassword }: { hasPassword: boolean }) {
     } else if (r.reason === "rejected" && r.code === "LAST_SIGN_IN_METHOD") {
       setMessage({
         kind: "error",
-        text: "This is your only way to sign in. Add a password first, then you can disconnect it.",
+        text: "This is your only way to sign in. Add a password in the Password section first, then you can disconnect it.",
       });
     } else {
       setMessage({ kind: "error", text: "We could not disconnect it. Please try again." });

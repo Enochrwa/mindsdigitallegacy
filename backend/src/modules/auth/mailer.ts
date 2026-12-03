@@ -13,6 +13,19 @@ export interface Mailer {
   sendExistingAccountNotice(to: string): Promise<void>;
   /** One-time code that proves the person controls the mailbox, for sign-in providers that do not vouch for it. */
   sendSignInCode(to: string, name: string, code: string): Promise<void>;
+  /** Link sent to the NEW address when someone asks to change their email. */
+  sendEmailChangeVerification(to: string, token: string): Promise<void>;
+  /**
+   * Fixed-text alert about a change to the account's security (password, email, second factor, sign-in
+   * methods, sessions). Carries no token or link that grants access: it tells the owner what happened and to
+   * use "forgot password" if it was not them. `detail` is only ever a masked address.
+   */
+  sendSecurityNotice(
+    to: string,
+    name: string,
+    kind: SecurityNotice,
+    detail?: string,
+  ): Promise<void>;
   /** Fixed-text status mail about an internship application. Links to the signed-in page, never carries details. */
   /** A new internship matches the person's alert. Links to the public page. */
   sendInternshipAlert(to: string, name: string, postingTitle: string, slug: string): Promise<void>;
@@ -32,6 +45,21 @@ export interface Mailer {
     kind: InternshipMail,
   ): Promise<void>;
 }
+
+export type SecurityNotice =
+  | "password_changed"
+  | "password_reset"
+  | "password_added"
+  | "email_change_requested"
+  | "email_changed"
+  | "mfa_enabled"
+  | "mfa_disabled"
+  | "recovery_codes_renewed"
+  | "provider_linked"
+  | "provider_unlinked"
+  | "signed_out_everywhere"
+  | "account_paused"
+  | "account_deleted";
 
 /** Programme updates an applicant receives. The text is fixed, so nothing a reviewer types is ever emailed. */
 export type InternshipMail =
@@ -55,6 +83,9 @@ export function createLogMailer(logger: Logger, webBaseUrl: string, production: 
     sendGuardianConsent: (_to, _name, token) =>
       emit("guardian_consent", `/guardian-consent?token=${token}`),
     sendExistingAccountNotice: () => emit("existing_account"),
+    sendEmailChangeVerification: (_to, token) =>
+      emit("change_email", `/confirm-email-change?token=${token}`),
+    sendSecurityNotice: (_to, _name, kind) => emit(`security_${kind}`),
     // Printed in development only, like the verification links, so the code step can be tried locally.
     sendSignInCode: (_to, _name, code) => emit("signin_code", undefined, code),
     sendInternshipAlert: (_to, _name, _title, slug) =>

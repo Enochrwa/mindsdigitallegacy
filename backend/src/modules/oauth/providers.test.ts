@@ -1,3 +1,4 @@
+import { PROVIDER_IDS } from "./oauth.types.js";
 import { SignJWT, exportJWK, generateKeyPair } from "jose";
 import type { JWK } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -104,6 +105,12 @@ describe("authorize URLs", () => {
       expect(url.searchParams.get("code_challenge_method")).toBe("S256");
       expect(url.searchParams.get("nonce")).toBe("NONCE1");
     }
+  });
+
+  it("sends a PKCE challenge to GitHub as well", () => {
+    const url = new URL(providers.get("github")?.authorizeUrl(params) ?? "");
+    expect(url.searchParams.get("code_challenge")).toBe("CHALLENGE1");
+    expect(url.searchParams.get("code_challenge_method")).toBe("S256");
   });
 
   it("asks only for identity scopes", () => {
@@ -376,6 +383,15 @@ describe("GitHub", () => {
     });
   });
 
+  it("sends the PKCE verifier when trading the code", async () => {
+    const n = net([{ email: "ada@example.rw", primary: true, verified: true }]);
+    await exchange(n);
+    const token = n.calls.find((c) => c.url.includes("access_token"));
+    expect((token?.init?.body as URLSearchParams).toString()).toContain(
+      `code_verifier=${"v".repeat(43)}`,
+    );
+  });
+
   it("falls back to any verified address, and never to an unverified one", async () => {
     const some = await exchange(net([{ email: "x@example.rw", primary: false, verified: true }]));
     expect(some.email).toBe("x@example.rw");
@@ -430,5 +446,24 @@ describe("Facebook", () => {
       .get("facebook")
       ?.exchange(exchangeInput);
     expect(profile?.email).toBeUndefined();
+  });
+});
+
+describe("the set of sign-in providers", () => {
+  it("offers all five when all are configured: Google, Microsoft, GitHub, Facebook, LinkedIn", () => {
+    expect([...createProviders(SETTINGS).keys()].sort()).toEqual([
+      "facebook",
+      "github",
+      "google",
+      "linkedin",
+      "microsoft",
+    ]);
+    expect([...PROVIDER_IDS].sort()).toEqual([
+      "facebook",
+      "github",
+      "google",
+      "linkedin",
+      "microsoft",
+    ]);
   });
 });

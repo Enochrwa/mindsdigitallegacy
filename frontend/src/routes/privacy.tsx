@@ -43,8 +43,19 @@ export const Route = createFileRoute("/privacy")({
               16, a parent or guardian contact, so a guardian can give consent.
             </li>
             <li>
-              Accounts: email, name, a salted hash of your password (never the password itself), and
-              a record of the consents you gave.
+              Accounts: email, name, username, country, what you are here for, a salted hash of your
+              password (never the password itself), and a record of the consents you gave.
+            </li>
+            <li>
+              Profile details you choose to add: phone number, city, organization, biography,
+              skills, interests, language, time zone and a profile photo. You decide who can see
+              each one from your account&apos;s privacy settings; email and phone are private unless
+              you say otherwise.
+            </li>
+            <li>
+              Sign-in and device records: the devices signed in to your account (browser and
+              operating system, a shortened network address, an approximate country when available
+              and last activity), shown to you so you can sign out any you do not recognise.
             </li>
             <li>
               Security records: a shortened network address and the time of sign-ins and account

@@ -2,14 +2,16 @@ import type { Request, RequestHandler } from "express";
 import { AppError, getRequestId } from "../../core/errors.js";
 import { clearSessionCookie, readCookie, setSessionCookie } from "../../core/http/cookies.js";
 import type { SessionCookieConfig } from "../../core/http/cookies.js";
+import { REAUTH_WINDOW_MS } from "./auth.service.js";
 import type { AuthService, RequestContext } from "./auth.service.js";
+import { placeOf } from "./device.js";
 import type { User } from "../users/users.types.js";
 
 export const CSRF_HEADER = "x-requested-with";
 export const CSRF_VALUE = "mdl-web";
 
 export function contextOf(req: Request, requestId: string): RequestContext {
-  return { ip: req.ip, userAgent: req.get("user-agent"), requestId };
+  return { ip: req.ip, userAgent: req.get("user-agent"), requestId, place: placeOf(req.headers) };
 }
 
 export interface AuthLocals {
@@ -18,6 +20,20 @@ export interface AuthLocals {
   sessionFamily: string;
   /** When the second factor was last passed in this session (staff only). */
   mfaVerifiedAt?: Date | undefined;
+  /** When the person last proved who they are in this session. See `requireRecentAuth`. */
+  reauthAt?: Date | undefined;
+}
+
+/**
+ * Sensitive changes (email, password, second factor, sign-in methods, deactivation) need a sign-in or a
+ * "confirm it's you" step within the last few minutes, so a session left open on a shared computer cannot be
+ * used to take the account over. The web app answers REAUTH_REQUIRED by asking for the password again.
+ */
+export function requireRecentAuth(locals: AuthLocals, now: Date): void {
+  const at = locals.reauthAt;
+  if (at === undefined || now.getTime() - at.getTime() > REAUTH_WINDOW_MS) {
+    throw new AppError(403, "REAUTH_REQUIRED", "Please confirm it is you to continue.");
+  }
 }
 
 /**
@@ -51,6 +67,7 @@ export function requireAuth(auth: AuthService, cookie: SessionCookieConfig): Req
       res.locals["user"] = result.user;
       res.locals["sessionFamily"] = result.sessionFamily;
       res.locals["mfaVerifiedAt"] = result.mfaVerifiedAt;
+      res.locals["reauthAt"] = result.reauthAt;
       next();
     } catch (err) {
       next(err);
@@ -69,6 +86,7 @@ export function authLocals(res: { locals: Record<string, unknown> }): AuthLocals
     sessionToken,
     sessionFamily: res.locals["sessionFamily"] as string,
     mfaVerifiedAt: res.locals["mfaVerifiedAt"] as Date | undefined,
+    reauthAt: res.locals["reauthAt"] as Date | undefined,
   };
 }
 

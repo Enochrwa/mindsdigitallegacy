@@ -12,6 +12,14 @@ import {
 describe("providers", () => {
   it("labels every provider and recognises only known ids", () => {
     for (const id of PROVIDER_IDS) expect(PROVIDER_LABEL[id].length).toBeGreaterThan(2);
+    // All five stay available (the founders decided to keep them all).
+    expect([...PROVIDER_IDS].sort()).toEqual([
+      "facebook",
+      "github",
+      "google",
+      "linkedin",
+      "microsoft",
+    ]);
     expect(isProviderId("google")).toBe(true);
     expect(isProviderId("twitter")).toBe(false);
     expect(isProviderId(undefined)).toBe(false);

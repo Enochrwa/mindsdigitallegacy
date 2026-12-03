@@ -1,5 +1,12 @@
 import { Schema, model } from "mongoose";
-import { ROLES } from "./users.types.js";
+import {
+  ACCOUNT_CATEGORIES,
+  LANGUAGES,
+  defaultPrivacy,
+  ROLES,
+  SHAREABLE_FIELDS,
+  VISIBILITIES,
+} from "./users.types.js";
 
 /** `passwordHash` is never selected by default; repositories opt in explicitly. */
 const consentSchema = new Schema(
@@ -12,6 +19,10 @@ const consentSchema = new Schema(
   { _id: false },
 );
 
+const showShape = Object.fromEntries(
+  SHAREABLE_FIELDS.map((f) => [f, { type: Boolean, default: defaultPrivacy(false).show[f] }]),
+);
+
 export const userSchema = new Schema(
   {
     email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254 },
@@ -19,7 +30,38 @@ export const userSchema = new Schema(
     // Empty means "no password": the person signs in with a provider (Google, GitHub...) and may add one later.
     passwordHash: { type: String, default: "", select: false },
     displayName: { type: String, required: true, trim: true, maxlength: 100 },
+    username: { type: String, trim: true, lowercase: true, minlength: 3, maxlength: 30 },
     phone: { type: String, trim: true, maxlength: 20 },
+    country: { type: String, uppercase: true, minlength: 2, maxlength: 2 },
+    language: { type: String, enum: LANGUAGES, default: "en" },
+    timeZone: { type: String, maxlength: 60, default: "Africa/Kigali" },
+    city: { type: String, trim: true, maxlength: 80 },
+    organization: { type: String, trim: true, maxlength: 100 },
+    bio: { type: String, trim: true, maxlength: 500 },
+    skills: { type: [{ type: String, maxlength: 40 }], default: [] },
+    interests: { type: [{ type: String, maxlength: 40 }], default: [] },
+    categories: { type: [{ type: String, enum: ACCOUNT_CATEGORIES }], default: [] },
+    privacy: {
+      visibility: { type: String, enum: VISIBILITIES, default: "members" },
+      discoverable: { type: Boolean, default: false },
+      showOnlineStatus: { type: Boolean, default: false },
+      show: showShape,
+    },
+    notifications: {
+      email: { type: Boolean, default: true },
+      inApp: { type: Boolean, default: true },
+      push: { type: Boolean, default: false },
+    },
+    avatar: {
+      contentType: { type: String, enum: ["image/png", "image/jpeg", "image/webp"] },
+      updatedAt: { type: Date },
+    },
+    deactivatedAt: { type: Date },
+    pendingEmail: {
+      email: { type: String, trim: true, lowercase: true, maxlength: 254 },
+      tokenHash: { type: String, maxlength: 80 },
+      expiresAt: { type: Date },
+    },
     roles: { type: [{ type: String, enum: ROLES }], default: ["learner"] },
     ageBracket: { type: String, enum: ["under_16", "16_plus"], required: true },
     guardian: {
@@ -44,6 +86,12 @@ export const userSchema = new Schema(
 );
 
 userSchema.index({ email: 1 }, { unique: true });
+// Unique only where a username exists, so accounts from before usernames were introduced do not collide.
+userSchema.index(
+  { username: 1 },
+  { unique: true, partialFilterExpression: { username: { $type: "string" } } },
+);
+userSchema.index({ "pendingEmail.tokenHash": 1 }, { sparse: true });
 userSchema.index({ deletedAt: 1 }, { sparse: true });
 userSchema.index({ roles: 1 });
 userSchema.index({ createdAt: -1 });

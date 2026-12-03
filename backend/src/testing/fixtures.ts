@@ -17,6 +17,7 @@ import {
   memoryEnrolments,
   memoryProgress,
   memoryAudit,
+  memoryAvatars,
   memoryAuthTokens,
   memoryMailer,
   memorySessions,
@@ -52,6 +53,7 @@ export function buildTestApp(options: Options = {}) {
   const growth = memoryGrowthDeps(catalogueData);
   const internshipDeps = memoryInternshipDeps();
   const oauthIdentities = memoryOAuthIdentities();
+  const avatars = memoryAvatars();
   const repository: LeadRepository = options.repository ?? {
     create: (lead) => {
       stored.push(lead);
@@ -79,6 +81,7 @@ export function buildTestApp(options: Options = {}) {
     ...internshipDeps,
     oauthProviders: options.oauthProviders ?? new Map<ProviderId, ProviderAdapter>(),
     oauthIdentities,
+    avatars,
     entitlements: growth.entitlements,
     unlockCodes: growth.unlockCodes,
     settings: growth.settings,
@@ -104,6 +107,7 @@ export function buildTestApp(options: Options = {}) {
     growth,
     internships: internshipDeps,
     oauthIdentities,
+    avatars,
     catalogueData,
   };
 }

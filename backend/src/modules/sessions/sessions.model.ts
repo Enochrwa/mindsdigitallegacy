@@ -10,6 +10,8 @@ export const sessionSchema = new Schema(
     absoluteExpiresAt: { type: Date, required: true },
     rotatedAt: { type: Date },
     mfaVerifiedAt: { type: Date },
+    reauthAt: { type: Date },
+    place: { type: String, maxlength: 2 },
     userAgentSummary: { type: String, maxlength: 80, default: "" },
     ipPrefix: { type: String, maxlength: 60, default: "unknown" },
   },

@@ -15,6 +15,7 @@ import { Route as AcademyRouteImport } from './routes/academy'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CareersRouteImport } from './routes/careers'
+import { Route as ConfirmEmailChangeRouteImport } from './routes/confirm-email-change'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CorporateRouteImport } from './routes/corporate'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
@@ -30,6 +31,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SectorsRouteImport } from './routes/sectors'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SupervisorRouteImport } from './routes/supervisor'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AccountInternshipsRouteImport } from './routes/account_.internships'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
@@ -44,6 +46,8 @@ import { Route as AuthCompleteRouteImport } from './routes/auth.complete'
 import { Route as CoursesIndexRouteImport } from './routes/courses.index'
 import { Route as InternshipsIndexRouteImport } from './routes/internships.index'
 import { Route as InternshipsSlugRouteImport } from './routes/internships.$slug'
+import { Route as MembersIndexRouteImport } from './routes/members.index'
+import { Route as MembersUsernameRouteImport } from './routes/members.$username'
 import { Route as RCodeRouteImport } from './routes/r.$code'
 import { Route as AdminCoursesIndexRouteImport } from './routes/admin.courses.index'
 import { Route as AdminCoursesIdRouteImport } from './routes/admin.courses.$id'
@@ -83,6 +87,11 @@ const AdminRoute = AdminRouteImport.update({
 const CareersRoute = CareersRouteImport.update({
   id: '/careers',
   path: '/careers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfirmEmailChangeRoute = ConfirmEmailChangeRouteImport.update({
+  id: '/confirm-email-change',
+  path: '/confirm-email-change',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -160,6 +169,11 @@ const SupervisorRoute = SupervisorRouteImport.update({
   path: '/supervisor',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
   id: '/verify-email',
   path: '/verify-email',
@@ -230,6 +244,16 @@ const InternshipsSlugRoute = InternshipsSlugRouteImport.update({
   path: '/internships/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MembersIndexRoute = MembersIndexRouteImport.update({
+  id: '/members/',
+  path: '/members/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MembersUsernameRoute = MembersUsernameRouteImport.update({
+  id: '/members/$username',
+  path: '/members/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RCodeRoute = RCodeRouteImport.update({
   id: '/r/$code',
   path: '/r/$code',
@@ -291,6 +315,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRouteWithChildren
   '/careers': typeof CareersRoute
+  '/confirm-email-change': typeof ConfirmEmailChangeRoute
   '/contact': typeof ContactRoute
   '/corporate': typeof CorporateRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -306,6 +331,7 @@ export interface FileRoutesByFullPath {
   '/sectors': typeof SectorsRoute
   '/services': typeof ServicesRoute
   '/supervisor': typeof SupervisorRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account/internships': typeof AccountInternshipsRoute
   '/admin/audit': typeof AdminAuditRoute
@@ -317,10 +343,12 @@ export interface FileRoutesByFullPath {
   '/admin/unlock-codes': typeof AdminUnlockCodesRoute
   '/auth/complete': typeof AuthCompleteRoute
   '/internships/$slug': typeof InternshipsSlugRoute
+  '/members/$username': typeof MembersUsernameRoute
   '/r/$code': typeof RCodeRoute
   '/admin/': typeof AdminIndexRoute
   '/courses/': typeof CoursesIndexRoute
   '/internships/': typeof InternshipsIndexRoute
+  '/members/': typeof MembersIndexRoute
   '/admin/courses/$id': typeof AdminCoursesIdRoute
   '/admin/internships/applications': typeof AdminInternshipsApplicationsRoute
   '/admin/internships/placements': typeof AdminInternshipsPlacementsRoute
@@ -337,6 +365,7 @@ export interface FileRoutesByTo {
   '/academy': typeof AcademyRoute
   '/account': typeof AccountRoute
   '/careers': typeof CareersRoute
+  '/confirm-email-change': typeof ConfirmEmailChangeRoute
   '/contact': typeof ContactRoute
   '/corporate': typeof CorporateRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -352,6 +381,7 @@ export interface FileRoutesByTo {
   '/sectors': typeof SectorsRoute
   '/services': typeof ServicesRoute
   '/supervisor': typeof SupervisorRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account/internships': typeof AccountInternshipsRoute
   '/admin/audit': typeof AdminAuditRoute
@@ -363,10 +393,12 @@ export interface FileRoutesByTo {
   '/admin/unlock-codes': typeof AdminUnlockCodesRoute
   '/auth/complete': typeof AuthCompleteRoute
   '/internships/$slug': typeof InternshipsSlugRoute
+  '/members/$username': typeof MembersUsernameRoute
   '/r/$code': typeof RCodeRoute
   '/admin': typeof AdminIndexRoute
   '/courses': typeof CoursesIndexRoute
   '/internships': typeof InternshipsIndexRoute
+  '/members': typeof MembersIndexRoute
   '/admin/courses/$id': typeof AdminCoursesIdRoute
   '/admin/internships/applications': typeof AdminInternshipsApplicationsRoute
   '/admin/internships/placements': typeof AdminInternshipsPlacementsRoute
@@ -385,6 +417,7 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRouteWithChildren
   '/careers': typeof CareersRoute
+  '/confirm-email-change': typeof ConfirmEmailChangeRoute
   '/contact': typeof ContactRoute
   '/corporate': typeof CorporateRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -400,6 +433,7 @@ export interface FileRoutesById {
   '/sectors': typeof SectorsRoute
   '/services': typeof ServicesRoute
   '/supervisor': typeof SupervisorRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account_/internships': typeof AccountInternshipsRoute
   '/admin/audit': typeof AdminAuditRoute
@@ -411,10 +445,12 @@ export interface FileRoutesById {
   '/admin/unlock-codes': typeof AdminUnlockCodesRoute
   '/auth/complete': typeof AuthCompleteRoute
   '/internships/$slug': typeof InternshipsSlugRoute
+  '/members/$username': typeof MembersUsernameRoute
   '/r/$code': typeof RCodeRoute
   '/admin/': typeof AdminIndexRoute
   '/courses/': typeof CoursesIndexRoute
   '/internships/': typeof InternshipsIndexRoute
+  '/members/': typeof MembersIndexRoute
   '/admin/courses/$id': typeof AdminCoursesIdRoute
   '/admin/internships/applications': typeof AdminInternshipsApplicationsRoute
   '/admin/internships/placements': typeof AdminInternshipsPlacementsRoute
@@ -434,6 +470,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/careers'
+    | '/confirm-email-change'
     | '/contact'
     | '/corporate'
     | '/forgot-password'
@@ -449,6 +486,7 @@ export interface FileRouteTypes {
     | '/sectors'
     | '/services'
     | '/supervisor'
+    | '/terms'
     | '/verify-email'
     | '/account/internships'
     | '/admin/audit'
@@ -460,10 +498,12 @@ export interface FileRouteTypes {
     | '/admin/unlock-codes'
     | '/auth/complete'
     | '/internships/$slug'
+    | '/members/$username'
     | '/r/$code'
     | '/admin/'
     | '/courses/'
     | '/internships/'
+    | '/members/'
     | '/admin/courses/$id'
     | '/admin/internships/applications'
     | '/admin/internships/placements'
@@ -480,6 +520,7 @@ export interface FileRouteTypes {
     | '/academy'
     | '/account'
     | '/careers'
+    | '/confirm-email-change'
     | '/contact'
     | '/corporate'
     | '/forgot-password'
@@ -495,6 +536,7 @@ export interface FileRouteTypes {
     | '/sectors'
     | '/services'
     | '/supervisor'
+    | '/terms'
     | '/verify-email'
     | '/account/internships'
     | '/admin/audit'
@@ -506,10 +548,12 @@ export interface FileRouteTypes {
     | '/admin/unlock-codes'
     | '/auth/complete'
     | '/internships/$slug'
+    | '/members/$username'
     | '/r/$code'
     | '/admin'
     | '/courses'
     | '/internships'
+    | '/members'
     | '/admin/courses/$id'
     | '/admin/internships/applications'
     | '/admin/internships/placements'
@@ -527,6 +571,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/careers'
+    | '/confirm-email-change'
     | '/contact'
     | '/corporate'
     | '/forgot-password'
@@ -542,6 +587,7 @@ export interface FileRouteTypes {
     | '/sectors'
     | '/services'
     | '/supervisor'
+    | '/terms'
     | '/verify-email'
     | '/account_/internships'
     | '/admin/audit'
@@ -553,10 +599,12 @@ export interface FileRouteTypes {
     | '/admin/unlock-codes'
     | '/auth/complete'
     | '/internships/$slug'
+    | '/members/$username'
     | '/r/$code'
     | '/admin/'
     | '/courses/'
     | '/internships/'
+    | '/members/'
     | '/admin/courses/$id'
     | '/admin/internships/applications'
     | '/admin/internships/placements'
@@ -575,6 +623,7 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRouteWithChildren
   CareersRoute: typeof CareersRoute
+  ConfirmEmailChangeRoute: typeof ConfirmEmailChangeRoute
   ContactRoute: typeof ContactRoute
   CorporateRoute: typeof CorporateRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -590,13 +639,16 @@ export interface RootRouteChildren {
   SectorsRoute: typeof SectorsRoute
   ServicesRoute: typeof ServicesRoute
   SupervisorRoute: typeof SupervisorRoute
+  TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   AccountInternshipsRoute: typeof AccountInternshipsRoute
   AuthCompleteRoute: typeof AuthCompleteRoute
   InternshipsSlugRoute: typeof InternshipsSlugRoute
+  MembersUsernameRoute: typeof MembersUsernameRoute
   RCodeRoute: typeof RCodeRoute
   CoursesIndexRoute: typeof CoursesIndexRoute
   InternshipsIndexRoute: typeof InternshipsIndexRoute
+  MembersIndexRoute: typeof MembersIndexRoute
   CoursesSlugIndexRoute: typeof CoursesSlugIndexRoute
   CoursesSlugLearnLessonSlugRoute: typeof CoursesSlugLearnLessonSlugRoute
 }
@@ -643,6 +695,13 @@ declare module '@tanstack/react-router' {
       path: '/careers'
       fullPath: '/careers'
       preLoaderRoute: typeof CareersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confirm-email-change': {
+      id: '/confirm-email-change'
+      path: '/confirm-email-change'
+      fullPath: '/confirm-email-change'
+      preLoaderRoute: typeof ConfirmEmailChangeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -750,6 +809,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupervisorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/verify-email': {
       id: '/verify-email'
       path: '/verify-email'
@@ -846,6 +912,20 @@ declare module '@tanstack/react-router' {
       path: '/internships/$slug'
       fullPath: '/internships/$slug'
       preLoaderRoute: typeof InternshipsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/members/': {
+      id: '/members/'
+      path: '/members'
+      fullPath: '/members/'
+      preLoaderRoute: typeof MembersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/members/$username': {
+      id: '/members/$username'
+      path: '/members/$username'
+      fullPath: '/members/$username'
+      preLoaderRoute: typeof MembersUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/r/$code': {
@@ -966,6 +1046,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   AdminRoute: AdminRouteWithChildren,
   CareersRoute: CareersRoute,
+  ConfirmEmailChangeRoute: ConfirmEmailChangeRoute,
   ContactRoute: ContactRoute,
   CorporateRoute: CorporateRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
@@ -981,13 +1062,16 @@ const rootRouteChildren: RootRouteChildren = {
   SectorsRoute: SectorsRoute,
   ServicesRoute: ServicesRoute,
   SupervisorRoute: SupervisorRoute,
+  TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   AccountInternshipsRoute: AccountInternshipsRoute,
   AuthCompleteRoute: AuthCompleteRoute,
   InternshipsSlugRoute: InternshipsSlugRoute,
+  MembersUsernameRoute: MembersUsernameRoute,
   RCodeRoute: RCodeRoute,
   CoursesIndexRoute: CoursesIndexRoute,
   InternshipsIndexRoute: InternshipsIndexRoute,
+  MembersIndexRoute: MembersIndexRoute,
   CoursesSlugIndexRoute: CoursesSlugIndexRoute,
   CoursesSlugLearnLessonSlugRoute: CoursesSlugLearnLessonSlugRoute,
 }

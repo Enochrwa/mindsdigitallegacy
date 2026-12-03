@@ -22,6 +22,8 @@ export function harness(options: Parameters<typeof buildTestApp>[0] = {}) {
     return first.split(";")[0] ?? "";
   };
 
+  let usernames = 0;
+
   async function signUp(
     email: string,
     extra: Record<string, unknown> = {},
@@ -31,6 +33,9 @@ export function harness(options: Parameters<typeof buildTestApp>[0] = {}) {
       email,
       password: PASSWORD,
       displayName: "Test User",
+      username: `user${String((usernames += 1))}`,
+      country: "RW",
+      categories: ["learner"],
       ageBracket: "16_plus",
       consent: true,
       privacyNoticeVersion: "2026-11",

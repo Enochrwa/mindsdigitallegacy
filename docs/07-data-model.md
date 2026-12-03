@@ -169,3 +169,24 @@ notes), removed on account purge, and the guardian's contact details are kept on
 
 A social-only account has an empty `passwordHash`. It cannot pass a password check, and can add a password later with "Forgot password".
 No provider access tokens or refresh tokens are stored: they are used once during sign-in and discarded.
+
+## 11. Account profile, privacy and security fields (users)
+
+Added to `users` (all optional or defaulted, so older accounts keep working):
+
+| Field | Meaning |
+| --- | --- |
+| `username` | Unique, lower-case, 3-30 characters; partial unique index (only where present). |
+| `country`, `city`, `organization`, `bio`, `phone` | Personal details. `country` is ISO 3166-1 alpha-2. |
+| `language` (`en`/`rw`/`fr`), `timeZone` (IANA) | Preferences. |
+| `skills`, `interests` | Up to 20 short labels each, de-duplicated. |
+| `categories` | Self-described purpose. **Never a permission.** |
+| `privacy` | `visibility` (public/members/private), `discoverable`, `showOnlineStatus`, `show{email,phone,bio,organization,city,skills,interests}`. Email and phone default to hidden. |
+| `notifications` | `email`, `inApp`, `push`. Security alerts are not a setting. |
+| `avatar` | `{contentType, updatedAt}`; the bytes are in `profileimages`. |
+| `deactivatedAt` | Account paused; cleared by signing in. |
+| `pendingEmail` | `{email, tokenHash, expiresAt}` while an email change awaits confirmation. |
+
+`sessions` gains `reauthAt` (last "confirm it's you") and `place` (two-letter country hint). New collection
+`profileimages` (`userId` unique, `contentType`, `data`, `updatedAt`) is removed with the user by the purge job.
+See [13](13-accounts-and-security.md).

@@ -1,3 +1,4 @@
+import { fillAboutYouAndConsent } from "./ready";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -29,7 +30,7 @@ async function signInWithDemoGoogle(page: Page) {
   await page.waitForURL(/\/(auth\/complete|account)/);
   if (page.url().includes("/auth/complete")) {
     await page.getByLabel("Age group").selectOption("16_plus");
-    await page.getByRole("checkbox").check();
+    await fillAboutYouAndConsent(page, "google-demo");
     await page.getByRole("button", { name: "Create my account" }).click();
   }
   await expect(page).toHaveURL(/\/account/);

@@ -12,6 +12,7 @@ Read in this order.
 | 10  | [Sprint backlog](10-sprint-backlog.md)                           | Story-level work for Sprints 4 to 7: estimates, acceptance criteria, repo review findings, growth rules                                     |
 | 11  | [Social sign-in setup](11-social-sign-in-setup.md)               | Step-by-step guide to get the keys for Google, Microsoft, GitHub, Facebook and LinkedIn, plus settings, tests and troubleshooting |
 | 12  | [Deployment](12-deployment.md)                                   | Render (API) and Vercel (website) settings, dev vs production, smoke test, troubleshooting, and keeping the three repositories in sync |
+| 13  | [Accounts, personal information and security](13-accounts-and-security.md) | What the account system does, how it maps to the founders' requirements PDF, safeguards, and known limits |
 | 07  | [Data model](07-data-model.md)                                   | Data dictionary: collections, fields, lifecycles, invariants, data-quality rules                                                            |
 | 08  | [Admin console, access and referrals](08-admin-and-referrals.md) | Staff roles, two-step verification, access model, referral rules, admin API                                                                 |
 | 09  | [Run it locally](09-local-setup.md)                              | Clone, configure, run and click through the product on your computer                                                                        |

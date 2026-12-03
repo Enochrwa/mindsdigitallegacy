@@ -1,3 +1,4 @@
+import type { AvatarRepository, StoredAvatar } from "../modules/users/avatar.js";
 import { randomUUID } from "node:crypto";
 import { paginate } from "../core/page.js";
 import type { AuditEvent, AuditLog } from "../modules/audit/audit.js";
@@ -5,7 +6,11 @@ import type { AuthTokenRepository, TokenPurpose } from "../modules/auth/authToke
 import type { Mailer } from "../modules/auth/mailer.js";
 import type { NewSession, Session, SessionRepository } from "../modules/sessions/sessions.types.js";
 import type { UserRepository } from "../modules/users/users.repository.js";
-import { DuplicateEmailError } from "../modules/users/users.types.js";
+import {
+  DuplicateEmailError,
+  DuplicateUsernameError,
+  withProfileDefaults,
+} from "../modules/users/users.types.js";
 import type { ConsentType, NewUser, User } from "../modules/users/users.types.js";
 import type {
   CatalogueRepository,
@@ -37,9 +42,95 @@ export function memoryUsers(): UserRepository & { all: Map<string, User> } {
       if ([...all.values()].some((u) => u.email === input.email)) {
         return Promise.reject(new DuplicateEmailError());
       }
-      const user: User = { ...input, id: randomUUID(), createdAt: new Date(), failedLogins: 0 };
+      if (
+        input.username !== undefined &&
+        [...all.values()].some((u) => u.username === input.username)
+      ) {
+        return Promise.reject(new DuplicateUsernameError());
+      }
+      const user: User = {
+        ...withProfileDefaults(input),
+        id: randomUUID(),
+        createdAt: new Date(),
+        failedLogins: 0,
+      };
       all.set(user.id, user);
       return Promise.resolve(user);
+    },
+    findByUsername: (username) =>
+      Promise.resolve([...all.values()].find((u) => u.username === username) ?? null),
+    updateProfile(id, update) {
+      const user = get(id);
+      if (
+        update.username !== undefined &&
+        [...all.values()].some((u) => u.id !== id && u.username === update.username)
+      ) {
+        return Promise.reject(new DuplicateUsernameError());
+      }
+      const target = user as unknown as Record<string, unknown>;
+      for (const [key, value] of Object.entries(update)) {
+        if (value === null) target[key] = undefined;
+        else target[key] = value;
+      }
+      return Promise.resolve(user);
+    },
+    setPrivacy(id, privacy) {
+      get(id).privacy = privacy;
+      return Promise.resolve();
+    },
+    setNotifications(id, notifications) {
+      get(id).notifications = notifications;
+      return Promise.resolve();
+    },
+    setAvatar(id, avatar) {
+      get(id).avatar = avatar;
+      return Promise.resolve();
+    },
+    setDeactivated(id, at) {
+      get(id).deactivatedAt = at;
+      return Promise.resolve();
+    },
+    setPendingEmail(id, pending) {
+      get(id).pendingEmail = pending;
+      return Promise.resolve();
+    },
+    applyPendingEmail(tokenHash, now) {
+      const user = [...all.values()].find(
+        (u) =>
+          u.pendingEmail?.tokenHash === tokenHash &&
+          u.pendingEmail.expiresAt > now &&
+          u.deletedAt === undefined,
+      );
+      const pending = user?.pendingEmail;
+      if (user === undefined || pending === undefined) return Promise.resolve(null);
+      if ([...all.values()].some((u) => u.id !== user.id && u.email === pending.email)) {
+        return Promise.reject(new DuplicateEmailError());
+      }
+      const previousEmail = user.email;
+      user.email = pending.email;
+      user.emailVerifiedAt = now;
+      user.pendingEmail = undefined;
+      return Promise.resolve({ user, previousEmail });
+    },
+    searchProfiles(query, limit) {
+      const needle = query.trim().toLowerCase();
+      if (needle === "") return Promise.resolve([]);
+      return Promise.resolve(
+        [...all.values()]
+          .filter(
+            (u) =>
+              u.username !== undefined &&
+              u.deletedAt === undefined &&
+              u.suspendedAt === undefined &&
+              u.deactivatedAt === undefined &&
+              u.emailVerifiedAt !== undefined &&
+              u.privacy.discoverable &&
+              u.privacy.visibility !== "private" &&
+              (u.username.startsWith(needle) || u.displayName.toLowerCase().includes(needle)),
+          )
+          .sort((a, b) => (a.username ?? "").localeCompare(b.username ?? ""))
+          .slice(0, limit),
+      );
     },
     findByEmail: (email) =>
       Promise.resolve([...all.values()].find((u) => u.email === email) ?? null),
@@ -170,6 +261,23 @@ export function memorySessions(): SessionRepository & { all: Map<string, Session
       for (const s of all.values()) if (s.family === family) s.mfaVerifiedAt = at;
       return Promise.resolve();
     },
+    setReauth(family, at) {
+      for (const s of all.values()) if (s.family === family) s.reauthAt = at;
+      return Promise.resolve();
+    },
+    listActiveForUser(userId, now) {
+      return Promise.resolve(
+        [...all.values()]
+          .filter(
+            (s) =>
+              s.userId === userId &&
+              s.rotatedAt === undefined &&
+              s.expiresAt > now &&
+              s.absoluteExpiresAt > now,
+          )
+          .sort((a, b) => b.lastUsedAt.getTime() - a.lastUsedAt.getTime()),
+      );
+    },
     revokeFamily(family) {
       for (const [id, s] of all) if (s.family === family) all.delete(id);
       return Promise.resolve();
@@ -221,11 +329,12 @@ export function memoryAudit(): AuditLog & { events: AuditEvent[] } {
       events.push(event);
       return Promise.resolve();
     },
-    list({ action, actorId, targetId, outcome, from, to, page, pageSize }) {
+    list({ action, actions, actorId, targetId, outcome, from, to, page, pageSize }) {
       const rows = events
         .map((e, i) => ({ ...e, id: String(i) }))
         .filter(
           (e) =>
+            (actions === undefined || actions.includes(e.action)) &&
             (action === undefined ||
               (action.endsWith("*")
                 ? e.action.startsWith(action.slice(0, -1))
@@ -243,7 +352,17 @@ export function memoryAudit(): AuditLog & { events: AuditEvent[] } {
 }
 
 export interface SentMail {
-  kind: "verify" | "reset" | "guardian" | "existing" | "internship" | "code" | "alert" | "reminder";
+  kind:
+    | "verify"
+    | "reset"
+    | "guardian"
+    | "existing"
+    | "internship"
+    | "code"
+    | "alert"
+    | "reminder"
+    | "email_change"
+    | "security";
   /** For sign-in codes: the code that was sent. */
   code?: string;
   /** For internship mails: which update was sent. */
@@ -274,6 +393,19 @@ export function memoryMailer(): Mailer & { sent: SentMail[] } {
     },
     sendExistingAccountNotice(to) {
       sent.push({ kind: "existing", to });
+      return Promise.resolve();
+    },
+    sendEmailChangeVerification(to, token) {
+      sent.push({ kind: "email_change", to, token });
+      return Promise.resolve();
+    },
+    sendSecurityNotice(to, _name, kind, detail) {
+      sent.push({
+        kind: "security",
+        to,
+        update: kind,
+        ...(detail === undefined ? {} : { code: detail }),
+      });
       return Promise.resolve();
     },
     sendInternshipAlert(to, _name, title, slug) {
@@ -556,6 +688,22 @@ export function memoryProgress(): ProgressRepository & { all: LessonProgress[] }
         row.completedAt = undefined;
       }
       return Promise.resolve(row);
+    },
+  };
+}
+
+export function memoryAvatars(): AvatarRepository & { all: Map<string, StoredAvatar> } {
+  const all = new Map<string, StoredAvatar>();
+  return {
+    all,
+    put(userId, avatar) {
+      all.set(userId, avatar);
+      return Promise.resolve();
+    },
+    get: (userId) => Promise.resolve(all.get(userId) ?? null),
+    remove(userId) {
+      all.delete(userId);
+      return Promise.resolve();
     },
   };
 }

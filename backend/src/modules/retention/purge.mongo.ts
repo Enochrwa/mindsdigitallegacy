@@ -1,3 +1,4 @@
+import { AvatarModel } from "../users/avatar.mongo.js";
 import { Types, trusted } from "mongoose";
 import { EntitlementModel, RedemptionModel } from "../access/access.model.js";
 import { AuthTokenModel } from "../auth/authTokens.js";
@@ -49,6 +50,7 @@ export function createMongoPurgeStore(): PurgeStore {
       const id = new Types.ObjectId(userId);
       const counts: PurgeCounts = {};
 
+      counts["profileImages"] = (await AvatarModel.deleteMany({ userId })).deletedCount;
       counts["sessions"] = (await SessionModel.deleteMany({ userId: id })).deletedCount;
       counts["authTokens"] = (await AuthTokenModel.deleteMany({ userId: id })).deletedCount;
       counts["enrolments"] = (await EnrolmentModel.deleteMany({ userId: id })).deletedCount;

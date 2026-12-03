@@ -46,7 +46,7 @@ function problemsOf(details: unknown): FieldProblem[] {
   });
 }
 
-function failureFor(status: number, body: ErrorEnvelope): ApiFailure {
+export function failureFor(status: number, body: ErrorEnvelope): ApiFailure {
   const code = body.error?.code;
   if (status === 400 && code === "INVALID_TOKEN") return { ok: false, reason: "invalid_token" };
   if (status === 400 && code === "INVALID_CODE")
@@ -58,7 +58,14 @@ function failureFor(status: number, body: ErrorEnvelope): ApiFailure {
   if (status === 401) return { ok: false, reason: "unauthenticated" };
   if (status === 403 && code === "ACCOUNT_NOT_ACTIVE")
     return { ok: false, reason: "account_not_active" };
-  if (status === 403 && (code === "MFA_REQUIRED" || code === "MFA_SETUP_REQUIRED"))
+  if (
+    status === 403 &&
+    (code === "MFA_REQUIRED" ||
+      code === "MFA_SETUP_REQUIRED" ||
+      // The API wants a recent sign-in first: the account page answers by asking for the password.
+      code === "REAUTH_REQUIRED" ||
+      code === "MFA_REQUIRED_FOR_STAFF")
+  )
     return {
       ok: false,
       reason: "rejected",
@@ -115,13 +122,97 @@ export async function request<T>(
   }
 }
 
+/** Sends a file as the request body (the profile photo). Same cookie, CSRF header and failure handling. */
+export async function requestFile<T>(
+  method: "PUT",
+  path: string,
+  file: Blob,
+): Promise<ApiResult<T>> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS * 2);
+  try {
+    const response = await fetch(`${BASE_URL}/api/v1${path}`, {
+      method,
+      credentials: "include",
+      signal: controller.signal,
+      headers: {
+        Accept: "application/json",
+        "Content-Type": file.type,
+        "X-Requested-With": "mdl-web",
+      },
+      body: file,
+    });
+    if (response.ok) {
+      return { ok: true, data: (await response.json().catch(() => undefined)) as T };
+    }
+    const envelope = (await response.json().catch(() => ({}))) as ErrorEnvelope;
+    return failureFor(response.status, envelope);
+  } catch {
+    return { ok: false, reason: "network" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export const ACCOUNT_CATEGORIES = [
+  "individual",
+  "learner",
+  "professional",
+  "instructor_mentor",
+  "organization_representative",
+  "client",
+  "other",
+] as const;
+export type AccountCategory = (typeof ACCOUNT_CATEGORIES)[number];
+
+export const CATEGORY_LABEL: Record<AccountCategory, string> = {
+  individual: "Individual",
+  learner: "Learner",
+  professional: "Professional",
+  instructor_mentor: "Instructor or mentor",
+  organization_representative: "Organization representative",
+  client: "Client",
+  other: "Other",
+};
+
+export type Visibility = "public" | "members" | "private";
+export const SHAREABLE_FIELDS = [
+  "email",
+  "phone",
+  "bio",
+  "organization",
+  "city",
+  "skills",
+  "interests",
+] as const;
+export type ShareableField = (typeof SHAREABLE_FIELDS)[number];
+
+export interface Privacy {
+  visibility: Visibility;
+  discoverable: boolean;
+  showOnlineStatus: boolean;
+  show: Record<ShareableField, boolean>;
+}
+export interface Notifications {
+  email: boolean;
+  inApp: boolean;
+  push: boolean;
+}
+
 export interface RegisterInput {
   email: string;
   password: string;
   displayName: string;
+  username: string;
+  country: string;
+  categories: AccountCategory[];
   ageBracket: "under_16" | "16_plus";
   guardianEmail?: string;
+  phone?: string;
+  organization?: string;
+  city?: string;
   referralCode?: string;
+  /** Accepting the Terms of Service and the Privacy Notice. */
   consent: true;
   privacyNoticeVersion: string;
 }
@@ -129,7 +220,26 @@ export interface RegisterInput {
 export interface Profile {
   email: string;
   displayName: string;
+  /** Null for accounts made before usernames existed; the account page asks for one. */
+  username: string | null;
   roles: string[];
+  pendingEmail: string | null;
+  mfaEnabled: boolean;
+  phone: string | null;
+  country: string | null;
+  language: "en" | "rw" | "fr";
+  timeZone: string;
+  city: string | null;
+  organization: string | null;
+  bio: string | null;
+  skills: string[];
+  interests: string[];
+  categories: AccountCategory[];
+  privacy: Privacy;
+  notifications: Notifications;
+  /** Changes whenever the photo does. Null when there is none. */
+  avatarVersion: number | null;
+  profileComplete: boolean;
   ageBracket: "under_16" | "16_plus";
   emailVerified: boolean;
   /** False for accounts created with Google, GitHub... until they add a password. */
@@ -142,6 +252,66 @@ export interface Profile {
     withdrawnAt: string | null;
   }[];
 }
+
+/** The fields the Personal Information page can change. `null` (or an empty box) removes an optional one. */
+export interface ProfilePatch {
+  displayName?: string;
+  username?: string;
+  phone?: string | null;
+  country?: string;
+  language?: "en" | "rw" | "fr";
+  timeZone?: string;
+  city?: string | null;
+  organization?: string | null;
+  bio?: string | null;
+  skills?: string[];
+  interests?: string[];
+  categories?: AccountCategory[];
+}
+
+export interface SessionInfo {
+  id: string;
+  device: string;
+  place: string | null;
+  network: string;
+  signedInAt: string;
+  lastActiveAt: string;
+  current: boolean;
+}
+
+export interface ActivityPage {
+  total: number;
+  page: number;
+  pageSize: number;
+  failedSignInsLast24h: number;
+  items: {
+    id: string;
+    at: string;
+    title: string;
+    outcome: "success" | "failure";
+    network: string;
+  }[];
+}
+
+export interface PublicProfile {
+  username: string | null;
+  displayName: string;
+  country: string | null;
+  categories: AccountCategory[];
+  bio: string | null;
+  organization: string | null;
+  city: string | null;
+  skills: string[];
+  interests: string[];
+  email: string | null;
+  phone: string | null;
+  avatarVersion: number | null;
+  online: boolean | null;
+}
+
+/** Where a member's photo is served. The version in the address makes a new photo replace the cached one. */
+export const avatarUrl = (username: string, version: number | null): string | null =>
+  version === null ? null : `${BASE_URL}/api/v1/profiles/${username}/avatar?v=${String(version)}`;
 
 export const api = {
   leads: {
@@ -158,12 +328,32 @@ export const api = {
     confirmGuardian: (token: string) =>
       request<{ status: string }>("POST", "/auth/guardian/confirm", { token }),
     login: (email: string, password: string) =>
-      request<{ status: string }>("POST", "/auth/login", { email, password }),
+      request<{ status: "signed_in" } | { status: "mfa_required"; mfaToken: string }>(
+        "POST",
+        "/auth/login",
+        { email, password },
+      ),
+    /** Second step for accounts with two-step verification: an authenticator or recovery code. */
+    loginMfa: (mfaToken: string, code: string) =>
+      request<{ status: string }>("POST", "/auth/login/mfa", { mfaToken, code }),
+    confirmEmailChange: (token: string) =>
+      request<{ status: string }>("POST", "/auth/email-change/confirm", { token }),
+    usernameAvailable: (username: string) =>
+      request<{ available: boolean; reason?: string }>(
+        "GET",
+        `/auth/username-available?u=${encodeURIComponent(username)}`,
+      ),
     logout: () => request<undefined>("POST", "/auth/logout", {}),
     forgotPassword: (email: string) =>
       request<{ status: string }>("POST", "/auth/password/forgot", { email }),
     resetPassword: (token: string, password: string) =>
       request<{ status: string }>("POST", "/auth/password/reset", { token, password }),
+  },
+  profiles: {
+    get: (username: string) =>
+      request<{ profile: PublicProfile }>("GET", `/profiles/${encodeURIComponent(username)}`),
+    search: (q: string) =>
+      request<{ profiles: PublicProfile[] }>("GET", `/profiles?q=${encodeURIComponent(q)}`),
   },
   users: {
     me: () => request<{ user: Profile }>("GET", "/users/me"),
@@ -173,6 +363,50 @@ export const api = {
         privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
       }),
     exportData: () => request<unknown>("GET", "/users/me/export"),
+    updateProfile: (patch: ProfilePatch) => request<{ user: Profile }>("PATCH", "/users/me", patch),
+    updatePrivacy: (change: {
+      visibility?: Visibility;
+      discoverable?: boolean;
+      showOnlineStatus?: boolean;
+      show?: Partial<Record<ShareableField, boolean>>;
+    }) => request<{ privacy: Privacy }>("PUT", "/users/me/privacy", change),
+    updateNotifications: (change: Partial<Notifications>) =>
+      request<{ notifications: Notifications }>("PUT", "/users/me/notifications", change),
+    uploadAvatar: (file: Blob) =>
+      requestFile<{ avatarVersion: number }>("PUT", "/users/me/avatar", file),
+    removeAvatar: () => request<undefined>("DELETE", "/users/me/avatar"),
+    deletionInfo: () =>
+      request<{ graceDays: number; removed: string[]; kept: string[] }>(
+        "GET",
+        "/users/me/deletion-info",
+      ),
+    /** "Confirm it's you": a password, or a code for accounts that have no password. */
+    reauth: (proof: { password: string } | { code: string }) =>
+      request<undefined>("POST", "/users/me/reauth", proof),
+    changePassword: (input: { currentPassword?: string; newPassword: string }) =>
+      request<undefined>("POST", "/users/me/password", input),
+    requestEmailChange: (newEmail: string) =>
+      request<{ status: string }>("POST", "/users/me/email", { newEmail }),
+    cancelEmailChange: () => request<undefined>("DELETE", "/users/me/email"),
+    sessions: () => request<{ sessions: SessionInfo[] }>("GET", "/users/me/sessions"),
+    revokeSession: (id: string) => request<undefined>("DELETE", `/users/me/sessions/${id}`),
+    signOutDevices: (keepCurrent: boolean) =>
+      request<undefined>("POST", "/users/me/sessions/sign-out", { keepCurrent }),
+    activity: (page = 1) =>
+      request<ActivityPage>("GET", `/users/me/security-activity?page=${String(page)}&pageSize=10`),
+    mfaStatus: () =>
+      request<{ enabled: boolean; recoveryCodesLeft: number; required: boolean }>(
+        "GET",
+        "/users/me/mfa",
+      ),
+    mfaSetup: () =>
+      request<{ secret: string; otpauthUri: string }>("POST", "/users/me/mfa/setup", {}),
+    mfaEnable: (code: string) =>
+      request<{ recoveryCodes: string[] }>("POST", "/users/me/mfa/enable", { code }),
+    mfaDisable: (code: string) => request<undefined>("POST", "/users/me/mfa/disable", { code }),
+    mfaNewRecoveryCodes: (code: string) =>
+      request<{ recoveryCodes: string[] }>("POST", "/users/me/mfa/recovery-codes", { code }),
+    deactivate: () => request<undefined>("POST", "/users/me/deactivate", {}),
     /** Accounts with a password confirm with it; accounts without one confirm by typing their email address. */
     deleteAccount: (proof: { password: string } | { confirmEmail: string }) =>
       request<undefined>("DELETE", "/users/me", proof),

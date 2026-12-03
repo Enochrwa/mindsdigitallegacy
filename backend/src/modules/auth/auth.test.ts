@@ -9,6 +9,9 @@ const registration = {
   email: "ada@example.rw",
   password: PASSWORD,
   displayName: "Ada Uwase",
+  username: "ada-uwase",
+  country: "RW",
+  categories: ["learner"],
   ageBracket: "16_plus",
   consent: true,
   privacyNoticeVersion: "2026-11",
@@ -55,12 +58,24 @@ describe("registration", () => {
   it("returns the same generic answer for new and existing addresses (no enumeration)", async () => {
     const t = setup();
     const first = await t.register();
-    const second = await t.register();
+    // A different username, as a stranger probing an address would use: the answer must not change.
+    const second = await t.register({ username: "someone-else" });
     expect(first.status).toBe(202);
     expect(second.status).toBe(202);
     expect(second.body).toEqual(first.body);
     expect(t.users.all.size).toBe(1);
     expect(t.mailer.sent.map((m) => m.kind)).toEqual(["verify", "existing"]);
+  });
+
+  it("refuses a username that is taken or reserved, without touching the email answer", async () => {
+    const t = setup();
+    await t.register();
+    const taken = await t.register({ email: "other@example.rw", username: "ADA-UWASE" });
+    expect(taken.status).toBe(409);
+    expect(errorOf(taken).code).toBe("USERNAME_TAKEN");
+    const reserved = await t.register({ email: "third@example.rw", username: "admin" });
+    expect(reserved.status).toBe(400);
+    expect(t.users.all.size).toBe(1);
   });
 
   it("never stores or accepts client-chosen roles (mass assignment)", async () => {

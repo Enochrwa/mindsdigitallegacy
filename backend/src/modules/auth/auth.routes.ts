@@ -5,23 +5,33 @@ import { clearSessionCookie, setSessionCookie } from "../../core/http/cookies.js
 import type { SessionCookieConfig } from "../../core/http/cookies.js";
 import { authLocals, contextOf, requireAuth } from "./auth.middleware.js";
 import {
+  emailChangeConfirmSchema,
   forgotSchema,
+  loginMfaSchema,
   loginSchema,
   registerSchema,
   resetSchema,
   tokenSchema,
 } from "./auth.schema.js";
 import type { AuthService } from "./auth.service.js";
+import type { AccountService } from "./account.service.js";
 
 interface Deps {
   auth: AuthService;
+  account: AccountService;
   cookie: SessionCookieConfig;
   limiter: RequestHandler;
   /** Emergency switch from settings: false refuses new sign-ups. */
   registrationOpen?: () => Promise<boolean>;
 }
 
-export function createAuthRouter({ auth, cookie, limiter, registrationOpen }: Deps): Router {
+export function createAuthRouter({
+  auth,
+  account,
+  cookie,
+  limiter,
+  registrationOpen,
+}: Deps): Router {
   const router = Router();
   const ctx = (req: Parameters<typeof contextOf>[0], res: Parameters<typeof getRequestId>[0]) =>
     contextOf(req, getRequestId(res));
@@ -63,8 +73,31 @@ export function createAuthRouter({ auth, cookie, limiter, registrationOpen }: De
   router.post("/login", limiter, async (req, res) => {
     const input = loginSchema.parse(req.body);
     const result = await auth.login(input.email, input.password, ctx(req, res));
+    if (result.kind === "mfa_required") {
+      // No session yet: the person must still send the authenticator (or a recovery) code.
+      res.json({ status: "mfa_required", mfaToken: result.mfaToken });
+      return;
+    }
     setSessionCookie(res, cookie, result.token, result.maxAgeSeconds);
     res.json({ status: "signed_in" });
+  });
+
+  router.post("/login/mfa", limiter, async (req, res) => {
+    const input = loginMfaSchema.parse(req.body);
+    const result = await auth.loginMfa(input.mfaToken, input.code, ctx(req, res));
+    setSessionCookie(res, cookie, result.token, result.maxAgeSeconds);
+    res.json({ status: "signed_in" });
+  });
+
+  /** Opened from the link sent to the NEW address. The link alone proves the mailbox; no session is needed. */
+  router.post("/email-change/confirm", limiter, async (req, res) => {
+    await account.confirmEmailChange(emailChangeConfirmSchema.parse(req.body).token, ctx(req, res));
+    res.json({ status: "email_changed" });
+  });
+
+  /** Lets the sign-up form say "taken" before the person submits. Rate-limited; reveals only username use. */
+  router.get("/username-available", limiter, async (req, res) => {
+    res.json(await account.usernameStatus(req.query["u"]));
   });
 
   router.post("/logout", requireAuth(auth, cookie), async (req, res) => {

@@ -1,16 +1,27 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { PasswordField } from "@/components/auth/PasswordField";
 import { Button } from "@/components/ui/button";
-import { AuthShell, Field, Notice } from "@/components/auth/AuthShell";
-import { ConnectedAccounts } from "@/components/auth/ConnectedAccounts";
-import { authHead, failureText, inputClass } from "@/components/auth/helpers";
-import { api } from "@/lib/api";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AuthShell, Notice } from "@/components/auth/AuthShell";
+import { authHead } from "@/components/auth/helpers";
+import { DataSection } from "@/components/account/DataSection";
+import { PrivacySection } from "@/components/account/PrivacySection";
+import { ProfileSection } from "@/components/account/ProfileSection";
+import { ReauthProvider } from "@/components/account/Reauth";
+import { SecuritySection } from "@/components/account/SecuritySection";
 import type { Profile } from "@/lib/api";
-import { useClearSession, useRefreshSession, useSession, useSignOut } from "@/lib/session";
+import { useSession, useSignOut } from "@/lib/session";
+
+const TABS = ["profile", "privacy", "security", "data"] as const;
+type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/account")({
   head: authHead("My account"),
+  // `tab` keeps people on the right page when they come back from signing in again with a provider.
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => {
+    const tab = s["tab"];
+    return TABS.includes(tab as Tab) ? { tab: tab as Tab } : {};
+  },
   component: AccountPage,
 });
 
@@ -31,134 +42,36 @@ function AccountPage() {
       </AuthShell>
     );
   }
-  return <Signed user={session.user} />;
+  return (
+    <ReauthProvider user={session.user}>
+      <Signed user={session.user} />
+    </ReauthProvider>
+  );
 }
 
 function Signed({ user }: { user: Profile }) {
+  const { tab } = Route.useSearch();
   const navigate = useNavigate();
-  const clear = useClearSession();
-  const refresh = useRefreshSession();
   const endSession = useSignOut();
-  const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
-  const [password, setPassword] = useState("");
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  const marketing = user.consents.some((c) => c.type === "marketing" && c.withdrawnAt === null);
+  const [signOutError, setSignOutError] = useState(false);
+  const current: Tab = tab ?? "profile";
 
   const signOut = async () => {
-    setMessage(null);
+    setSignOutError(false);
     // Only reports success once the server has ended the session, so nobody walks away still signed in.
-    if (!(await endSession())) {
-      setMessage({
-        kind: "error",
-        text: "We could not sign you out. Check your connection and try again.",
-      });
-    }
-  };
-
-  const toggleMarketing = async (granted: boolean) => {
-    setMessage(null);
-    const result = await api.users.setMarketingConsent(granted);
-    if (result.ok) {
-      await refresh();
-      setMessage({
-        kind: "success",
-        text: granted
-          ? "You will receive updates from us."
-          : "You will not receive marketing messages.",
-      });
-    } else {
-      setMessage({ kind: "error", text: failureText(result.reason) });
-    }
-  };
-
-  const exportData = async () => {
-    setMessage(null);
-    const result = await api.users.exportData();
-    if (!result.ok) {
-      setMessage({ kind: "error", text: failureText(result.reason) });
-      return;
-    }
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(result.data, null, 2)], { type: "application/json" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "mdl-my-data.json";
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const deleteAccount = async () => {
-    setBusy(true);
-    setMessage(null);
-    const result = await api.users.deleteAccount(
-      user.hasPassword ? { password } : { confirmEmail: password },
-    );
-    setBusy(false);
-    if (result.ok) {
-      clear();
-      await navigate({ to: "/" });
-    } else if (result.reason === "invalid_credentials") {
-      setMessage({
-        kind: "error",
-        text: user.hasPassword
-          ? "That password is not correct."
-          : "That is not the email address of this account.",
-      });
-    } else {
-      setMessage({ kind: "error", text: failureText(result.reason) });
-    }
+    if (!(await endSession())) setSignOutError(true);
   };
 
   return (
-    <AuthShell eyebrow="Account" title="My account">
-      <dl className="space-y-3 text-sm">
-        <div>
-          <dt className="text-muted-foreground">Name</dt>
-          <dd className="font-medium">{user.displayName}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Email</dt>
-          <dd className="font-medium">{user.email}</dd>
-        </div>
-      </dl>
-
-      <hr className="my-6 border-border" />
-      <ConnectedAccounts hasPassword={user.hasPassword} />
-
-      <hr className="my-6 border-border" />
-      <h2 className="font-bold text-primary">Messages from us</h2>
-      <label className="mt-3 flex items-start gap-3 text-sm">
-        <input
-          type="checkbox"
-          checked={marketing}
-          onChange={(e) => void toggleMarketing(e.target.checked)}
-          className="mt-1 h-4 w-4"
-        />
-        <span>
-          Send me news about courses, internships and events. You can change this at any time.
-        </span>
-      </label>
-
-      <hr className="my-6 border-border" />
-      <h2 className="font-bold text-primary">Your data</h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Download a copy of the personal data we hold about your account.
+    <div className="container-mdl max-w-3xl py-10">
+      <p className="eyebrow">Account</p>
+      <h1 className="mt-2 text-3xl md:text-4xl">My account</h1>
+      <p className="mt-2 text-muted-foreground">
+        {user.displayName}
+        {user.username !== null && <span> · @{user.username}</span>}
       </p>
-      <Button variant="outline" className="mt-3" onClick={exportData}>
-        Download my data
-      </Button>
 
-      {message && (
-        <div className="mt-6">
-          <Notice kind={message.kind}>{message.text}</Notice>
-        </div>
-      )}
-
-      <hr className="my-6 border-border" />
-      <div className="flex flex-wrap gap-3">
+      <div className="mt-5 flex flex-wrap gap-3">
         <Button asChild variant="gold">
           <Link to="/invite">Invite friends</Link>
         </Button>
@@ -175,67 +88,44 @@ function Signed({ user }: { user: Profile }) {
             <Link to="/admin">Admin console</Link>
           </Button>
         )}
-        <Button variant="outline" onClick={signOut}>
+        <Button variant="outline" onClick={() => void signOut()}>
           Sign out
         </Button>
-        {!confirmingDelete && (
-          <Button
-            variant="outline"
-            className="text-destructive"
-            onClick={() => setConfirmingDelete(true)}
-          >
-            Delete my account
-          </Button>
-        )}
       </div>
-
-      {confirmingDelete && (
-        <div className="mt-6 space-y-3 rounded-md border border-destructive/30 p-4">
-          <p className="text-sm">
-            This deactivates your account now and removes your data after a grace period.{" "}
-            {user.hasPassword
-              ? "Enter your password to confirm."
-              : "Type the email address of this account to confirm."}
-          </p>
-          {user.hasPassword ? (
-            <PasswordField
-              label="Password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          ) : (
-            <label className="block text-sm font-medium">
-              Email address
-              <input
-                type="email"
-                autoComplete="off"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm"
-              />
-            </label>
-          )}
-          <div className="flex gap-3">
-            <Button
-              variant="destructive"
-              onClick={deleteAccount}
-              disabled={busy || password.length === 0}
-            >
-              {busy ? "Deleting…" : "Delete permanently"}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setConfirmingDelete(false);
-                setPassword("");
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
+      {signOutError && (
+        <div className="mt-4">
+          <Notice kind="error">
+            We could not sign you out. Check your connection and try again.
+          </Notice>
         </div>
       )}
-    </AuthShell>
+
+      <Tabs
+        value={current}
+        onValueChange={(v) =>
+          void navigate({ to: "/account", search: { tab: v as Tab }, replace: true })
+        }
+        className="mt-8"
+      >
+        <TabsList className="flex h-auto w-full flex-wrap justify-start">
+          <TabsTrigger value="profile">Profile</TabsTrigger>
+          <TabsTrigger value="privacy">Privacy</TabsTrigger>
+          <TabsTrigger value="security">Security</TabsTrigger>
+          <TabsTrigger value="data">Your data</TabsTrigger>
+        </TabsList>
+        <TabsContent value="profile" className="mt-6">
+          <ProfileSection user={user} />
+        </TabsContent>
+        <TabsContent value="privacy" className="mt-6">
+          <PrivacySection user={user} />
+        </TabsContent>
+        <TabsContent value="security" className="mt-6">
+          <SecuritySection user={user} />
+        </TabsContent>
+        <TabsContent value="data" className="mt-6">
+          <DataSection user={user} />
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }
