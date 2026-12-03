@@ -5,6 +5,7 @@ import { LeadForm } from "@/components/site/LeadForm";
 import { contactBasics } from "@/components/site/leadFields";
 import { PostingCard } from "@/components/internships/PostingCard";
 import { departments } from "@/lib/content";
+import { Button } from "@/components/ui/button";
 import { usePostings } from "@/lib/internships";
 
 const DESCRIPTION =
@@ -42,6 +43,7 @@ const STEPS = [
 
 function InternshipsPage() {
   const postings = usePostings();
+  const items = postings.data?.pages.flatMap((page) => page.items);
   return (
     <>
       <PageHero
@@ -51,7 +53,7 @@ function InternshipsPage() {
       />
 
       <section className="container-mdl py-16" aria-labelledby="open-heading">
-        <SectionTitle eyebrow="Open now" title="Internships you can apply for" />
+        <SectionTitle eyebrow="Join us" title="Current internships" />
         <h2 id="open-heading" className="sr-only">
           Open internships
         </h2>
@@ -60,12 +62,12 @@ function InternshipsPage() {
             Loading internships…
           </p>
         )}
-        {postings.isError && (
+        {postings.isError && items === undefined && (
           <p role="alert" className="rounded-md border border-border bg-muted p-4 text-sm">
             We could not load the internships right now. Please try again in a moment.
           </p>
         )}
-        {postings.data && postings.data.length === 0 && (
+        {items && items.length === 0 && (
           <div className="rounded-xl border border-dashed border-border p-8 text-center">
             <p className="font-semibold text-primary">No internships are open at the moment.</p>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -74,11 +76,22 @@ function InternshipsPage() {
             </p>
           </div>
         )}
-        {postings.data && postings.data.length > 0 && (
+        {items && items.length > 0 && (
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {postings.data.map((p) => (
+            {items.map((p) => (
               <PostingCard key={p.id} posting={p} />
             ))}
+          </div>
+        )}
+        {postings.hasNextPage && (
+          <div className="mt-8 flex justify-center">
+            <Button
+              variant="outline"
+              disabled={postings.isFetchingNextPage}
+              onClick={() => void postings.fetchNextPage()}
+            >
+              {postings.isFetchingNextPage ? "Loading…" : "Show more internships"}
+            </Button>
           </div>
         )}
       </section>

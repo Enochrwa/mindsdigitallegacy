@@ -6,7 +6,10 @@ import {
   COMPENSATION_LABEL,
   DEPARTMENT_LABEL,
   MODE_LABEL,
+  dateText,
+  deadlinePassed,
   deadlineText,
+  opensLater,
   usePosting,
   workload,
 } from "@/lib/internships";
@@ -114,7 +117,20 @@ function PostingPage() {
           <p className="mt-8 rounded-md border border-border bg-muted p-4 text-sm">{p.notice}</p>
         </article>
         <aside>
-          <ApplyForm posting={p} />
+          {opensLater(p) || deadlinePassed(p) ? (
+            <div className="rounded-xl border border-border bg-card p-6 shadow-card">
+              <h2 className="text-xl font-bold text-primary">
+                {deadlinePassed(p) ? "Applications have closed" : "Applications open soon"}
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {deadlinePassed(p)
+                  ? "This internship is no longer accepting applications."
+                  : `You can apply from ${dateText(p.opensAt)}. Come back then.`}
+              </p>
+            </div>
+          ) : (
+            <ApplyForm posting={p} />
+          )}
         </aside>
       </div>
     </>

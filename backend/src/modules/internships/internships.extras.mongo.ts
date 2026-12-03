@@ -126,7 +126,7 @@ export function createMongoExtras(): ExtrasRepositories {
       async listForReminder(postingIds) {
         const ids = postingIds.filter(valid).map(oid);
         const rows = await DraftModel.find({
-          postingId: { $in: ids },
+          postingId: trusted({ $in: ids }),
           remindedAt: trusted({ $exists: false }),
         })
           .limit(500)
@@ -176,7 +176,7 @@ export function createMongoExtras(): ExtrasRepositories {
       async listForReminder(postingIds) {
         const ids = postingIds.filter(valid).map(oid);
         const rows = await SaveModel.find({
-          postingId: { $in: ids },
+          postingId: trusted({ $in: ids }),
           remindedAt: trusted({ $exists: false }),
         })
           .limit(500)

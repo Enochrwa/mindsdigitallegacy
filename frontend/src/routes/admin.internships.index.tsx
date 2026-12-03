@@ -26,14 +26,7 @@ import {
   inputCls,
   selectCls,
 } from "@/components/admin/ui";
-import {
-  adminApi,
-  dateToIso,
-  formatDate,
-  isoToDateInput,
-  useAdminAction,
-  useAdminQuery,
-} from "@/lib/admin";
+import { adminApi, formatDate, useAdminAction, useAdminQuery } from "@/lib/admin";
 import type { Page } from "@/lib/admin";
 import {
   COMPENSATION,
@@ -43,7 +36,13 @@ import {
   MODE_LABEL,
   WORK_MODES,
   capacityHint,
+  dateText,
+  dayInput,
+  deadlinePassed,
+  endOfDayIso,
+  opensLater,
   parseLines,
+  startOfDayIso,
 } from "@/lib/internships";
 import type {
   AdminPosting,
@@ -112,13 +111,15 @@ const fromPosting = (p: AdminPosting): FormState => ({
   minAge: String(p.minAge) as "16" | "18",
   slots: String(p.slots),
   supervisorIds: p.supervisorIds,
-  opensAt: isoToDateInput(p.opensAt),
-  closesAt: isoToDateInput(p.closesAt),
+  opensAt: dayInput(p.opensAt),
+  closesAt: dayInput(p.closesAt),
 });
 
-function toBody(f: FormState): Record<string, unknown> {
-  const opens = dateToIso(f.opensAt);
-  const closes = dateToIso(f.closesAt);
+/** `editing` sends an emptied date as null so the server removes it; a new posting simply leaves it out. */
+function toBody(f: FormState, editing: boolean): Record<string, unknown> {
+  const opens = startOfDayIso(f.opensAt);
+  const closes = endOfDayIso(f.closesAt);
+  const none = editing ? null : undefined;
   return {
     title: f.title.trim(),
     department: f.department,
@@ -135,8 +136,8 @@ function toBody(f: FormState): Record<string, unknown> {
     minAge: Number(f.minAge),
     slots: Number(f.slots),
     supervisorIds: f.supervisorIds,
-    ...(opens === null ? {} : { opensAt: opens }),
-    ...(closes === null ? {} : { closesAt: closes }),
+    opensAt: opens ?? none,
+    closesAt: closes ?? none,
   };
 }
 
@@ -145,12 +146,14 @@ function PostingForm({
   supervisors,
   perSupervisor,
   busy,
+  editing,
   onSubmit,
 }: {
   initial: FormState;
   supervisors: SupervisorRow[];
   perSupervisor: number;
   busy: boolean;
+  editing: boolean;
   onSubmit: (body: Record<string, unknown>) => void;
 }) {
   const [f, setF] = useState<FormState>(initial);
@@ -163,7 +166,7 @@ function PostingForm({
       className="grid gap-4 sm:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault();
-        onSubmit(toBody(f));
+        onSubmit(toBody(f, editing));
       }}
     >
       <Field label="Title" className="sm:col-span-2">
@@ -308,7 +311,10 @@ function PostingForm({
         />
       </Field>
       <div />
-      <Field label="Opens (optional)">
+      <Field
+        label="Opens (optional)"
+        hint="Applications start this day. Leave empty to accept them as soon as you publish."
+      >
         <input
           type="date"
           className={inputCls}
@@ -316,7 +322,7 @@ function PostingForm({
           onChange={(e) => set("opensAt", e.target.value)}
         />
       </Field>
-      <Field label="Closes (optional)">
+      <Field label="Closes (optional)" hint="Applications are accepted until the end of this day.">
         <input
           type="date"
           className={inputCls}
@@ -412,7 +418,12 @@ function PostingsPage() {
     if (confirm === null) return;
     const { posting, action } = confirm;
     const result = await run(() => adminApi.post(`/internships/postings/${posting.id}/${action}`), {
-      success: action === "publish" ? "Posting is now live." : "Posting closed.",
+      success:
+        action === "close"
+          ? "Posting closed."
+          : opensLater(posting)
+            ? `Posting is on the website. Applications open on ${dateText(posting.opensAt)}.`
+            : "Posting is now live.",
       refresh: ["/internships"],
     });
     if (result.ok) setConfirm(null);
@@ -523,7 +534,24 @@ function PostingsPage() {
                   </>
                 ),
               },
-              { key: "status", header: "Status", cell: (p) => <StatusBadge value={p.status} /> },
+              {
+                key: "status",
+                header: "Status",
+                cell: (p) => (
+                  <>
+                    <StatusBadge value={p.status} />
+                    {p.status === "published" && (
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        {deadlinePassed(p)
+                          ? "Deadline passed: hidden"
+                          : opensLater(p)
+                            ? `Listed, opens ${dateText(p.opensAt)}`
+                            : "Live on the website"}
+                      </span>
+                    )}
+                  </>
+                ),
+              },
               { key: "slots", header: "Places", cell: (p) => String(p.slots) },
               {
                 key: "sup",
@@ -592,6 +620,7 @@ function PostingsPage() {
               supervisors={supervisors.data?.items ?? []}
               perSupervisor={perSupervisor}
               busy={busy}
+              editing={editing !== "new"}
               onSubmit={(body) => void save(body)}
             />
           )}
@@ -606,7 +635,9 @@ function PostingsPage() {
         }
         description={
           confirm?.action === "publish"
-            ? "It becomes visible to everyone and applications open. Capacity is checked first."
+            ? opensLater(confirm.posting)
+              ? `It appears on the website now, and applications open on ${dateText(confirm.posting.opensAt)}. Capacity is checked first.`
+              : "It becomes visible to everyone and applications open. Capacity is checked first."
             : "No new applications will be accepted. Applications already in progress continue."
         }
         confirmLabel={confirm?.action === "publish" ? "Publish" : "Close posting"}

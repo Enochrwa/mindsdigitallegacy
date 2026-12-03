@@ -6,7 +6,11 @@ import {
   STAFF_NEXT,
   applyFailureText,
   averageRating,
+  dayInput,
   deadlineText,
+  endOfDayIso,
+  opensLater,
+  startOfDayIso,
   isFinal,
   linkProblem,
   parseLinks,
@@ -84,8 +88,25 @@ describe("dates and numbers", () => {
   it("words deadlines", () => {
     expect(deadlineText(undefined, NOW)).toBe("Open until filled");
     expect(deadlineText(new Date(NOW - DAY).toISOString(), NOW)).toBe("Closed");
-    expect(deadlineText(new Date(NOW + 1000).toISOString(), NOW)).toBe("Closes tomorrow");
+    expect(deadlineText(new Date(NOW + 1000).toISOString(), NOW)).toBe("Closes today");
+    expect(deadlineText(new Date(NOW + DAY).toISOString(), NOW)).toBe("Closes tomorrow");
     expect(deadlineText(new Date(NOW + 10 * DAY).toISOString(), NOW)).toBe("Closes in 10 days");
+  });
+
+  it("reads picked dates as whole Kigali days", () => {
+    expect(startOfDayIso("2026-12-01")).toBe("2026-11-30T22:00:00.000Z");
+    expect(endOfDayIso("2026-12-01")).toBe("2026-12-01T21:59:59.999Z");
+    expect(dayInput(startOfDayIso("2026-12-01") ?? undefined)).toBe("2026-12-01");
+    expect(dayInput(endOfDayIso("2026-12-01") ?? undefined)).toBe("2026-12-01");
+    expect(startOfDayIso("")).toBeNull();
+    expect(endOfDayIso("nope")).toBeNull();
+  });
+
+  it("opens a posting that starts today straight away", () => {
+    // 00:30 in Kigali on 4 December: the old noon-UTC rule kept this hidden until 14:00.
+    const now = new Date("2026-12-03T22:30:00Z").getTime();
+    expect(opensLater({ opensAt: startOfDayIso("2026-12-04") ?? "" }, now)).toBe(false);
+    expect(opensLater({ opensAt: startOfDayIso("2026-12-05") ?? "" }, now)).toBe(true);
   });
 
   it("describes workload and averages ratings", () => {

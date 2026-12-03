@@ -60,6 +60,16 @@ export function isOpenForApplications(p: Posting, now: Date): boolean {
   return true;
 }
 
+/**
+ * Whether the public sees a posting in the list. Publishing makes it visible straight away, even before its
+ * opening date (applications stay shut until then: see isOpenForApplications). It leaves the list when it is
+ * closed or its deadline passes.
+ */
+export function isListed(p: Posting, now: Date): boolean {
+  if (p.status !== "published") return false;
+  return p.closesAt === undefined || p.closesAt.getTime() > now.getTime();
+}
+
 /** Slots a posting can honestly offer: supervisors available times how many interns each may guide. */
 export const maxSlots = (supervisors: number, perSupervisor: number): number =>
   supervisors * perSupervisor;

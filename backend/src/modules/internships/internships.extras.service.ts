@@ -37,7 +37,7 @@ import type {
   PlacementRepository,
   PostingRepository,
 } from "./internships.repository.js";
-import { checkEligibility, cleanLink, isOpenForApplications } from "./internships.rules.js";
+import { checkEligibility, cleanLink, isListed, isOpenForApplications } from "./internships.rules.js";
 import type { EligibilityProblem } from "./internships.rules.js";
 import type { Department, Posting, ScreeningAnswer, WorkMode } from "./internships.types.js";
 
@@ -119,9 +119,10 @@ export function createExtrasService(deps: ExtrasDeps) {
     });
   }
 
-  async function openPostings(): Promise<Posting[]> {
+  /** What the public list shows: everything published and not past its deadline, including "opens soon". */
+  async function listedPostings(): Promise<Posting[]> {
     const at = now();
-    return (await postings.listPublished()).filter((p) => isOpenForApplications(p, at));
+    return (await postings.listPublished()).filter((p) => isListed(p, at));
   }
 
   async function candidatesFor(list: Posting[], viewer: User | null): Promise<Candidate[]> {
@@ -170,7 +171,7 @@ export function createExtrasService(deps: ExtrasDeps) {
 
     // ----------------------------------------------------------------- discovery
     async search(query: SearchQuery, viewer: User | null): Promise<SearchResult> {
-      const all = await candidatesFor(await openPostings(), viewer);
+      const all = await candidatesFor(await listedPostings(), viewer);
       const saved = await savedSet(viewer);
       const wantsMatch = query.sort === "best_match";
       const hasProfile = all.some((c) => c.match !== undefined);
@@ -191,7 +192,7 @@ export function createExtrasService(deps: ExtrasDeps) {
 
     async detail(slug: string, viewer: User | null) {
       const posting = await mustOpenSlug(slug);
-      const open = await openPostings();
+      const open = await listedPostings();
       const all = await candidatesFor(open, viewer);
       const saved = await savedSet(viewer);
       const self =
