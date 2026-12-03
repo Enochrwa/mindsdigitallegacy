@@ -359,6 +359,8 @@ export interface SentMail {
     | "existing"
     | "internship"
     | "code"
+    | "alert"
+    | "reminder"
     | "email_change"
     | "security";
   /** For sign-in codes: the code that was sent. */
@@ -404,6 +406,14 @@ export function memoryMailer(): Mailer & { sent: SentMail[] } {
         update: kind,
         ...(detail === undefined ? {} : { code: detail }),
       });
+      return Promise.resolve();
+    },
+    sendInternshipAlert(to, _name, title, slug) {
+      sent.push({ kind: "alert", to, update: `${title}|${slug}` });
+      return Promise.resolve();
+    },
+    sendInternshipReminder(to, _name, title, slug, days, kind) {
+      sent.push({ kind: "reminder", to, update: `${kind}|${title}|${slug}|${String(days)}` });
       return Promise.resolve();
     },
     sendInternshipUpdate(to, _name, _title, update) {
