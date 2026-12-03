@@ -119,6 +119,36 @@ describe("public postings", () => {
     expect(text).toContain("does not guarantee");
   });
 
+  it("lists a published posting before its opening date, but takes no applications yet", async () => {
+    const { t, posting } = await setup({
+      opensAt: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    const list = await t.api.get("/api/v1/internships");
+    expect(json<{ items: { slug: string }[] }>(list).items.map((i) => i.slug)).toEqual([
+      posting.slug,
+    ]);
+    const ada = await t.learner("ada@example.rw");
+    const early = await apply(t, ada.cookie, posting.slug);
+    expect(early.status).toBe(409);
+    expect(errorOf(early).code).toBe("POSTING_CLOSED");
+  });
+
+  it("lets an editor remove a date instead of turning it into 1970", async () => {
+    const { t, admin, posting } = await setup({
+      opensAt: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    const res = await admin.patch(`/internships/postings/${posting.id}`, {
+      opensAt: null,
+      closesAt: null,
+    });
+    expect(res.status).toBe(200);
+    const stored = json<{ posting: { opensAt?: string; closesAt?: string } }>(res).posting;
+    expect(stored.opensAt).toBeUndefined();
+    expect(stored.closesAt).toBeUndefined();
+    const ada = await t.learner("ada@example.rw");
+    expect((await apply(t, ada.cookie, posting.slug)).status).toBe(201);
+  });
+
   it("shows one posting by slug, and 404 for drafts and unknown slugs", async () => {
     const { t, admin, supervisors, posting } = await setup();
     expect((await t.api.get(`/api/v1/internships/${posting.slug}`)).status).toBe(200);

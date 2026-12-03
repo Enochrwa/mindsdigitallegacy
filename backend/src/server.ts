@@ -16,6 +16,7 @@ import {
 } from "./modules/access/access.mongo.js";
 import { createMongoSettingsRepository } from "./modules/settings/settings.mongo.js";
 import { createMongoLeadRepository } from "./modules/leads/leads.repository.js";
+import { objectStoreFrom } from "./core/storage/fromEnv.js";
 import { createPasswordHasher } from "./core/security/password.js";
 import { createMongoAuditLog } from "./modules/audit/audit.js";
 import { createMongoAuthTokenRepository } from "./modules/auth/authTokens.mongo.js";
@@ -62,9 +63,16 @@ async function main(): Promise<void> {
     logger.info("database connected");
   }
 
+  const store = objectStoreFrom(env);
+  logger.info({ media: store === undefined ? "mongodb" : "r2" }, "media storage");
+  const avatars = createMongoAvatars({
+    store,
+    onOrphan: (objectKey, err) => logger.warn({ err, objectKey }, "old photo was not deleted"),
+  });
+
   const audit = createMongoAuditLog();
   const purge = createPurgeService({
-    store: createMongoPurgeStore(),
+    store: createMongoPurgeStore(avatars),
     audit,
     logger,
     graceDays: env.ACCOUNT_PURGE_GRACE_DAYS,
@@ -123,7 +131,7 @@ async function main(): Promise<void> {
     referrals: createMongoReferralRepository(),
     oauthProviders,
     oauthIdentities: createMongoOAuthIdentityRepository(),
-    avatars: createMongoAvatars(),
+    avatars,
     internshipExtras: createMongoExtras(),
     internshipPostings: createMongoPostingRepository(),
     internshipApplications: createMongoApplicationRepository(),

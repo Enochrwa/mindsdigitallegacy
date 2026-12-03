@@ -19,6 +19,12 @@ Proposal anchor: section 4.3 (no guarantees, no placement without a supervisor, 
 | Emails carry fixed text only                                                                                                                                        | `INTERNSHIP_COPY` in `mailTemplates.ts`                         | "emails the applicant fixed text only"                   |
 | Same application cannot be placed twice, even concurrently                                                                                                          | CAS claim `accepted -> placed`, unique index on `applicationId` | "cannot place the same application twice"                |
 
+## Visibility and dates
+
+A published posting is listed on `/internships` at once. Applications are accepted from `opensAt` (if set) until
+`closesAt`; after the deadline it leaves the list. The console sends "Opens" as the start of that day and
+"Closes" as the end of it, in Kigali time.
+
 ## Status machine
 
 ```

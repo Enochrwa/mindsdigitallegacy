@@ -97,7 +97,8 @@ fields the owner chose to show). No roles, age group, consent, security or conta
    session; the web app asks for the authenticator (or recovery) code first, exactly like a password sign-in. Staff pass
    their second step at the admin console.
 4. **Staff two-step stays in the admin console**; password sign-in does not ask staff for a code first.
-5. **Photos live in MongoDB** (`profileimages`). Fine at this size; move to object storage if photos grow.
+5. **Photos** live in a private R2 bucket when the `R2_*` settings are present, otherwise in MongoDB (docs/14, ADR-0009).
+   Storing them outside Rwanda needs legal confirmation.
 6. **Passkeys/WebAuthn**: future, as the PDF notes.
 7. **Legal review** of the Privacy Notice and Terms by a Rwandan lawyer, and the NCSA registration, are still open.
 8. **Existing accounts** have no username or country; they keep working and are asked to complete their profile.

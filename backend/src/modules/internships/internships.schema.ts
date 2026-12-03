@@ -134,8 +134,22 @@ const datesMessage = {
 export const postingCreateSchema = z
   .strictObject(postingCreateFields)
   .refine(datesOrdered, datesMessage);
+/**
+ * A date that an edit may also remove: `null` means "no date any more". Without the explicit null branch,
+ * coercion would quietly turn null into 1 January 1970.
+ */
+const clearableDate = z
+  .union([z.null(), z.coerce.date()])
+  .transform((v) => v ?? undefined)
+  .optional();
+
 export const postingPatchSchema = z
-  .strictObject(postingBase)
+  .strictObject({
+    ...postingBase,
+    startsOn: clearableDate,
+    opensAt: clearableDate,
+    closesAt: clearableDate,
+  })
   .partial()
   .refine((v) => Object.keys(v).length > 0, { message: "Nothing to change." })
   .refine(datesOrdered, datesMessage);

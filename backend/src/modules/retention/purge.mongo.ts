@@ -1,4 +1,5 @@
-import { AvatarModel } from "../users/avatar.mongo.js";
+import type { AvatarRepository } from "../users/avatar.js";
+import { AvatarModel, createMongoAvatars } from "../users/avatar.mongo.js";
 import { Types, trusted } from "mongoose";
 import { EntitlementModel, RedemptionModel } from "../access/access.model.js";
 import { AuthTokenModel } from "../auth/authTokens.js";
@@ -26,7 +27,9 @@ import type { PurgeCounts, PurgeStore } from "./purge.js";
  *  - audit events: kept as the security record; they hold ids, never emails.
  *  - the user row: deleted last.
  */
-export function createMongoPurgeStore(): PurgeStore {
+export function createMongoPurgeStore(
+  avatars: AvatarRepository = createMongoAvatars(),
+): PurgeStore {
   return {
     async findDeletedBefore(cutoff, limit) {
       const docs = await UserModel.find({ deletedAt: trusted({ $lte: cutoff }) })
@@ -50,7 +53,10 @@ export function createMongoPurgeStore(): PurgeStore {
       const id = new Types.ObjectId(userId);
       const counts: PurgeCounts = {};
 
-      counts["profileImages"] = (await AvatarModel.deleteMany({ userId })).deletedCount;
+      // Through the repository, so the photo also leaves object storage. A failure keeps the user for a retry.
+      const photos = await AvatarModel.countDocuments({ userId });
+      await avatars.remove(userId);
+      counts["profileImages"] = photos;
       counts["sessions"] = (await SessionModel.deleteMany({ userId: id })).deletedCount;
       counts["authTokens"] = (await AuthTokenModel.deleteMany({ userId: id })).deletedCount;
       counts["enrolments"] = (await EnrolmentModel.deleteMany({ userId: id })).deletedCount;

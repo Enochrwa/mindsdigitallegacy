@@ -3,7 +3,7 @@
  * The server decides who may do what; the helpers here only decide how things are worded and which
  * buttons are worth showing. Nothing in this file is a permission check.
  */
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { request } from "./api";
 
 // ------------------------------------------------------------------ vocabulary
@@ -207,7 +207,11 @@ export interface ApplyInput {
 // ------------------------------------------------------------------------- API
 
 export const internshipsApi = {
-  list: () => request<{ items: PublicPosting[] }>("GET", "/internships"),
+  list: (page = 1) =>
+    request<{ items: PublicPosting[]; total: number; page: number; pageSize: number }>(
+      "GET",
+      page === 1 ? "/internships" : `/internships?page=${String(page)}`,
+    ),
   get: (slug: string) =>
     request<{ posting: PublicPosting }>("GET", `/internships/${encodeURIComponent(slug)}`),
   apply: (slug: string, input: ApplyInput) =>
@@ -249,16 +253,20 @@ export const KEYS = {
   supervisor: ["internships", "supervisor"] as const,
 };
 
+/** The public list, a page at a time, so every published internship can be reached. */
 export function usePostings() {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: KEYS.postings,
     enabled: typeof window !== "undefined",
     staleTime: 30_000,
-    queryFn: async () => {
-      const r = await internshipsApi.list();
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => {
+      const r = await internshipsApi.list(pageParam);
       if (!r.ok) throw new Error(r.reason);
-      return r.data.items;
+      return r.data;
     },
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
   });
 }
 
@@ -347,10 +355,42 @@ export function applyFailureText(code: string | undefined, reason: string): stri
   return "We could not submit your application. Please try again.";
 }
 
-/** Whole days left until `iso`, or null when there is no deadline. Negative means passed. */
+// Rwanda is on UTC+2 all year (no daylight saving), so a "day" in the programme is a Kigali day.
+const KIGALI_OFFSET_MS = 2 * 3_600_000;
+const kigaliDayNumber = (ms: number): number => Math.floor((ms + KIGALI_OFFSET_MS) / 86_400_000);
+
+/** The date an admin picks in "Opens" means from the first minute of that day in Kigali. */
+export function startOfDayIso(date: string): string | null {
+  const d = new Date(`${date}T00:00:00.000+02:00`);
+  return date === "" || Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+/** The date an admin picks in "Closes" means until the last moment of that day in Kigali. */
+export function endOfDayIso(date: string): string | null {
+  const d = new Date(`${date}T23:59:59.999+02:00`);
+  return date === "" || Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+/** The Kigali calendar date of a stored moment, in the shape a date input needs. */
+export function dayInput(iso: string | undefined): string {
+  if (iso === undefined) return "";
+  return new Date(new Date(iso).getTime() + KIGALI_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** True while a published posting is visible but not yet taking applications. */
+export function opensLater(p: Pick<PublicPosting, "opensAt">, now = Date.now()): boolean {
+  return p.opensAt !== undefined && new Date(p.opensAt).getTime() > now;
+}
+
+export function deadlinePassed(p: Pick<PublicPosting, "closesAt">, now = Date.now()): boolean {
+  return p.closesAt !== undefined && new Date(p.closesAt).getTime() <= now;
+}
+
+/** Calendar days (in Kigali) until `iso`, or null when there is no deadline. Negative means passed. */
 export function daysLeft(iso: string | undefined, now = Date.now()): number | null {
   if (iso === undefined) return null;
-  return Math.ceil((new Date(iso).getTime() - now) / 86_400_000);
+  const at = new Date(iso).getTime();
+  return at <= now ? -1 : kigaliDayNumber(at) - kigaliDayNumber(now);
 }
 
 export function deadlineText(iso: string | undefined, now = Date.now()): string {
@@ -365,6 +405,7 @@ export function deadlineText(iso: string | undefined, now = Date.now()): string 
 export function dateText(iso: string | undefined): string {
   if (iso === undefined) return "";
   return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Kigali",
     day: "numeric",
     month: "short",
     year: "numeric",

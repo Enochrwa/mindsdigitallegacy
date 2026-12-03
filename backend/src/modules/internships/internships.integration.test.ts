@@ -5,6 +5,7 @@ import {
   createMongoPlacementRepository,
   createMongoPostingRepository,
 } from "./internships.mongo.js";
+import { createMongoExtras } from "./internships.extras.mongo.js";
 import type { NewApplication, NewPosting } from "./internships.repository.js";
 
 /** Runs against a real MongoDB when MONGODB_TEST_URI is set (CI service container). Skipped otherwise. */
@@ -80,6 +81,26 @@ describe.skipIf(uri === undefined)("internships (integration)", () => {
     expect((await postings.listPublished()).every((p) => p.status === "published")).toBe(true);
     const counts = await postings.countByStatus();
     expect(counts.draft).toBeGreaterThanOrEqual(1);
+  });
+
+  it("really removes a date that an edit cleared", async () => {
+    const created = await postings.create(newPosting({ opensAt: at, closesAt: at }));
+    await postings.update(created.id, { opensAt: undefined }, at);
+    const stored = await postings.findById(created.id);
+    expect(stored?.opensAt).toBeUndefined();
+    expect(stored?.closesAt).toEqual(at);
+    // An update that does not mention a date leaves it alone.
+    await postings.update(created.id, { status: "closed" }, at);
+    expect((await postings.findById(created.id))?.closesAt).toEqual(at);
+  });
+
+  it("can look up drafts and saves to remind people about", async () => {
+    const extras = createMongoExtras();
+    const posting = await postings.create(newPosting());
+    const user = oid();
+    await extras.saves.add(user, posting.id, at);
+    expect(await extras.saves.listForReminder([posting.id])).toHaveLength(1);
+    expect(await extras.drafts.listForReminder([posting.id])).toEqual([]);
   });
 
   it("allows one application per person per posting", async () => {

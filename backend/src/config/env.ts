@@ -104,6 +104,17 @@ const envSchema = z
       .string()
       .regex(/^v\d{1,2}\.\d$/)
       .default("v25.0"),
+    /**
+     * Media storage in a private Cloudflare R2 bucket (S3 API). All four or none: without them, profile
+     * photos stay in MongoDB. See docs/adr/0009.
+     */
+    R2_ENDPOINT: originSchema.optional(),
+    R2_BUCKET: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, "must be a bucket name such as my-media")
+      .optional(),
+    R2_ACCESS_KEY_ID: z.string().min(3).max(200).optional(),
+    R2_SECRET_ACCESS_KEY: z.string().min(8).max(200).optional(),
     /** Per-client cap on browser CSP violation reports. */
     RATE_LIMIT_CSP_REPORTS_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(30),
     /** Days between an account deletion request and permanent removal of its data. Confirm with counsel. */
@@ -124,7 +135,23 @@ const envSchema = z
         });
       }
     }
+    const r2 = ["R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] as const;
+    const missing = r2.filter((name) => env[name] === undefined);
+    if (missing.length > 0 && missing.length < r2.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: [missing[0] ?? "R2_ENDPOINT"],
+        message: `set all of ${r2.join(", ")}, or none`,
+      });
+    }
     if (env.NODE_ENV !== "production") return;
+    if (env.R2_ENDPOINT !== undefined && !env.R2_ENDPOINT.startsWith("https://")) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["R2_ENDPOINT"],
+        message: "must use https in production",
+      });
+    }
     const anyProvider = (["GOOGLE", "MICROSOFT", "GITHUB", "FACEBOOK", "LINKEDIN"] as const).some(
       (n) => env[`OAUTH_${n}_CLIENT_ID`] !== undefined,
     );

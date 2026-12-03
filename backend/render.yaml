@@ -39,6 +39,15 @@ services:
         generateValue: true
       - key: OAUTH_STATE_KEY
         generateValue: true
+      # Media storage in a private R2 bucket (docs/14-media-storage.md). All four or none.
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
       - key: EMAIL_PROVIDER
         sync: false
       - key: EMAIL_API_KEY

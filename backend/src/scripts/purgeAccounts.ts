@@ -8,10 +8,12 @@
  */
 import { ConfigError, loadEnv } from "../config/env.js";
 import { createLogger } from "../core/logger.js";
+import { objectStoreFrom } from "../core/storage/fromEnv.js";
 import { closeDb, connectDb } from "../db/connect.js";
 import { createMongoAuditLog } from "../modules/audit/audit.js";
 import { createPurgeService } from "../modules/retention/purge.js";
 import { createMongoPurgeStore } from "../modules/retention/purge.mongo.js";
+import { createMongoAvatars } from "../modules/users/avatar.mongo.js";
 
 async function main(): Promise<void> {
   const env = loadEnv();
@@ -19,7 +21,7 @@ async function main(): Promise<void> {
   if (env.MONGODB_URI === undefined) throw new ConfigError(["MONGODB_URI is required"]);
   await connectDb(env.MONGODB_URI);
   try {
-    const store = createMongoPurgeStore();
+    const store = createMongoPurgeStore(createMongoAvatars({ store: objectStoreFrom(env) }));
     if (process.argv.includes("--dry")) {
       const cutoff = new Date(Date.now() - env.ACCOUNT_PURGE_GRACE_DAYS * 86_400_000);
       const due = await store.findDeletedBefore(cutoff, 1000);

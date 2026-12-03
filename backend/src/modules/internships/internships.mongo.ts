@@ -191,9 +191,18 @@ export function createMongoPostingRepository(): PostingRepository {
         ...(supervisorIds === undefined ? {} : { supervisorIds: supervisorIds.map(oid) }),
         updatedAt: now,
       };
+      // A date that is present in the patch but undefined was removed by the editor: delete it, do not keep it.
+      const cleared = (["startsOn", "opensAt", "closesAt"] as const).filter(
+        (key) => key in patch && patch[key] === undefined,
+      );
       const d = await PostingModel.findByIdAndUpdate(
         postingId,
-        { $set: set },
+        {
+          $set: set,
+          ...(cleared.length === 0
+            ? {}
+            : { $unset: Object.fromEntries(cleared.map((key) => [key, 1])) }),
+        },
         { new: true },
       ).lean();
       return d === null ? null : toPosting(d);
