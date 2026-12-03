@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import { CATEGORY_LABEL, ACCOUNT_CATEGORIES } from "@/lib/api";
 import type { AccountCategory } from "@/lib/api";
 import { countryOptions } from "@/lib/countries";
+import type { CountryOption } from "@/lib/countries";
 import { normaliseUsername, useUsernameAvailability } from "@/lib/profile";
 import { Field } from "@/components/auth/AuthShell";
 import { inputClass } from "@/components/auth/helpers";
@@ -11,7 +13,13 @@ export interface AboutYou {
   categories: AccountCategory[];
 }
 
-const COUNTRIES = countryOptions();
+/**
+ * Country names come from `Intl`, whose data (and sort order) differ a little between the server's Node and the
+ * visitor's browser. Rendering them on the server would not match what the browser draws and React would
+ * discard the page and start over. So the first render, on both sides, has only Rwanda, and the full list
+ * appears right after the page loads.
+ */
+const FIRST_PAINT: CountryOption[] = [{ code: "RW", name: "Rwanda" }];
 
 /**
  * The three things an account needs besides a name and sign-in: a username, a country and what the person
@@ -31,6 +39,8 @@ export function AboutYouFields({
   ownUsername?: string | null;
 }) {
   const status = useUsernameAvailability(value.username, ownUsername);
+  const [countries, setCountries] = useState<CountryOption[]>(FIRST_PAINT);
+  useEffect(() => setCountries(countryOptions()), []);
   const toggle = (c: AccountCategory) =>
     onChange({
       ...value,
@@ -80,7 +90,7 @@ export function AboutYouFields({
           className={inputClass}
         >
           <option value="">Select…</option>
-          {COUNTRIES.map((c) => (
+          {countries.map((c) => (
             <option key={c.code} value={c.code}>
               {c.name}
             </option>

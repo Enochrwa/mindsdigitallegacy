@@ -56,8 +56,10 @@ export function createAvatarRouter({
     express.raw({ type: [...AVATAR_TYPES], limit: AVATAR_MAX_BYTES }),
     async (req, res) => {
       const { user } = authLocals(res);
-      const body: unknown = req.body;
-      if (!Buffer.isBuffer(body) || body.length === 0) {
+      const raw: unknown = req.body;
+      // From here on only a copy of the validated bytes is used, never the request's own object.
+      const body = Buffer.isBuffer(raw) ? Buffer.from(raw) : null;
+      if (body === null || body.length === 0) {
         throw new AppError(415, "UNSUPPORTED_MEDIA_TYPE", "Send a PNG, JPEG or WebP image.");
       }
       // Trust the bytes, not the header: the file must really be the type it says.

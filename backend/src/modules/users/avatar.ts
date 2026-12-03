@@ -22,7 +22,11 @@ export interface AvatarRepository {
 }
 
 /** The type the bytes really are, or null. Does not trust the Content-Type header. */
-export function sniffImage(data: Buffer): AvatarType | null {
+export function sniffImage(input: Buffer): AvatarType | null {
+  // Only real bytes are inspected: anything else (a string or array that slipped through a loosely typed
+  // request body) is refused, and the copy below means later checks never touch the caller's object.
+  if (!Buffer.isBuffer(input)) return null;
+  const data = Buffer.from(input);
   if (
     data.length >= 8 &&
     data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))

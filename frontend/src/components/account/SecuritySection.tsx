@@ -31,9 +31,10 @@ export function SecuritySection({ user }: { user: Profile }) {
       <PasswordCard user={user} />
       <EmailCard user={user} />
       <TwoStepCard user={user} />
-      <Card title="Sign-in methods" id="methods-h">
+      {/* ConnectedAccounts draws its own "Sign-in methods" heading. */}
+      <section className="rounded-xl border border-border p-5">
         <ConnectedAccounts hasPassword={user.hasPassword} />
-      </Card>
+      </section>
       <SessionsCard />
       <ActivityCard />
     </div>
