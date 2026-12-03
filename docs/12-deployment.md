@@ -76,6 +76,7 @@ CORS trouble and sign-in providers (Google, GitHub...) send people back to the w
 | 🔒 `OAUTH_STATE_KEY` | 32+ random characters, needed once any sign-in provider is on |
 | `EMAIL_PROVIDER`, 🔒 `EMAIL_API_KEY`, `EMAIL_FROM` | See docs/06. Without them no email is sent (verification links will not arrive) |
 | `OAUTH_*` | Provider keys, see docs/11 |
+| `R2_ENDPOINT`, `R2_BUCKET`, 🔒 `R2_ACCESS_KEY_ID`, 🔒 `R2_SECRET_ACCESS_KEY` | Media storage, see docs/14. All four or none |
 
 Do **not** set `PORT` (Render provides it) or `HOST` (defaults correctly in production).
 

@@ -188,5 +188,5 @@ Added to `users` (all optional or defaulted, so older accounts keep working):
 | `pendingEmail` | `{email, tokenHash, expiresAt}` while an email change awaits confirmation. |
 
 `sessions` gains `reauthAt` (last "confirm it's you") and `place` (two-letter country hint). New collection
-`profileimages` (`userId` unique, `contentType`, `data`, `updatedAt`) is removed with the user by the purge job.
+`profileimages` (`userId` unique, `contentType`, `updatedAt`, and either `objectKey` in R2 or `data`) is removed with the user by the purge job.
 See [13](13-accounts-and-security.md).

@@ -37,7 +37,12 @@ import type {
   PlacementRepository,
   PostingRepository,
 } from "./internships.repository.js";
-import { checkEligibility, cleanLink, isListed, isOpenForApplications } from "./internships.rules.js";
+import {
+  checkEligibility,
+  cleanLink,
+  isListed,
+  isOpenForApplications,
+} from "./internships.rules.js";
 import type { EligibilityProblem } from "./internships.rules.js";
 import type { Department, Posting, ScreeningAnswer, WorkMode } from "./internships.types.js";
 
