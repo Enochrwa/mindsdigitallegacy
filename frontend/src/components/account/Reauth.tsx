@@ -59,7 +59,7 @@ function ReauthDialog({ user, onDone }: { user: Profile; onDone: (confirmed: boo
   const [secret, setSecret] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Three kinds of account: with a password, with only an authenticator, or only a Google/GitHub sign-in.
+  // Three kinds of account: with a password, with only an authenticator, or only a connected-account sign-in.
   const mode = user.hasPassword ? "password" : user.mfaEnabled ? "code" : "provider";
 
   const submit = async (e: React.FormEvent) => {
@@ -90,8 +90,8 @@ function ReauthDialog({ user, onDone }: { user: Profile; onDone: (confirmed: boo
         {mode === "provider" ? (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Your account signs in with Google or GitHub. Sign in again with it to continue, and
-              you will come straight back here.
+              Your account signs in with a connected account such as Google or GitHub. Sign in again
+              with it to continue, and you will come straight back here.
             </p>
             <SocialButtons mode="signin" next="/account" />
           </div>

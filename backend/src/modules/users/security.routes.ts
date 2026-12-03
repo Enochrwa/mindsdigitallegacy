@@ -59,7 +59,7 @@ export function createSecurityRouter({ account, cookie, sensitiveLimiter, now }:
     const { user, sessionFamily } = authLocals(res);
     const input = passwordChangeSchema.parse(req.body);
     // An account that already has a password proves it with the current one; one that has none (it signed up
-    // with Google or GitHub) must have signed in or confirmed within the last few minutes.
+    // with a provider such as Google or GitHub) must have signed in or confirmed within the last few minutes.
     if (user.passwordHash === "") recent(res);
     await account.changePassword(user, sessionFamily, input, ctx(req, res));
     res.status(204).end();

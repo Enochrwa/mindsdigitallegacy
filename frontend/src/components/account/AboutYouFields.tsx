@@ -15,7 +15,7 @@ const COUNTRIES = countryOptions();
 
 /**
  * The three things an account needs besides a name and sign-in: a username, a country and what the person
- * is here for. Shared by email sign-up and by the "finish signing up" step after Google or GitHub. The
+ * is here for. Shared by email sign-up and by the "finish signing up" step after a provider such as Google or GitHub. The
  * categories only describe the person; they never give access to anything.
  */
 export function AboutYouFields({

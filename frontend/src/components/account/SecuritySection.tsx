@@ -86,8 +86,8 @@ function PasswordCard({ user }: { user: Profile }) {
     <Card title={user.hasPassword ? "Password" : "Add a password"} id="pw-h">
       {!user.hasPassword && (
         <p className="mb-3 text-sm text-muted-foreground">
-          You sign in with Google or GitHub. Adding a password gives you another way in if that
-          account is ever unavailable.
+          You sign in with a connected account (such as Google or GitHub). Adding a password gives
+          you another way in if that account is ever unavailable.
         </p>
       )}
       <form onSubmit={(e) => void submit(e)} className="max-w-sm space-y-4">

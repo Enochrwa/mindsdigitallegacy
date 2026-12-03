@@ -1,3 +1,4 @@
+import { PROVIDER_IDS } from "./oauth.types.js";
 import { SignJWT, exportJWK, generateKeyPair } from "jose";
 import type { JWK } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -445,5 +446,24 @@ describe("Facebook", () => {
       .get("facebook")
       ?.exchange(exchangeInput);
     expect(profile?.email).toBeUndefined();
+  });
+});
+
+describe("the set of sign-in providers", () => {
+  it("offers all five when all are configured: Google, Microsoft, GitHub, Facebook, LinkedIn", () => {
+    expect([...createProviders(SETTINGS).keys()].sort()).toEqual([
+      "facebook",
+      "github",
+      "google",
+      "linkedin",
+      "microsoft",
+    ]);
+    expect([...PROVIDER_IDS].sort()).toEqual([
+      "facebook",
+      "github",
+      "google",
+      "linkedin",
+      "microsoft",
+    ]);
   });
 });

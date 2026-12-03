@@ -229,7 +229,7 @@ export function createAccountService(deps: AccountDeps) {
 
     // ----------------------------------------------------------------- password
     /**
-     * Change the password, or add one to an account that signed up with Google or GitHub. A password account
+     * Change the password, or add one to an account that signed up with a provider such as Google or GitHub. A password account
      * must send its current password; an account without one relies on the route's recent-sign-in check.
      * Every other device is signed out, and the owner is told by email.
      */

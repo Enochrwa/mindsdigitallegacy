@@ -96,11 +96,11 @@ const SECURITY_COPY: Record<string, { subject: string; body: string }> = {
   },
   provider_linked: {
     subject: "A sign-in method was connected",
-    body: "A Google or GitHub account was connected to your MDL account as a way to sign in.",
+    body: "A sign-in account (such as Google or GitHub) was connected to your MDL account.",
   },
   provider_unlinked: {
     subject: "A sign-in method was disconnected",
-    body: "A Google or GitHub account was disconnected from your MDL account.",
+    body: "A sign-in account (such as Google or GitHub) was disconnected from your MDL account.",
   },
   signed_out_everywhere: {
     subject: "You were signed out of your devices",

@@ -11,10 +11,10 @@ was built, where it lives, how it maps to the PDF, and what is deliberately **no
 | Personal information    | Edit name, username, phone, country, language, time zone, city, organization, bio, skills, interests, categories. Upload or remove a profile photo.                                                 | `/account` → Profile             |
 | Privacy                 | Profile visible to public / signed-in members / only me. Discoverable in member search. Show online status. Choose which optional fields appear (email and phone are **off** by default).           | `/account` → Privacy             |
 | Notifications           | Email, in-app, push (off by default), news and offers. **Security alerts are always on.**                                                                                                           | `/account` → Privacy             |
-| Password                | Change it (needs the current one), or **add** one to a Google/GitHub account. Other devices are signed out.                                                                                         | `/account` → Security            |
+| Password                | Change it (needs the current one), or **add** one to an account that signs in with a provider. Other devices are signed out.                                                                                         | `/account` → Security            |
 | Email                   | Request a change. The **new** address must confirm by link; the **old** address is told at once and again when it changes.                                                                          | `/account` → Security            |
 | Two-step verification   | Authenticator app (TOTP) plus 10 one-time recovery codes. Asked at sign-in. Turning it off, or making new codes, needs a code. Staff cannot turn it off.                                            | `/account` → Security            |
-| Sign-in methods         | Connect or disconnect Google, GitHub (and the other providers that are switched on). Never removes the last way in. Needs a recent sign-in.                                                         | `/account` → Security            |
+| Sign-in methods         | Connect or disconnect any switched-on provider (Google, Microsoft, GitHub, Facebook, LinkedIn). Never removes the last way in. Needs a recent sign-in.                                                         | `/account` → Security            |
 | Devices                 | See each signed-in device (browser and OS, approximate country, network, last active), sign one out, sign out the others, or everywhere.                                                            | `/account` → Security            |
 | Security activity       | Their own sign-ins, failed attempts, password/email/two-step/device changes. A banner counts failed sign-ins in the last 24 h.                                                                      | `/account` → Security            |
 | Your data               | Download a copy; **deactivate** (hide and sign out; signing in reactivates); **delete** (shows what is removed and kept, and the grace period first).                                               | `/account` → Your data           |
@@ -41,7 +41,7 @@ was built, where it lives, how it maps to the PDF, and what is deliberately **no
 | 5 Security activity and alerts                     | Done        | Feed from the audit log, limited to the owner's own security events. Emails for password, email, two-step, provider and device changes.                                                                                                                              |
 | 6 Notifications, security separated from marketing | Done        | Security alerts cannot be disabled.                                                                                                                                                                                                                                  |
 | 6 Cookie preference centre                         | Done        | Footer link. Nothing optional is set yet; the stored choice (`allows()`) is the gate any future tool must check.                                                                                                                                                     |
-| 6 Data export, deactivation, deletion              | Done        | Deletion shows removed/kept/timeline first, signs out everywhere and disconnects Google/GitHub links.                                                                                                                                                                |
+| 6 Data export, deactivation, deletion              | Done        | Deletion shows removed/kept/timeline first, signs out everywhere and disconnects provider links.                                                                                                                                                                |
 | 6 Privacy Notice, Rwanda law, legal review         | Partly      | Notice updated for the new data. **Still a draft: a Rwandan lawyer must review the Privacy Notice and the new Terms.**                                                                                                                                               |
 | 7 Backend safeguards                               | Done        | See section 4. Mass assignment blocked by strict schemas; every rule enforced on the server.                                                                                                                                                                         |
 | 7 Profile images: size/type, safe storage, scan    | Partly      | Size, type by **file signature**, separate storage, `nosniff`, visibility-gated. **No malware scanning** (see section 5).                                                                                                                                            |
@@ -52,7 +52,7 @@ was built, where it lives, how it maps to the PDF, and what is deliberately **no
 ### Re-authentication ("confirm it's you")
 
 Sensitive routes need proof within the last 10 minutes: a sign-in, or `POST /users/me/reauth`. Otherwise they answer
-`403 REAUTH_REQUIRED` and the web app asks for the password (or an authenticator code, or sends a Google/GitHub-only
+`403 REAUTH_REQUIRED` and the web app asks for the password (or an authenticator code, or sends a provider-only
 person to sign in again). It guards: email change, adding a password to a social account, setting up or changing
 two-step verification, connecting/disconnecting a provider, and deactivation. Changing an existing password and deleting
 the account use the current password directly. Wrong passwords here count towards the normal lock-out.
@@ -93,7 +93,7 @@ fields the owner chose to show). No roles, age group, consent, security or conta
    accepting any other file type.
 2. **Approximate location** uses a country hint some hosts add (Cloudflare, Vercel, CloudFront). Without one the
    device list shows the coarse network only. No IP-geolocation database is bundled.
-3. **Provider sign-in skips MFA**: a Google/GitHub sign-in relies on that provider's own protection and does not
+3. **Provider sign-in skips MFA**: a provider sign-in relies on that provider's own protection and does not
    add MDL's code step. Revisit if the founders want MDL's step on every path.
 4. **Staff two-step stays in the admin console**; password sign-in does not ask staff for a code first.
 5. **Photos live in MongoDB** (`profileimages`). Fine at this size; move to object storage if photos grow.

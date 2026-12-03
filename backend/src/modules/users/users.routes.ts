@@ -41,7 +41,7 @@ interface Deps {
   account: AccountService;
   /** Stricter limit for routes that take a password or a code. */
   sensitiveLimiter: RequestHandler;
-  /** Signs out of every connected Google or GitHub account when an account is closed. */
+  /** Disconnects every connected sign-in account (Google, GitHub and the others) when an account is closed. */
   revokeSignInMethods?: (userId: string) => Promise<void>;
   /** Days between closing an account and its permanent removal, shown to the person before they confirm. */
   purgeGraceDays: number;
@@ -195,7 +195,7 @@ export function createUsersRouter({
         "Your profile, photo and contact details",
         "Your course progress and enrolments",
         "Your internship applications and placements",
-        "Your connected Google or GitHub sign-in",
+        "Your connected sign-in accounts (Google, GitHub and others)",
         "Your invitation codes",
       ],
       kept: [
@@ -260,7 +260,7 @@ export function createUsersRouter({
     await account.closed(user);
     await users.softDelete(user.id, now());
     await sessions.revokeAllForUser(user.id);
-    // Disconnect Google and GitHub too, so no provider can sign anyone back in to a closed account.
+    // Disconnect every provider too, so no provider can sign anyone back in to a closed account.
     await revokeSignInMethods?.(user.id);
     await log(res, req, user, "user.delete");
     clearSessionCookie(res, cookie);
