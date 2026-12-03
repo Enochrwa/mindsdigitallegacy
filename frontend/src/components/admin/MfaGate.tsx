@@ -4,6 +4,7 @@ import { Copy, Download, KeyRound, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { META_KEY, adminApi, failureMessage } from "@/lib/admin";
+import { TotpEnrollment } from "@/components/auth/TotpEnrollment";
 import { Field, Notice, inputCls } from "./ui";
 
 function Shell({ title, children }: { title: string; children: React.ReactNode }) {
@@ -18,8 +19,6 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
     </div>
   );
 }
-
-const group = (secret: string): string => secret.replace(/(.{4})/g, "$1 ").trim();
 
 /** First-time setup: show the key, confirm one code, then reveal the recovery codes (once). */
 export function MfaSetup({ onRecoveryCodes }: { onRecoveryCodes: (codes: string[]) => void }) {
@@ -43,7 +42,7 @@ export function MfaSetup({ onRecoveryCodes }: { onRecoveryCodes: (codes: string[
     setBusy(true);
     setError(null);
     const result = await adminApi.post<{ recoveryCodes: string[] }>("/mfa/enable", {
-      code: code.trim(),
+      code: code.replace(/\s/g, ""),
     });
     setBusy(false);
     if (!result.ok) {
@@ -71,47 +70,16 @@ export function MfaSetup({ onRecoveryCodes }: { onRecoveryCodes: (codes: string[
         </Button>
       ) : (
         <form onSubmit={confirm} className="space-y-4">
-          <ol className="list-decimal space-y-3 pl-5 text-sm">
-            <li>
-              In your authenticator app choose <strong>Add account</strong>, then{" "}
-              <strong>Enter a setup key</strong>.
-              <div className="mt-2 rounded-md border border-border bg-muted p-3">
-                <p className="text-xs text-muted-foreground">Setup key (time-based)</p>
-                <p
-                  className="mt-1 break-all font-mono text-base tracking-wider"
-                  data-testid="totp-secret"
-                >
-                  {group(setup.secret)}
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-2"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(setup.secret);
-                    toast.success("Setup key copied");
-                  }}
-                >
-                  <Copy aria-hidden /> Copy key
-                </Button>
-              </div>
-              <details className="mt-2 text-xs text-muted-foreground">
-                <summary className="cursor-pointer">Authenticator asks for a link instead?</summary>
-                <p className="mt-1 break-all font-mono">{setup.otpauthUri}</p>
-              </details>
-            </li>
-            <li>Enter the 6-digit code your app shows to confirm.</li>
-          </ol>
+          <TotpEnrollment secret={setup.secret} otpauthUri={setup.otpauthUri} />
           <Field label="6-digit code">
             <input
               className={inputCls}
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9]{6}"
-              maxLength={6}
+              maxLength={7}
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               required
               autoFocus
             />
@@ -192,7 +160,7 @@ export function MfaVerify() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const result = await adminApi.post("/mfa/verify", { code: code.trim() });
+    const result = await adminApi.post("/mfa/verify", { code: code.replace(/\s/g, "") });
     setBusy(false);
     if (result.ok) {
       setCode("");
@@ -202,7 +170,9 @@ export function MfaVerify() {
     setError(
       result.reason === "rejected" && result.code === "INVALID_CODE"
         ? "That code is not right. Five wrong attempts lock the account for 15 minutes."
-        : failureMessage(result),
+        : result.reason === "rate_limited"
+          ? "Too many wrong codes. Wait about 15 minutes, then try again."
+          : failureMessage(result),
     );
   };
 
@@ -224,7 +194,7 @@ export function MfaVerify() {
             autoFocus
           />
         </Field>
-        <Button type="submit" disabled={busy || code.trim().length < 6}>
+        <Button type="submit" disabled={busy || code.replace(/\s/g, "").length < 6}>
           Verify
         </Button>
       </form>

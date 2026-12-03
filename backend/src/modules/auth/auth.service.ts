@@ -6,7 +6,7 @@ import { generateToken, hashToken, ipPrefix } from "../../core/security/tokens.j
 import type { AuditAction, AuditLog, AuditMeta } from "../audit/audit.js";
 import { isStaff } from "./permissions.js";
 import { describeDevice } from "./device.js";
-import { checkSecondFactor } from "./mfa.js";
+import { checkSecondFactor, secondFactorError } from "./mfa.js";
 import type { SecretBox } from "../admin/totp.js";
 import type { SessionRepository } from "../sessions/sessions.types.js";
 import type { UserRepository } from "../users/users.repository.js";
@@ -333,6 +333,43 @@ export function createAuthService(deps: AuthDeps) {
     },
 
     /**
+     * Sign-in through a connected account (Google, GitHub and so on) for someone who already has an MDL
+     * account. If that person turned on two-step verification, the provider is not enough: no session is opened
+     * and a one-time token is returned instead, to be exchanged with their authenticator (or recovery) code at
+     * `POST /auth/login/mfa`, exactly like a password sign-in. Staff pass their second factor at the admin
+     * console, so for them nothing changes.
+     */
+    async signInProvider(
+      user: User,
+      method: string,
+      ctx: RequestContext,
+    ): Promise<
+      { kind: "session"; login: LoginResult } | { kind: "mfa_required"; mfaToken: string }
+    > {
+      if (user.deletedAt !== undefined) throw invalidCredentials();
+      if (!isActive(user)) {
+        await record("auth.oauth.failure", ctx, "failure", user.id, {
+          reason: "inactive",
+          detail: method,
+        });
+        throw new AppError(
+          403,
+          "ACCOUNT_NOT_ACTIVE",
+          "Your account is not active yet. Check your email, or your guardian's confirmation.",
+        );
+      }
+      if (user.totp?.enabledAt !== undefined && !isStaff(user.roles)) {
+        await record("auth.oauth.login", ctx, "success", user.id, {
+          detail: `${method}, waiting for two-step code`,
+        });
+        return { kind: "mfa_required", mfaToken: await issueToken(user.id, "login_mfa") };
+      }
+      const login = await openSession(user, ctx);
+      await record("auth.oauth.login", ctx, "success", user.id, { detail: method });
+      return { kind: "session", login };
+    },
+
+    /**
      * Creates an account for a person a provider identified and whose email is proven (by the provider or
      * by a code sent to the mailbox). No password: they can add one later with "forgot password".
      * Under-16s still need their guardian's confirmation before the account works.
@@ -458,7 +495,7 @@ export function createAuthService(deps: AuthDeps) {
         await record("auth.mfa.failure", ctx, "failure", user.id, {
           reason: result.locked ? "locked" : "code",
         });
-        throw new AppError(400, "INVALID_CODE", "That code is not right.");
+        throw secondFactorError(result);
       }
       // Spend the token only now, so a typo does not force the person to start again.
       if ((await tokens.consume("login_mfa", hash, now())) === null) throw invalidToken();

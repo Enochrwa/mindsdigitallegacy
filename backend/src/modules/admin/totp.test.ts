@@ -6,6 +6,8 @@ import {
   generateRecoveryCodes,
   hashRecoveryCode,
   hotp,
+  otpauthUri,
+  parseSecondFactorCode,
   verifyTotp,
 } from "./totp.js";
 
@@ -50,5 +52,34 @@ describe("totp", () => {
     expect(hashRecoveryCode(codes[0] ?? "")).toBe(
       hashRecoveryCode((codes[0] ?? "").toLowerCase().replace("-", "")),
     );
+  });
+
+  it("builds a standard otpauth link: issuer:account label, secret, 6 digits, 30 seconds", () => {
+    const uri = otpauthUri("JBSWY3DPEHPK3PXP", "ada+test@example.rw");
+    const url = new URL(uri);
+    expect(url.protocol).toBe("otpauth:");
+    expect(url.host).toBe("totp");
+    // The colon between issuer and account is NOT encoded (that is what the Key URI format and every app expects).
+    expect(uri.startsWith("otpauth://totp/MDL:ada%2Btest%40example.rw?")).toBe(true);
+    expect(url.searchParams.get("secret")).toBe("JBSWY3DPEHPK3PXP");
+    expect(url.searchParams.get("issuer")).toBe("MDL");
+    expect(url.searchParams.get("digits")).toBe("6");
+    expect(url.searchParams.get("period")).toBe("30");
+    expect(url.searchParams.get("algorithm")).toBe("SHA1");
+  });
+
+  it("reads codes the way people type them", () => {
+    // Authenticator apps display "123 456"; people paste it as shown.
+    expect(parseSecondFactorCode("123 456")).toEqual({ kind: "totp", code: "123456" });
+    expect(parseSecondFactorCode(" 123456 ")).toEqual({ kind: "totp", code: "123456" });
+    expect(parseSecondFactorCode("123\u00a0456")).toEqual({ kind: "totp", code: "123456" });
+    expect(parseSecondFactorCode("12345")).toEqual({ kind: "recovery", code: "12345" });
+    expect(parseSecondFactorCode("abcde fghij")).toEqual({ kind: "recovery", code: "ABCDEFGHIJ" });
+    expect(parseSecondFactorCode("abcde-fghij")).toEqual({ kind: "recovery", code: "ABCDEFGHIJ" });
+  });
+
+  it("hashes a recovery code the same whatever spaces, dashes or case were typed", () => {
+    const [code = ""] = generateRecoveryCodes(1);
+    expect(hashRecoveryCode(code.replace("-", " ").toLowerCase())).toBe(hashRecoveryCode(code));
   });
 });

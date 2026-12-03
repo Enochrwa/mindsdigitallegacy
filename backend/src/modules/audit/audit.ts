@@ -50,6 +50,7 @@ export type AuditAction =
   | "admin.mfa.enable"
   | "admin.mfa.verify"
   | "admin.mfa.recovery_used"
+  | "admin.mfa.failure"
   | "admin.mfa.reset"
   | "admin.user.roles"
   | "admin.user.suspend"

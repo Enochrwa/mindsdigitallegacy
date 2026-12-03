@@ -212,6 +212,19 @@ export function memoryUsers(): UserRepository & { all: Map<string, User> } {
       get(id).totp = totp;
       return Promise.resolve();
     },
+    advanceTotpStep(id, step) {
+      const totp = get(id).totp;
+      if (totp?.enabledAt === undefined) return Promise.resolve(false);
+      if (totp.lastStep !== undefined && totp.lastStep >= step) return Promise.resolve(false);
+      totp.lastStep = step;
+      return Promise.resolve(true);
+    },
+    consumeRecoveryHash(id, hash) {
+      const totp = get(id).totp;
+      if (totp === undefined || !totp.recoveryHashes.includes(hash)) return Promise.resolve(false);
+      totp.recoveryHashes = totp.recoveryHashes.filter((h) => h !== hash);
+      return Promise.resolve(true);
+    },
     countWithRole: (role) =>
       Promise.resolve(
         [...all.values()].filter((u) => u.roles.includes(role) && !u.deletedAt).length,

@@ -379,6 +379,27 @@ export function createMongoUserRepository(): UserRepository {
       if (totp === undefined) await UserModel.updateOne({ _id: id }, { $unset: { totp: 1 } });
       else await UserModel.updateOne({ _id: id }, { $set: { totp } });
     },
+    async advanceTotpStep(id, step) {
+      const res = await UserModel.updateOne(
+        {
+          _id: id,
+          "totp.enabledAt": trusted({ $exists: true }),
+          $or: [
+            { "totp.lastStep": trusted({ $exists: false }) },
+            { "totp.lastStep": trusted({ $lt: step }) },
+          ],
+        },
+        { $set: { "totp.lastStep": step } },
+      );
+      return res.modifiedCount === 1;
+    },
+    async consumeRecoveryHash(id, hash) {
+      const res = await UserModel.updateOne(
+        { _id: id, "totp.recoveryHashes": hash },
+        { $pull: { "totp.recoveryHashes": hash } },
+      );
+      return res.modifiedCount === 1;
+    },
     async countWithRole(role) {
       return UserModel.countDocuments({ roles: role, deletedAt: trusted({ $exists: false }) });
     },

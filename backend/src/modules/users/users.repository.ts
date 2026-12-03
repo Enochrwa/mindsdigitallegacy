@@ -73,6 +73,13 @@ export interface UserRepository {
   setRoles(id: string, roles: Role[]): Promise<void>;
   setSuspended(id: string, at: Date | undefined, reason?: string): Promise<void>;
   setTotp(id: string, totp: TotpState | undefined): Promise<void>;
+  /**
+   * Records that an authenticator step was used, atomically: true only for the single caller that moved the
+   * marker forward, so two requests racing with the same code cannot both succeed (replay protection).
+   */
+  advanceTotpStep(id: string, step: number): Promise<boolean>;
+  /** Removes one recovery code by its hash, atomically: true only for the caller that actually removed it. */
+  consumeRecoveryHash(id: string, hash: string): Promise<boolean>;
   countWithRole(role: Role): Promise<number>;
   countAll(): Promise<{ total: number; verified: number; suspended: number }>;
   signupsByDay(since: Date): Promise<{ day: string; count: number }[]>;

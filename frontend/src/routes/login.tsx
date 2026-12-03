@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { PasswordField } from "@/components/auth/PasswordField";
@@ -58,6 +58,22 @@ function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<Values>({ resolver: zodResolver(schema) });
 
+  // Where to go once signed in: the page the person was heading to (already checked to be on this site).
+  const goAfterSignIn = async () => {
+    await refresh();
+    if (search.next === undefined) await navigate({ to: "/account" });
+    else await navigate({ href: search.next });
+  };
+
+  // A connected-account sign-in (Google, GitHub…) for someone with two-step verification comes back here with a
+  // one-time token in the URL fragment. Read it, remove it from the address bar at once, and ask for the code.
+  useEffect(() => {
+    const found = /^#mfa=([A-Za-z0-9_-]{20,128})$/.exec(window.location.hash);
+    if (found?.[1] === undefined) return;
+    setMfaToken(found[1]);
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  }, []);
+
   const [typedEmail, typedPassword] = [watch("email"), watch("password")];
   const progress =
     0.1 + (typedEmail?.includes("@") ? 0.35 : 0) + ((typedPassword?.length ?? 0) >= 10 ? 0.45 : 0);
@@ -70,8 +86,7 @@ function LoginPage() {
         setMfaToken(result.data.mfaToken);
         return;
       }
-      await refresh();
-      await navigate({ to: "/account" });
+      await goAfterSignIn();
       return;
     }
     if (result.reason === "invalid_credentials") {
@@ -91,11 +106,12 @@ function LoginPage() {
     if (mfaToken === null) return;
     setError(null);
     setMfaBusy(true);
-    const result = await api.auth.loginMfa(mfaToken, mfaCode.trim());
+    // "123 456" is fine: authenticator apps show codes with a space, and the API ignores it too.
+    const result = await api.auth.loginMfa(mfaToken, mfaCode.replace(/\s/g, ""));
     setMfaBusy(false);
     if (result.ok) {
-      await refresh();
-      await navigate({ to: "/account" });
+      setMfaCode("");
+      await goAfterSignIn();
       return;
     }
     if (result.reason === "rejected" && result.code === "INVALID_TOKEN") {
@@ -107,9 +123,11 @@ function LoginPage() {
     }
     setError({
       text:
-        result.reason === "rejected" || result.reason === "validation"
-          ? "That code is not right. Try again, or use one of your recovery codes."
-          : failureText(result.reason),
+        result.reason === "rate_limited"
+          ? "Too many wrong codes. Wait about 15 minutes, then try again."
+          : result.reason === "rejected" || result.reason === "validation"
+            ? "That code is not right. Use the newest code from your app (check that your phone's clock is set automatically), or one of your recovery codes."
+            : failureText(result.reason),
       inactive: false,
     });
   };
@@ -131,17 +149,21 @@ function LoginPage() {
               autoCapitalize="characters"
               spellCheck={false}
               value={mfaCode}
+              maxLength={24}
               onChange={(e) => setMfaCode(e.target.value)}
               className={`${inputClass} font-mono tracking-widest`}
             />
           </Field>
+          <p className="text-xs text-muted-foreground">
+            Lost your phone? Type one of your 10-character recovery codes instead. Each works once.
+          </p>
           {error && <Notice kind="error">{error.text}</Notice>}
           <Button
             type="submit"
             variant="gold"
             size="lg"
             className="w-full"
-            disabled={mfaBusy || mfaCode.trim().length < 6}
+            disabled={mfaBusy || mfaCode.replace(/\s/g, "").length < 6}
           >
             {mfaBusy ? "Checking…" : "Verify and sign in"}
           </Button>

@@ -92,9 +92,28 @@ export function verifyTotp(
   return matched;
 }
 
+/**
+ * The otpauth:// link an authenticator app (or a QR code) carries. Per the Key URI format the label is
+ * `issuer:account` with the two parts encoded separately and the colon left as is, which is what Google
+ * Authenticator, Microsoft Authenticator, Authy, Aegis and 1Password all expect.
+ */
 export function otpauthUri(secretBase32: string, account: string, issuer = "MDL"): string {
-  const label = encodeURIComponent(`${issuer}:${account}`);
+  const label = `${encodeURIComponent(issuer)}:${encodeURIComponent(account)}`;
   return `otpauth://totp/${label}?secret=${secretBase32}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=${DIGITS}&period=${STEP_SECONDS}`;
+}
+
+export type SecondFactorInput = { kind: "totp"; code: string } | { kind: "recovery"; code: string };
+
+/**
+ * Reads what a person typed into a "code" box. Authenticator apps show codes as "123 456" and people paste
+ * them that way; recovery codes may be typed in lower case, with or without the dash, or with spaces. All of
+ * that is accepted, so a harmless formatting difference is never counted as a wrong guess.
+ */
+export function parseSecondFactorCode(raw: string): SecondFactorInput {
+  const compact = raw.replace(/[\s\u200b-\u200d\ufeff-]/g, "");
+  return /^\d{6}$/.test(compact)
+    ? { kind: "totp", code: compact }
+    : { kind: "recovery", code: compact.toUpperCase() };
 }
 
 /** AES-256-GCM for the stored secret. Format: v1.<iv>.<tag>.<ciphertext>, all base64url. */
@@ -136,4 +155,4 @@ export function generateRecoveryCodes(count = 10): string[] {
 }
 
 export const hashRecoveryCode = (code: string): string =>
-  createHash("sha256").update(code.replace(/-/g, "").toUpperCase()).digest("hex");
+  createHash("sha256").update(code.replace(/[\s-]/g, "").toUpperCase()).digest("hex");
