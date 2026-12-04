@@ -5,6 +5,8 @@ import type { Env } from "./config/env.js";
 import type { Logger } from "./core/logger.js";
 import { errorHandler, notFoundHandler } from "./core/http/errorHandler.js";
 import { createLimiter } from "./core/http/rateLimit.js";
+import { createMemoryRateStore, hashKey } from "./core/security/rateStore.js";
+import type { RateStore } from "./core/security/rateStore.js";
 import { rejectUnsafeKeys } from "./core/http/rejectUnsafeKeys.js";
 import { requestId } from "./core/http/requestId.js";
 import { requireJson } from "./core/http/requireJson.js";
@@ -91,6 +93,8 @@ export interface AppDeps {
   unlockCodes: UnlockCodeRepository;
   settings: SettingsRepository;
   mailer: Mailer;
+  /** Counters shared between instances. In memory when absent. */
+  rateStore?: RateStore;
   hasher: PasswordHasher;
   breach: BreachChecker;
   now?: () => Date;
@@ -111,6 +115,17 @@ export interface AppDeps {
 export function createApp(deps: AppDeps): Express {
   const { env, logger, leadRepository, isDbReady } = deps;
   const app = express();
+  const now = deps.now ?? ((): Date => new Date());
+  const rateStore = deps.rateStore ?? createMemoryRateStore(now);
+  // Only keys the hashes of addresses in the counter store.
+  const rateSecret = env.TOTP_ENCRYPTION_KEY ?? "dev-only-insecure-totp-key-change-me!";
+  const sharedLimiter = (name: string, windowMs: number, limit: number) =>
+    createLimiter({ windowMs, limit, shared: { store: rateStore, name, secret: rateSecret } });
+  /** Mail that anyone can trigger for any address: capped per address, whoever asks. */
+  const mailBudget = async (purpose: string, email: string): Promise<boolean> => {
+    const key = hashKey(rateSecret, `mail-${purpose}`, email.trim().toLowerCase());
+    return (await rateStore.hit(key, 60 * 60_000)).hits <= 3;
+  };
 
   app.disable("x-powered-by");
   app.set("trust proxy", env.TRUST_PROXY);
@@ -174,14 +189,13 @@ export function createApp(deps: AppDeps): Express {
     "/api/v1/leads",
     createLeadsRouter({
       service: leadService,
-      limiter: createLimiter({ windowMs: 60 * 60_000, limit: env.RATE_LIMIT_LEADS_PER_HOUR }),
+      limiter: sharedLimiter("leads", 60 * 60_000, env.RATE_LIMIT_LEADS_PER_HOUR),
     }),
   );
 
   const production = env.NODE_ENV === "production";
   // `__Host-` cookies must be Secure, so the prefix is used only where HTTPS is guaranteed.
   const cookie = { name: production ? "__Host-mdl_sid" : "mdl_sid", secure: production };
-  const now = deps.now ?? ((): Date => new Date());
   const access = createAccessService({
     entitlements: deps.entitlements,
     unlockCodes: deps.unlockCodes,
@@ -214,6 +228,7 @@ export function createApp(deps: AppDeps): Express {
     mailer: deps.mailer,
     hasher: deps.hasher,
     breach: deps.breach,
+    mailBudget,
     ...(deps.now === undefined ? {} : { now: deps.now }),
   });
   const account = createAccountService({
@@ -227,10 +242,7 @@ export function createApp(deps: AppDeps): Express {
     secretBox,
     ...(deps.now === undefined ? {} : { now: deps.now }),
   });
-  const sensitiveLimiter = createLimiter({
-    windowMs: 15 * 60_000,
-    limit: env.RATE_LIMIT_AUTH_PER_15MIN,
-  });
+  const sensitiveLimiter = sharedLimiter("sensitive", 15 * 60_000, env.RATE_LIMIT_AUTH_PER_15MIN);
   const registrationOpen = async (): Promise<boolean> =>
     (await deps.settings.get()).settings.registration.open;
   const oauth = createOAuthService({
@@ -256,7 +268,7 @@ export function createApp(deps: AppDeps): Express {
       cookie,
       webBaseUrl: env.WEB_BASE_URL,
       production,
-      limiter: createLimiter({ windowMs: 15 * 60_000, limit: env.RATE_LIMIT_AUTH_PER_15MIN * 3 }),
+      limiter: sharedLimiter("oauth", 15 * 60_000, env.RATE_LIMIT_AUTH_PER_15MIN * 3),
       registrationOpen,
       now,
     }),
@@ -267,7 +279,7 @@ export function createApp(deps: AppDeps): Express {
       auth,
       account,
       cookie,
-      limiter: createLimiter({ windowMs: 15 * 60_000, limit: env.RATE_LIMIT_AUTH_PER_15MIN }),
+      limiter: sharedLimiter("auth", 15 * 60_000, env.RATE_LIMIT_AUTH_PER_15MIN),
       registrationOpen,
     }),
   );
@@ -279,8 +291,8 @@ export function createApp(deps: AppDeps): Express {
       referrals: referralService,
       access,
       settings: deps.settings,
-      visitLimiter: createLimiter({ windowMs: 60_000, limit: 60 }),
-      redeemLimiter: createLimiter({ windowMs: 15 * 60_000, limit: 10 }),
+      visitLimiter: sharedLimiter("referral-visit", 60_000, 60),
+      redeemLimiter: sharedLimiter("redeem", 15 * 60_000, 10),
     }),
   );
   const internshipExtras = createExtrasService({
@@ -318,11 +330,11 @@ export function createApp(deps: AppDeps): Express {
       cookie,
       internships,
       extras: internshipExtras,
-      applyLimiter: createLimiter({ windowMs: 60 * 60_000, limit: 10 }),
+      applyLimiter: sharedLimiter("apply", 60 * 60_000, 10),
       writeLimiter: createLimiter({ windowMs: 60_000, limit: env.RATE_LIMIT_LEARNING_PER_MINUTE }),
     }),
   );
-  const strictLimiter = createLimiter({ windowMs: 15 * 60_000, limit: 20 });
+  const strictLimiter = sharedLimiter("staff-strict", 15 * 60_000, 20);
   app.use(
     "/api/v1/admin",
     createAdminRouter({
@@ -374,7 +386,7 @@ export function createApp(deps: AppDeps): Express {
       avatars: deps.avatars,
       audit: deps.audit,
       cookie,
-      limiter: createLimiter({ windowMs: 15 * 60_000, limit: 30 }),
+      limiter: sharedLimiter("avatar", 15 * 60_000, 30),
       now,
     }),
   );

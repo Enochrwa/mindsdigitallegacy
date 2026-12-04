@@ -18,6 +18,7 @@ import { createMongoSettingsRepository } from "./modules/settings/settings.mongo
 import { createMongoLeadRepository } from "./modules/leads/leads.repository.js";
 import { objectStoreFrom } from "./core/storage/fromEnv.js";
 import { createPasswordHasher } from "./core/security/password.js";
+import { createMongoRateStore } from "./core/security/rateStore.mongo.js";
 import { createMongoAuditLog } from "./modules/audit/audit.js";
 import { createMongoAuthTokenRepository } from "./modules/auth/authTokens.mongo.js";
 import { createHibpChecker, noBreachCheck } from "./core/security/breach.js";
@@ -118,6 +119,8 @@ async function main(): Promise<void> {
       : undefined;
 
   const app = createApp({
+    // Without a database the limits stay in this process's memory.
+    ...(env.MONGODB_URI === undefined ? {} : { rateStore: createMongoRateStore() }),
     env,
     logger,
     leadRepository: createMongoLeadRepository(),
