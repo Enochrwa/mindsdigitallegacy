@@ -19,6 +19,8 @@ import { createMongoLeadRepository } from "./modules/leads/leads.repository.js";
 import { objectStoreFrom } from "./core/storage/fromEnv.js";
 import { createPasswordHasher } from "./core/security/password.js";
 import { createMongoRateStore } from "./core/security/rateStore.mongo.js";
+import { createMemoryRateStore } from "./core/security/rateStore.js";
+import { createMonitor } from "./modules/ops/alerts.js";
 import { createMongoAuditLog } from "./modules/audit/audit.js";
 import { createMongoAuthTokenRepository } from "./modules/auth/authTokens.mongo.js";
 import { createHibpChecker, noBreachCheck } from "./core/security/breach.js";
@@ -118,9 +120,23 @@ async function main(): Promise<void> {
         )
       : undefined;
 
+  // Without a database the limits stay in this process's memory.
+  const rateStore =
+    env.MONGODB_URI === undefined ? createMemoryRateStore() : createMongoRateStore();
+  const monitor = createMonitor({
+    audit,
+    store: rateStore,
+    logger,
+    mailer,
+    alertEmail: env.ALERT_EMAIL,
+  });
+  const monitorTimer =
+    env.MONGODB_URI !== undefined
+      ? schedule(() => monitor.checkAudit(), 5 * 60_000, logger)
+      : undefined;
+
   const app = createApp({
-    // Without a database the limits stay in this process's memory.
-    ...(env.MONGODB_URI === undefined ? {} : { rateStore: createMongoRateStore() }),
+    rateStore,
     env,
     logger,
     leadRepository: createMongoLeadRepository(),
@@ -174,6 +190,7 @@ async function main(): Promise<void> {
     logger.info({ signal }, "shutting down");
     purgeTimer?.stop();
     housekeepingTimer?.stop();
+    monitorTimer?.stop();
     const force = setTimeout(() => {
       logger.error("forced shutdown after grace period");
       process.exit(1);

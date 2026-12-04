@@ -5,6 +5,8 @@ import type { Env } from "./config/env.js";
 import type { Logger } from "./core/logger.js";
 import { errorHandler, notFoundHandler } from "./core/http/errorHandler.js";
 import { createLimiter } from "./core/http/rateLimit.js";
+import { safeError } from "./core/logSafety.js";
+import { createMonitor } from "./modules/ops/alerts.js";
 import { createMemoryRateStore, hashKey } from "./core/security/rateStore.js";
 import type { RateStore } from "./core/security/rateStore.js";
 import { rejectUnsafeKeys } from "./core/http/rejectUnsafeKeys.js";
@@ -136,6 +138,8 @@ export function createApp(deps: AppDeps): Express {
   app.use(
     pinoHttp({
       logger,
+      // pino-http serialises errors itself, so it needs the same safe serialiser as the logger.
+      wrapSerializers: false,
       genReqId: (_req, res) => String(res.getHeader("X-Request-Id")),
       autoLogging: { ignore: (req) => req.url === "/api/v1/health" || req.url === "/api/v1/ready" },
       customLogLevel: (_req, res, err) => {
@@ -151,9 +155,28 @@ export function createApp(deps: AppDeps): Express {
           url: req.url?.split("?")[0],
         }),
         res: (res: { statusCode?: number }) => ({ statusCode: res.statusCode }),
+        err: safeError,
       },
     }),
   );
+
+  const monitor = createMonitor({
+    audit: deps.audit,
+    store: rateStore,
+    logger,
+    mailer: deps.mailer,
+    alertEmail: env.ALERT_EMAIL,
+    now,
+  });
+  app.use((_req, res, next) => {
+    res.on("finish", () => {
+      // 503 is how closed sign-ups and a database that is starting answer; those are not faults.
+      if (res.statusCode >= 500 && res.statusCode !== 503) {
+        monitor.serverError().catch((err: unknown) => logger.warn({ err }, "alert failed"));
+      }
+    });
+    next();
+  });
 
   app.use(securityHeaders(env));
   app.use(corsPolicy(env.CORS_ORIGINS));

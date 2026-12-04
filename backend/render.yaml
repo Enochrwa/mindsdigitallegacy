@@ -54,3 +54,6 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      # Where security and error alerts are emailed (docs/17-operations.md).
+      - key: ALERT_EMAIL
+        sync: false

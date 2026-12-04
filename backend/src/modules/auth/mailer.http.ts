@@ -113,6 +113,8 @@ export function createHttpMailer(
         to,
         templates.guardianConsent(name, link("/guardian-consent", token)),
       ),
+    sendOpsAlert: (to, rule, summary) =>
+      deliver("ops_alert", to, templates.opsAlert(rule, summary)),
     sendExistingAccountNotice: (to) => deliver("existing_account", to, templates.existingAccount()),
     sendEmailChangeVerification: (to, token) =>
       deliver("change_email", to, templates.changeEmail(link("/confirm-email-change", token))),

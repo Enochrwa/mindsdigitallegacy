@@ -373,9 +373,12 @@ export interface SentMail {
     | "internship"
     | "code"
     | "alert"
+    | "ops_alert"
     | "reminder"
     | "email_change"
     | "security";
+  /** For operations alerts: which rule. */
+  detail?: string;
   /** For sign-in codes: the code that was sent. */
   code?: string;
   /** For internship mails: which update was sent. */
@@ -402,6 +405,10 @@ export function memoryMailer(): Mailer & { sent: SentMail[] } {
     },
     sendSignInCode(to, _name, code) {
       sent.push({ kind: "code", to, code });
+      return Promise.resolve();
+    },
+    sendOpsAlert(to, rule) {
+      sent.push({ kind: "ops_alert", to, detail: rule });
       return Promise.resolve();
     },
     sendExistingAccountNotice(to) {

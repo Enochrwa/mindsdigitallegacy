@@ -1,0 +1,28 @@
+name: Uptime check
+
+# Set the repository variables PRODUCTION_API_URL and PRODUCTION_WEB_URL to switch this on. GitHub emails the
+# person who last edited the schedule when it fails. Hourly keeps a private repository within its free
+# minutes; for faster detection also point an uptime service at /api/v1/ready (docs/17-operations.md).
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: Site and API answer
+    if: vars.PRODUCTION_API_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          API: ${{ vars.PRODUCTION_API_URL }}
+          WEB: ${{ vars.PRODUCTION_WEB_URL }}
+        # Retries cover a sleeping server waking up.
+        run: |
+          curl -fsS --retry 4 --retry-delay 20 --retry-all-errors --max-time 60 -o /dev/null "$API/api/v1/ready"
+          if [ -n "$WEB" ]; then
+            curl -fsS --retry 2 --retry-delay 10 --retry-all-errors --max-time 60 -o /dev/null "$WEB/"
+          fi

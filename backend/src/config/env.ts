@@ -117,6 +117,8 @@ const envSchema = z
     R2_SECRET_ACCESS_KEY: z.string().min(8).max(200).optional(),
     /** Per-client cap on browser CSP violation reports. */
     RATE_LIMIT_CSP_REPORTS_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(30),
+    /** Where security and error alerts are emailed (docs/17-operations.md). Without it they are only logged. */
+    ALERT_EMAIL: z.email().optional(),
     /** Days between an account deletion request and permanent removal of its data. Confirm with counsel. */
     ACCOUNT_PURGE_GRACE_DAYS: z.coerce.number().int().min(1).max(365).default(30),
     /** Minutes between in-process purge runs. 0 disables the timer (use `npm run purge:accounts` from cron). */

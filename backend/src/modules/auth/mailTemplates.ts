@@ -117,6 +117,14 @@ const SECURITY_COPY: Record<string, { subject: string; body: string }> = {
 };
 
 export const templates = {
+  opsAlert: (rule: string, summary: string): Mail =>
+    build(
+      `MDL alert: ${rule}`,
+      summary,
+      undefined,
+      "Check the audit log in the staff console and the API logs. If you did not expect this, follow the incident runbook.",
+    ),
+
   securityNotice: (name: string, kind: string, detail: string | undefined): Mail => {
     const copy = SECURITY_COPY[kind] ?? SECURITY_COPY["password_changed"];
     return build(
