@@ -6,7 +6,6 @@ import { noBreachCheck } from "../core/security/breach.js";
 import { createPasswordHasher } from "../core/security/password.js";
 import { loadAcademyContentSync } from "../modules/courses/content.load.js";
 import { createLogMailer } from "../modules/auth/mailer.js";
-import type { Mailer } from "../modules/auth/mailer.js";
 import { createSecretBox } from "../modules/admin/totp.js";
 import { memoryGrowthDeps } from "./memory.growth.js";
 import { memoryInternshipDeps } from "./memory.internships.js";

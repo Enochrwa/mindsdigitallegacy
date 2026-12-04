@@ -122,6 +122,23 @@ After saving, **Redeploy** without the build cache.
 6. Sign out and in again; refresh the page: you stay signed in.
 7. Admin: sign in, open `/admin`, complete the two-step setup.
 
+### Email delivery check (story C1)
+
+1. Send from an address on your own domain, for example `no-reply@yourdomain`. A free-mail sender (Gmail,
+   Yahoo) cannot be authenticated, and Brevo replaces it with one of its own addresses.
+2. In the provider, add the domain and copy its DNS records (SPF, DKIM) to your DNS host. Add DMARC, starting
+   with monitoring only: a TXT record at `_dmarc` with `v=DMARC1; p=none; rua=mailto:you@yourdomain`.
+3. Set `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM` and `EMAIL_FROM_NAME` in Render (and in a local,
+   uncommitted `.env` for the check).
+4. Run `npm run mail:check -- you@example.com` in `backend/`, once per mailbox. Then register and reset a
+   password on the live site with the same mailboxes, and fill in this table.
+
+| Mailbox | Verify mail arrived in | Reset mail arrived in | Date |
+| --- | --- | --- | --- |
+| Gmail | | | |
+| Outlook | | | |
+| Rwandan provider | | | |
+
 ## 6. Troubleshooting
 
 | Symptom | Cause | Fix |
