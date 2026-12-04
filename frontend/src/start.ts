@@ -1,7 +1,7 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
-import { securityHeaders } from "./lib/security-headers";
+import { createNonce, securityHeaders } from "./lib/security-headers";
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -21,10 +21,12 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
 const API_ORIGIN = (import.meta.env["VITE_API_BASE_URL"] as string | undefined) || undefined;
 
 const headersMiddleware = createMiddleware().server(async ({ next }) => {
-  const result = await next();
+  // Made before rendering so the router can stamp it on the scripts it writes (see router.tsx).
+  const nonce = createNonce();
+  const result = await next({ context: { nonce } });
   // Only documents need these; API-style responses from server functions are unaffected by CSP.
   try {
-    for (const [name, value] of Object.entries(securityHeaders(API_ORIGIN))) {
+    for (const [name, value] of Object.entries(securityHeaders(API_ORIGIN, undefined, nonce))) {
       if (!result.response.headers.has(name)) result.response.headers.set(name, value);
     }
   } catch {

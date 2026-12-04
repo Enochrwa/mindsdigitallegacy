@@ -46,7 +46,10 @@ const env = loadEnv({
   ...(process.env["API_PUBLIC_URL"] === undefined
     ? {}
     : { API_PUBLIC_URL: process.env["API_PUBLIC_URL"] }),
+  // Browser tests act as many people from one address, far faster than any real visitor.
   RATE_LIMIT_AUTH_PER_15MIN: "1000",
+  RATE_LIMIT_GENERAL_PER_MINUTE: "5000",
+  RATE_LIMIT_LEARNING_PER_MINUTE: "5000",
 });
 const logger = createLogger(env);
 const catalogueData = buildCatalogueData(loadAcademyContentSync(), new Date());

@@ -40,7 +40,7 @@ CORS trouble and sign-in providers (Google, GitHub...) send people back to the w
 | Database | MongoDB or the in-memory dev server | MongoDB only |
 | Sign-in providers | Demo buttons with the in-memory server | Only providers with real keys |
 | API address in the browser | `VITE_API_BASE_URL=http://localhost:4000` (same site as `localhost:3000`) | empty: same-origin `/api` forwarded to Render |
-| Content-Security-Policy | Report-only (watch, never block) | Report-only until you set `VITE_CSP_ENFORCE=true` (docs/10 C4) |
+| Content-Security-Policy | Report-only (watch, never block) | **Enforced**, scripts need a per-page nonce. `VITE_CSP_ENFORCE=false` falls back to report-only |
 | Build guard | Passes with no setup | **Stops the build** if the API setting is missing or points at localhost |
 
 ## 3. Render (the API)
@@ -106,7 +106,7 @@ Do **not** set `PORT` (Render provides it) or `HOST` (defaults correctly in prod
 | --- | --- |
 | `API_PROXY_TARGET` | `https://mindsdigitallegacyserver.onrender.com` (https, no trailing slash, no path) |
 | `VITE_API_BASE_URL` | **leave unset** (setting both stops the build on purpose) |
-| `VITE_CSP_ENFORCE` | leave unset until you have reviewed a week of CSP reports |
+| `VITE_CSP_ENFORCE` | leave unset (the policy is enforced). Set `false` only if the real site turns out to need something it blocks, and check the `csp report` lines in the API logs |
 
 After saving, **Redeploy** without the build cache.
 
