@@ -98,7 +98,7 @@ export interface OAuthServiceDeps {
 }
 
 const STATE_TTL_MS = 10 * 60_000;
-const SIGNUP_TTL_MS = 15 * 60_000;
+const SIGNUP_TTL_MS = 10 * 60_000;
 export const STATE_COOKIE = "mdl_oauth_state";
 export const SIGNUP_COOKIE = "mdl_oauth_signup";
 

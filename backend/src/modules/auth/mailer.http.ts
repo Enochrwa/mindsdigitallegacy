@@ -44,6 +44,7 @@ function senders(
           textContent: mail.text,
         }),
         signal: signal(),
+        redirect: "error",
       }),
     resend: (to, mail) =>
       fetchFn("https://api.resend.com/emails", {
@@ -57,6 +58,7 @@ function senders(
           text: mail.text,
         }),
         signal: signal(),
+        redirect: "error",
       }),
   };
 }

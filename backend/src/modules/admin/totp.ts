@@ -117,8 +117,22 @@ export function parseSecondFactorCode(raw: string): SecondFactorInput {
 }
 
 /** AES-256-GCM for the stored secret. Format: v1.<iv>.<tag>.<ciphertext>, all base64url. */
-export function createSecretBox(keyMaterial: string) {
-  const key = createHash("sha256").update(keyMaterial).digest();
+/**
+ * AES-256-GCM for stored authenticator secrets. While a key is being replaced (docs/17-operations.md), give
+ * the old one as `previousKeyMaterial`: new values use the new key and old values still open.
+ */
+export function createSecretBox(keyMaterial: string, previousKeyMaterial?: string) {
+  const derive = (material: string): Buffer => createHash("sha256").update(material).digest();
+  const key = derive(keyMaterial);
+  const previous = previousKeyMaterial === undefined ? undefined : derive(previousKeyMaterial);
+  const openWith = (using: Buffer, iv: string, tag: string, body: string): string => {
+    const decipher = createDecipheriv("aes-256-gcm", using, Buffer.from(iv, "base64url"));
+    decipher.setAuthTag(Buffer.from(tag, "base64url"));
+    return Buffer.concat([
+      decipher.update(Buffer.from(body, "base64url")),
+      decipher.final(),
+    ]).toString("utf8");
+  };
   return {
     seal(plain: string): string {
       const iv = randomBytes(12);
@@ -135,12 +149,23 @@ export function createSecretBox(keyMaterial: string) {
       const [version, iv, tag, body] = sealed.split(".");
       if (version !== "v1" || iv === undefined || tag === undefined || body === undefined)
         throw new Error("bad sealed value");
-      const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
-      decipher.setAuthTag(Buffer.from(tag, "base64url"));
-      return Buffer.concat([
-        decipher.update(Buffer.from(body, "base64url")),
-        decipher.final(),
-      ]).toString("utf8");
+      try {
+        return openWith(key, iv, tag, body);
+      } catch (err) {
+        if (previous === undefined) throw err;
+        return openWith(previous, iv, tag, body);
+      }
+    },
+    /** True when the value was sealed with the current key. */
+    isCurrent(sealed: string): boolean {
+      const [, iv, tag, body] = sealed.split(".");
+      if (iv === undefined || tag === undefined || body === undefined) return false;
+      try {
+        openWith(key, iv, tag, body);
+        return true;
+      } catch {
+        return false;
+      }
     },
   };
 }

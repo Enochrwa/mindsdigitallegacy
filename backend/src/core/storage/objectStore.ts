@@ -47,6 +47,7 @@ export function createR2Store(config: R2Config): ObjectStore {
     try {
       return await client.fetch(address(key), {
         ...init,
+        redirect: "error",
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch {

@@ -237,6 +237,7 @@ export function createApp(deps: AppDeps): Express {
   });
   const secretBox = createSecretBox(
     env.TOTP_ENCRYPTION_KEY ?? "dev-only-insecure-totp-key-change-me!",
+    env.TOTP_ENCRYPTION_KEY_PREVIOUS,
   );
   const auth = createAuthService({
     secretBox,

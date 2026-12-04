@@ -45,7 +45,8 @@ export function createLimiter({ windowMs, limit, shared }: LimiterOptions): Requ
     standardHeaders: "draft-7",
     legacyHeaders: false,
     ...(shared === undefined ? {} : { store: sharedStore(shared, windowMs) }),
-    handler: (_req, res) => {
+    handler: (req, res) => {
+      req.log?.warn({ limiter: shared?.name ?? "general" }, "rate limit reached");
       res
         .status(429)
         .json(buildErrorBody(res, "RATE_LIMITED", "Too many requests. Please try again later."));

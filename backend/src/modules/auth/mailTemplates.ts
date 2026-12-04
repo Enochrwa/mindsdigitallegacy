@@ -198,7 +198,7 @@ export const templates = {
   signInCode: (name: string, code: string): Mail =>
     build(
       "Your MDL confirmation code",
-      `Hello ${name}. Your confirmation code is ${code}. Enter it on the page where you are finishing your sign-up. It works for 15 minutes.`,
+      `Hello ${name}. Your confirmation code is ${code}. Enter it on the page where you are finishing your sign-up. It works for 10 minutes.`,
       undefined,
       "If you did not try to sign up with this email address, ignore this message. Nobody can use the code without being on that page.",
     ),

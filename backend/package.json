@@ -15,6 +15,7 @@
     "check:academy": "tsx src/scripts/seedAcademy.ts --check",
     "admin:grant": "tsx --env-file-if-exists=.env src/scripts/grantAdmin.ts",
     "videos:check": "tsx --env-file-if-exists=.env src/scripts/videosCheck.ts",
+    "keys:rotate": "tsx --env-file-if-exists=.env src/scripts/rotateKeys.ts",
     "mail:check": "tsx --env-file-if-exists=.env src/scripts/mailCheck.ts",
     "media:check": "tsx --env-file-if-exists=.env src/scripts/media.ts check",
     "media:migrate": "tsx --env-file-if-exists=.env src/scripts/media.ts migrate",

@@ -28,6 +28,7 @@ export function createHibpChecker(logger: Logger, fetchFn: typeof fetch = fetch)
         const response = await fetchFn(`${ENDPOINT}${prefix}`, {
           headers: { "Add-Padding": "true", "User-Agent": "mdl-api" },
           signal: AbortSignal.timeout(TIMEOUT_MS),
+          redirect: "error",
         });
         if (!response.ok) {
           logger.warn({ status: response.status }, "breach check skipped: unexpected status");

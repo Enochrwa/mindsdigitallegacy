@@ -35,7 +35,7 @@ export function buildCsp(apiOrigin: string | undefined, nonce?: string): string 
     "frame-src https://www.youtube-nocookie.com",
     ["connect-src 'self'", ...api].join(" "),
     "object-src 'none'",
-    "base-uri 'self'",
+    "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",
     // `report-uri` for browsers without the Reporting API; `report-to` for those with it.

@@ -71,6 +71,8 @@ const envSchema = z
     /** Retention for contact and interest records. Confirm the final period with counsel. */
     /** Encrypts staff authenticator secrets at rest. Required in production; generate with `openssl rand -base64 32`. */
     TOTP_ENCRYPTION_KEY: z.string().min(32).optional(),
+    /** The key being replaced, only while `npm run keys:rotate` has not finished (docs/17-operations.md). */
+    TOTP_ENCRYPTION_KEY_PREVIOUS: z.string().min(32).optional(),
     LEAD_RETENTION_DAYS: z.coerce.number().int().min(30).max(3650).default(730),
     /** Applications one person may have in play at once. Keeps applications considered, not sprayed. */
     INTERNSHIP_MAX_OPEN_APPLICATIONS: z.coerce.number().int().min(1).max(50).default(5),
