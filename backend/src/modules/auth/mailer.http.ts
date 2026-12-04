@@ -61,6 +61,25 @@ function senders(
   };
 }
 
+/**
+ * Sends one message and returns what the provider said. For the `mail:check` tool only: normal sending goes
+ * through `createHttpMailer`, which never surfaces provider answers to a visitor.
+ */
+export async function sendCheckMail(
+  config: HttpMailerConfig,
+  to: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ ok: boolean; status: number; reply: string }> {
+  const response = await senders(config, fetchFn)[config.provider](to, {
+    subject: "MDL email check",
+    text: "If you can read this, Minds Digital Legacy can send email.",
+    html: "<p>If you can read this, Minds Digital Legacy can send email.</p>",
+  });
+  // The key must never be echoed back to a terminal or a log.
+  const reply = (await response.text()).split(config.apiKey).join("[key]").slice(0, 300);
+  return { ok: response.ok, status: response.status, reply };
+}
+
 export function createHttpMailer(
   config: HttpMailerConfig,
   logger: Logger,

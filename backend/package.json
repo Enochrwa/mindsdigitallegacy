@@ -14,6 +14,7 @@
     "dev:memory": "tsx --env-file-if-exists=.env src/testing/devServer.ts",
     "check:academy": "tsx src/scripts/seedAcademy.ts --check",
     "admin:grant": "tsx --env-file-if-exists=.env src/scripts/grantAdmin.ts",
+    "mail:check": "tsx --env-file-if-exists=.env src/scripts/mailCheck.ts",
     "media:check": "tsx --env-file-if-exists=.env src/scripts/media.ts check",
     "media:migrate": "tsx --env-file-if-exists=.env src/scripts/media.ts migrate",
     "purge:accounts": "tsx --env-file-if-exists=.env src/scripts/purgeAccounts.ts",

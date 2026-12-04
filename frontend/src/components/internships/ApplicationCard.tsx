@@ -112,6 +112,20 @@ export function ApplicationCard({ application: a }: { application: ApplicantAppl
           </p>
         )}
 
+      {a.answers && a.answers.length > 0 && (
+        <details className="mt-4 text-sm">
+          <summary className="cursor-pointer font-medium text-primary">Your answers</summary>
+          <dl className="mt-2 space-y-2">
+            {a.answers.map((x) => (
+              <div key={x.questionId}>
+                <dt className="font-medium">{x.question}</dt>
+                <dd className="whitespace-pre-line text-muted-foreground">{x.answer}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
+
       <details className="mt-4 text-sm">
         <summary className="cursor-pointer font-medium text-primary">Progress</summary>
         <ol className="mt-2 space-y-1 border-l-2 border-border pl-4">

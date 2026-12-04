@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { createApp } from "../app.js";
 import { loadEnv } from "../config/env.js";
 import { createLogger } from "../core/logger.js";
@@ -5,6 +6,7 @@ import { noBreachCheck } from "../core/security/breach.js";
 import { createPasswordHasher } from "../core/security/password.js";
 import { loadAcademyContentSync } from "../modules/courses/content.load.js";
 import { createLogMailer } from "../modules/auth/mailer.js";
+import type { Mailer } from "../modules/auth/mailer.js";
 import { createSecretBox } from "../modules/admin/totp.js";
 import { memoryGrowthDeps } from "./memory.growth.js";
 import { memoryInternshipDeps } from "./memory.internships.js";
@@ -79,6 +81,52 @@ const users = memoryUsers();
 const hasher = createPasswordHasher({ memoryKiB: 1024, passes: 1, parallelism: 1 });
 const secretBox = createSecretBox(env.TOTP_ENCRYPTION_KEY ?? DEV_TOTP_KEY);
 await seedDevAdmin();
+await seedDevPeople();
+
+/** A verified learner and a supervisor, so browser tests can reach those screens without reading email. */
+async function seedDevPeople(): Promise<void> {
+  const now = new Date();
+  const passwordHash = await hasher.hash("correct horse battery");
+  for (const [email, displayName, roles] of [
+    ["learner@example.rw", "Dev Learner", ["learner"]],
+    ["supervisor@example.rw", "Dev Supervisor", ["learner", "supervisor"]],
+    // An administrator who has not set up two-step verification yet.
+    ["newadmin@example.rw", "Dev New Admin", ["learner", "admin"]],
+  ] as const) {
+    await users.create({
+      email,
+      emailVerifiedAt: now,
+      passwordHash,
+      displayName,
+      roles: [...roles],
+      ageBracket: "16_plus",
+      consents: [],
+    });
+  }
+}
+
+/**
+ * Development mailbox: everything "sent" is also kept in memory and served on its own loopback port, so a
+ * browser test can follow a verification link. It exists only in this file, never in the real server.
+ */
+const sent: { kind: string; args: unknown[] }[] = [];
+const logMailer = createLogMailer(logger, env.WEB_BASE_URL, false);
+const recordingMailer = new Proxy(logMailer, {
+  get(target, key) {
+    const send = Reflect.get(target, key) as (...args: unknown[]) => Promise<void>;
+    return (...args: unknown[]) => {
+      sent.push({ kind: String(key), args });
+      if (sent.length > 200) sent.shift();
+      return send(...args);
+    };
+  },
+});
+const MAILBOX_PORT = Number(process.env["DEV_MAILBOX_PORT"] ?? 4001);
+createServer((req, res) => {
+  const to = new URL(req.url ?? "/", "http://localhost").searchParams.get("to");
+  res.setHeader("Content-Type", "application/json");
+  res.end(JSON.stringify(sent.filter((m) => m.args[0] === to)));
+}).listen(MAILBOX_PORT, "127.0.0.1");
 
 async function seedDevAdmin(): Promise<void> {
   const email = "admin@example.rw";
@@ -125,7 +173,7 @@ const app = createApp({
   catalogue: memoryCatalogue(catalogueData),
   enrolments: memoryEnrolments(),
   progress: memoryProgress(),
-  mailer: createLogMailer(logger, env.WEB_BASE_URL, false),
+  mailer: recordingMailer,
   hasher,
   breach: noBreachCheck,
   isDbReady: () => true,

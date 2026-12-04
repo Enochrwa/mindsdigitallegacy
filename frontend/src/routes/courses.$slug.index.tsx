@@ -232,9 +232,10 @@ function CoursePage() {
   );
 }
 
-function unlockHint(policy: { type: "open" | "referral" | "code"; threshold?: number }): string {
+function unlockHint(policy: { type: "open" | "referral" | "code" }): string {
   if (policy.type === "referral")
-    return `It opens when ${policy.threshold ?? 3} friends join with your link.`;
+    // The number needed is a platform setting (it can differ per person), so the invite page states it.
+    return "It opens when enough friends join with your link. Your invite page shows how many.";
   if (policy.type === "code") return "It opens with an unlock code from a school or partner.";
   return "";
 }

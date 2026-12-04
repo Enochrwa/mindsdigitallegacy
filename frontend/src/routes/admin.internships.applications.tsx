@@ -35,7 +35,12 @@ import {
   useAdminQuery,
 } from "@/lib/admin";
 import type { Page } from "@/lib/admin";
-import { APPLICATION_STATUSES, STAFF_ACTION_LABEL, STAFF_NEXT } from "@/lib/internships";
+import {
+  APPLICATION_STATUSES,
+  EDUCATION_LABEL,
+  STAFF_ACTION_LABEL,
+  STAFF_NEXT,
+} from "@/lib/internships";
 import type { AdminApplication, AdminPlacement, AdminPosting } from "@/lib/internships";
 
 export const Route = createFileRoute("/admin/internships/applications")({
@@ -174,6 +179,45 @@ function ReviewDialog({ id, onClose }: { id: string; onClose: () => void }) {
                 </p>
               )}
             </section>
+
+            {a.answers && a.answers.length > 0 && (
+              <section>
+                <h3 className="font-semibold">Answers to your questions</h3>
+                <dl className="mt-1 space-y-2">
+                  {a.answers.map((x) => (
+                    <div key={x.questionId}>
+                      <dt className="text-muted-foreground">{x.question}</dt>
+                      <dd className="whitespace-pre-line">{x.answer}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+
+            {a.profile && (
+              <section className="rounded-md border border-border p-3">
+                <h3 className="font-semibold">Profile when they applied</h3>
+                <p className="mt-1">{a.profile.headline}</p>
+                <p className="text-muted-foreground">
+                  {[
+                    EDUCATION_LABEL[a.profile.educationLevel],
+                    a.profile.institution,
+                    a.profile.field,
+                  ]
+                    .filter((x) => x !== "")
+                    .join(" · ")}
+                </p>
+                {a.profile.skills.length > 0 && (
+                  <p className="mt-1">Skills: {a.profile.skills.join(", ")}</p>
+                )}
+                {a.matchPercent !== undefined && (
+                  <p className="mt-1">Skills match: {String(a.matchPercent)}%</p>
+                )}
+                {a.profile.about !== "" && (
+                  <p className="mt-2 whitespace-pre-line">{a.profile.about}</p>
+                )}
+              </section>
+            )}
 
             {a.under18 && a.guardian && (
               <section className="rounded-md border border-border p-3">

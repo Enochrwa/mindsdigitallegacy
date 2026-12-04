@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/site/Layout";
 import { ApplicationCard } from "@/components/internships/ApplicationCard";
 import { PlacementCard } from "@/components/internships/PlacementCard";
+import { AlertForm } from "@/components/internships/AlertForm";
+import { ProfileForm } from "@/components/internships/ProfileForm";
+import { SavedList } from "@/components/internships/SavedList";
 import { authHead } from "@/components/auth/helpers";
 import { KEYS, internshipsApi } from "@/lib/internships";
 import { useSession } from "@/lib/session";
@@ -46,7 +49,7 @@ function MyInternshipsPage() {
       <PageHero
         eyebrow="Internships"
         title="My internships"
-        text="Follow your applications and your placement."
+        text="Your applications, saved internships, profile and alerts."
       />
       <div className="container-mdl space-y-12 py-12">
         {placements.data && placements.data.length > 0 && (
@@ -90,6 +93,35 @@ function MyInternshipsPage() {
             ))}
           </div>
         </section>
+
+        {session.status === "authenticated" && (
+          <>
+            <section aria-labelledby="saved-heading">
+              <h2 id="saved-heading" className="text-2xl font-bold text-primary">
+                Saved internships
+              </h2>
+              <SavedList userId={session.user.email} />
+            </section>
+
+            <section aria-labelledby="profile-heading" className="max-w-3xl">
+              <h2 id="profile-heading" className="text-2xl font-bold text-primary">
+                Internship profile
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Fill this in once. It prefills your applications and shows how well your skills
+                match. Only reviewers of an application you send can see a copy.
+              </p>
+              <ProfileForm userId={session.user.email} />
+            </section>
+
+            <section aria-labelledby="alerts-heading" className="max-w-3xl">
+              <h2 id="alerts-heading" className="text-2xl font-bold text-primary">
+                Internship alerts
+              </h2>
+              <AlertForm userId={session.user.email} verified={session.user.emailVerified} />
+            </section>
+          </>
+        )}
       </div>
     </>
   );

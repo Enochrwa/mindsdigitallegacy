@@ -42,13 +42,18 @@ import {
   endOfDayIso,
   opensLater,
   parseLines,
+  parseSkills,
   startOfDayIso,
+  toDraft,
+  toQuestions,
 } from "@/lib/internships";
+import { QuestionEditor } from "@/components/internships/QuestionEditor";
 import type {
   AdminPosting,
   Compensation,
   Department,
   InternshipStats,
+  QuestionDraft,
   SupervisorRow,
   WorkMode,
 } from "@/lib/internships";
@@ -73,6 +78,12 @@ interface FormState {
   supervisorIds: string[];
   opensAt: string;
   closesAt: string;
+  skills: string;
+  responsibilities: string;
+  whoCanApply: string;
+  perks: string;
+  startsOn: string;
+  questions: QuestionDraft[];
 }
 
 const EMPTY: FormState = {
@@ -93,6 +104,12 @@ const EMPTY: FormState = {
   supervisorIds: [],
   opensAt: "",
   closesAt: "",
+  skills: "",
+  responsibilities: "",
+  whoCanApply: "",
+  perks: "",
+  startsOn: "",
+  questions: [],
 };
 
 const fromPosting = (p: AdminPosting): FormState => ({
@@ -113,6 +130,12 @@ const fromPosting = (p: AdminPosting): FormState => ({
   supervisorIds: p.supervisorIds,
   opensAt: dayInput(p.opensAt),
   closesAt: dayInput(p.closesAt),
+  skills: p.skills.join(", "),
+  responsibilities: p.responsibilities.join("\n"),
+  whoCanApply: p.whoCanApply.join("\n"),
+  perks: p.perks.join("\n"),
+  startsOn: dayInput(p.startsOn),
+  questions: p.screeningQuestions.map(toDraft),
 });
 
 /** `editing` sends an emptied date as null so the server removes it; a new posting simply leaves it out. */
@@ -138,6 +161,12 @@ function toBody(f: FormState, editing: boolean): Record<string, unknown> {
     supervisorIds: f.supervisorIds,
     opensAt: opens ?? none,
     closesAt: closes ?? none,
+    skills: parseSkills(f.skills, 10),
+    responsibilities: parseLines(f.responsibilities),
+    whoCanApply: parseLines(f.whoCanApply),
+    perks: parseLines(f.perks),
+    startsOn: startOfDayIso(f.startsOn) ?? none,
+    screeningQuestions: toQuestions(f.questions),
   };
 }
 
@@ -330,6 +359,46 @@ function PostingForm({
           onChange={(e) => set("closesAt", e.target.value)}
         />
       </Field>
+
+      <Field label="Skills" hint="Up to 10, separated by commas. Used for search and matching.">
+        <input
+          className={inputCls}
+          value={f.skills}
+          maxLength={420}
+          onChange={(e) => set("skills", e.target.value)}
+        />
+      </Field>
+      <Field label="Planned start (optional)">
+        <input
+          type="date"
+          className={inputCls}
+          value={f.startsOn}
+          onChange={(e) => set("startsOn", e.target.value)}
+        />
+      </Field>
+      <Field label="What the intern will do (optional)" hint="One per line.">
+        <textarea
+          className={`${inputCls} min-h-20`}
+          value={f.responsibilities}
+          onChange={(e) => set("responsibilities", e.target.value)}
+        />
+      </Field>
+      <Field label="Who can apply (optional)" hint="One per line.">
+        <textarea
+          className={`${inputCls} min-h-20`}
+          value={f.whoCanApply}
+          onChange={(e) => set("whoCanApply", e.target.value)}
+        />
+      </Field>
+      <Field label="What the intern gets (optional)" hint="One per line." className="sm:col-span-2">
+        <textarea
+          className={`${inputCls} min-h-20`}
+          value={f.perks}
+          onChange={(e) => set("perks", e.target.value)}
+        />
+      </Field>
+
+      <QuestionEditor questions={f.questions} onChange={(q) => set("questions", q)} />
 
       <fieldset className="sm:col-span-2">
         <legend className="text-sm font-medium">Supervisors</legend>

@@ -3,7 +3,7 @@
  * The server decides who may do what; the helpers here only decide how things are worded and which
  * buttons are worth showing. Nothing in this file is a permission check.
  */
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { request } from "./api";
 
 // ------------------------------------------------------------------ vocabulary
@@ -133,7 +133,30 @@ export const isFinal = (s: ApplicationStatus): boolean =>
 
 // ------------------------------------------------------------------------ DTOs
 
+export interface ScreeningQuestion {
+  id: string;
+  label: string;
+  kind: "text" | "yes_no" | "choice";
+  required: boolean;
+  options?: string[];
+}
+
+export interface ScreeningAnswer {
+  questionId: string;
+  answer: string;
+}
+
+export interface LabelledAnswer extends ScreeningAnswer {
+  question: string;
+}
+
 export interface PublicPosting {
+  skills: string[];
+  responsibilities: string[];
+  whoCanApply: string[];
+  perks: string[];
+  startsOn?: string;
+  screeningQuestions: ScreeningQuestion[];
   id: string;
   slug: string;
   title: string;
@@ -156,6 +179,7 @@ export interface PublicPosting {
 }
 
 export interface ApplicantApplication {
+  answers?: LabelledAnswer[];
   id: string;
   posting: { id: string; slug: string; title: string; department: Department } | null;
   status: ApplicationStatus;
@@ -195,6 +219,8 @@ export interface SupervisorPlacement {
 }
 
 export interface ApplyInput {
+  answers?: ScreeningAnswer[];
+  useProfile?: boolean;
   statement: string;
   links: string[];
   availableFrom?: string;
@@ -204,16 +230,272 @@ export interface ApplyInput {
   privacyNoticeVersion: string;
 }
 
+// ------------------------------------------------------- search, profile, alerts
+
+export interface SkillMatch {
+  percent: number;
+  matched: string[];
+  missing: string[];
+}
+
+export interface PostingView extends PublicPosting {
+  facts: {
+    isNew: boolean;
+    closingSoon: boolean;
+    daysLeft: number | null;
+    earlyApplicant: boolean;
+    postedDaysAgo: number;
+  };
+  applicants: number;
+  placesOpen: number;
+  match?: SkillMatch;
+  saved: boolean;
+}
+
+export const SORTS = ["newest", "closing", "shortest", "most_places", "best_match"] as const;
+export type Sort = (typeof SORTS)[number];
+export const SORT_LABEL: Record<Sort, string> = {
+  newest: "Newest first",
+  closing: "Closing soonest",
+  shortest: "Shortest first",
+  most_places: "Most places",
+  best_match: "Best match for my skills",
+};
+
+/** What the search page keeps in its address, so a search can be shared or bookmarked. */
+export interface Filters {
+  q?: string;
+  department?: Department;
+  mode?: WorkMode;
+  compensation?: Compensation;
+  under18?: boolean;
+  closingSoon?: boolean;
+  sort?: Sort;
+}
+
+const oneOf = <T extends string>(allowed: readonly T[], value: unknown): T | undefined =>
+  allowed.find((a) => a === value);
+
+/** Reads filters from the address, ignoring anything unknown (a hand-edited link must not break the page). */
+export function parseFilters(raw: Record<string, unknown>): Filters {
+  const out: Filters = {};
+  const q = typeof raw["q"] === "string" ? raw["q"].slice(0, 80) : "";
+  if (q !== "") out.q = q;
+  const department = oneOf(DEPARTMENTS, raw["department"]);
+  if (department) out.department = department;
+  const mode = oneOf(WORK_MODES, raw["mode"]);
+  if (mode) out.mode = mode;
+  const compensation = oneOf(COMPENSATION, raw["compensation"]);
+  if (compensation) out.compensation = compensation;
+  if (raw["under18"] === true) out.under18 = true;
+  if (raw["closingSoon"] === true) out.closingSoon = true;
+  const sort = oneOf(SORTS, raw["sort"]);
+  if (sort && sort !== "newest") out.sort = sort;
+  return out;
+}
+
+export function searchQueryString(f: Filters, page: number): string {
+  const params = new URLSearchParams();
+  const q = f.q?.trim();
+  if (q) params.set("q", q);
+  if (f.department) params.set("department", f.department);
+  if (f.mode) params.set("mode", f.mode);
+  if (f.compensation) params.set("compensation", f.compensation);
+  if (f.under18) params.set("openToUnder18", "true");
+  if (f.closingSoon) params.set("closingSoon", "true");
+  if (f.sort) params.set("sort", f.sort);
+  if (page > 1) params.set("page", String(page));
+  const text = params.toString();
+  return text === "" ? "" : `?${text}`;
+}
+
+export interface SearchResponse {
+  items: PostingView[];
+  total: number;
+  page: number;
+  pageSize: number;
+  facets: {
+    department: Record<string, number>;
+    mode: Record<string, number>;
+    compensation: Record<string, number>;
+  };
+  sort: Sort;
+}
+
+export interface PostingDetail {
+  posting: PostingView;
+  similar: PostingView[];
+  applied: { id: string; status: ApplicationStatus } | null;
+}
+
+export type ApplyBlocker =
+  "SIGN_IN" | "VERIFY_EMAIL" | "TOO_YOUNG" | "POSTING_CLOSED" | "ALREADY_APPLIED" | "TOO_MANY_OPEN";
+
+export interface ApplyCheck {
+  signedIn: boolean;
+  canApply: boolean;
+  blockers: ApplyBlocker[];
+  application: { id: string; status: ApplicationStatus } | null;
+  openApplications: number;
+  maxOpenApplications: number;
+  profileComplete: boolean;
+  hasDraft: boolean;
+  saved: boolean;
+  match: SkillMatch | null;
+}
+
+export const EDUCATION_LEVELS = ["secondary", "tvet", "university", "graduate", "other"] as const;
+export type EducationLevel = (typeof EDUCATION_LEVELS)[number];
+export const EDUCATION_LABEL: Record<EducationLevel, string> = {
+  secondary: "Secondary school",
+  tvet: "TVET or vocational",
+  university: "University student",
+  graduate: "University graduate",
+  other: "Other",
+};
+
+export interface ProfileInput {
+  headline: string;
+  educationLevel: EducationLevel;
+  institution: string;
+  field: string;
+  graduationYear?: number;
+  skills: string[];
+  links: string[];
+  about: string;
+  availableFrom?: string;
+  hoursPerWeek?: number;
+}
+export type InternshipProfile = ProfileInput;
+
+export interface AlertSettings {
+  departments: Department[];
+  modes: WorkMode[];
+  keywords: string;
+  active: boolean;
+}
+
+export interface Draft {
+  statement: string;
+  links: string[];
+  answers: ScreeningAnswer[];
+  availableFrom?: string;
+  updatedAt: string;
+}
+
+/** Skills typed as "Excel, Python; figma" become a clean list without repeats. */
+export function parseSkills(text: string, max: number): string[] {
+  const seen = new Map<string, string>();
+  for (const raw of text.split(/[,;\n]/)) {
+    const skill = raw.trim().replace(/\s+/g, " ");
+    if (skill.length >= 2 && !seen.has(skill.toLowerCase())) {
+      seen.set(skill.toLowerCase(), skill.slice(0, 40));
+    }
+  }
+  return [...seen.values()].slice(0, max);
+}
+
+/** The first required screening question without an answer, or null. */
+export function unanswered(
+  questions: readonly ScreeningQuestion[],
+  answers: Record<string, string>,
+): ScreeningQuestion | null {
+  return questions.find((q) => q.required && (answers[q.id] ?? "").trim() === "") ?? null;
+}
+
+/** Only answers to questions the posting still asks, and only filled ones. */
+export function answerList(
+  questions: readonly ScreeningQuestion[],
+  answers: Record<string, string>,
+): ScreeningAnswer[] {
+  return questions.flatMap((q) => {
+    const answer = (answers[q.id] ?? "").trim();
+    return answer === "" ? [] : [{ questionId: q.id, answer }];
+  });
+}
+
+// --------------------------------------------------- the staff question editor
+
+export interface QuestionDraft {
+  id: string;
+  label: string;
+  kind: ScreeningQuestion["kind"];
+  required: boolean;
+  /** Choices typed one per line. */
+  options: string;
+}
+
+export const toDraft = (q: ScreeningQuestion): QuestionDraft => ({
+  id: q.id,
+  label: q.label,
+  kind: q.kind,
+  required: q.required,
+  options: (q.options ?? []).join("\n"),
+});
+
+/** Blank rows are dropped; options are sent only for choice questions (the server refuses them otherwise). */
+export function toQuestions(drafts: readonly QuestionDraft[]): ScreeningQuestion[] {
+  return drafts
+    .filter((d) => d.label.trim() !== "")
+    .map((d) => ({
+      id: d.id,
+      label: d.label.trim(),
+      kind: d.kind,
+      required: d.required,
+      ...(d.kind === "choice"
+        ? {
+            options: d.options
+              .split(/\r?\n/)
+              .map((o) => o.trim())
+              .filter((o) => o !== ""),
+          }
+        : {}),
+    }));
+}
+
+/** An id that stays stable when other questions are removed, so saved answers keep their meaning. */
+export function nextQuestionId(drafts: readonly QuestionDraft[]): string {
+  const used = new Set(drafts.map((d) => d.id));
+  let n = 1;
+  while (used.has(`q${String(n)}`)) n += 1;
+  return `q${String(n)}`;
+}
+
 // ------------------------------------------------------------------------- API
 
 export const internshipsApi = {
-  list: (page = 1) =>
-    request<{ items: PublicPosting[]; total: number; page: number; pageSize: number }>(
+  list: (page = 1, filters: Filters = {}) =>
+    request<SearchResponse>("GET", `/internships${searchQueryString(filters, page)}`),
+  get: (slug: string) => request<PostingDetail>("GET", `/internships/${encodeURIComponent(slug)}`),
+  applyCheck: (slug: string) =>
+    request<ApplyCheck>("GET", `/internships/${encodeURIComponent(slug)}/apply-check`),
+  saved: () => request<{ items: (PostingView & { open: boolean })[] }>("GET", "/internships/saved"),
+  save: (slug: string) =>
+    request<undefined>("PUT", `/internships/${encodeURIComponent(slug)}/save`, {}),
+  unsave: (slug: string) =>
+    request<undefined>("DELETE", `/internships/${encodeURIComponent(slug)}/save`),
+  profile: () =>
+    request<{ profile: InternshipProfile | null; complete: boolean }>(
       "GET",
-      page === 1 ? "/internships" : `/internships?page=${String(page)}`,
+      "/internships/profile/me",
     ),
-  get: (slug: string) =>
-    request<{ posting: PublicPosting }>("GET", `/internships/${encodeURIComponent(slug)}`),
+  saveProfile: (input: ProfileInput) =>
+    request<{ profile: InternshipProfile; complete: boolean }>(
+      "PUT",
+      "/internships/profile/me",
+      input,
+    ),
+  deleteProfile: () => request<undefined>("DELETE", "/internships/profile/me"),
+  alert: () => request<{ alert: AlertSettings | null }>("GET", "/internships/alerts/me"),
+  saveAlert: (input: AlertSettings) =>
+    request<{ alert: AlertSettings }>("PUT", "/internships/alerts/me", input),
+  deleteAlert: () => request<undefined>("DELETE", "/internships/alerts/me"),
+  draft: (slug: string) =>
+    request<{ draft: Draft | null }>("GET", `/internships/${encodeURIComponent(slug)}/draft`),
+  deleteDraft: (slug: string) =>
+    request<undefined>("DELETE", `/internships/${encodeURIComponent(slug)}/draft`),
+  saveDraft: (slug: string, input: Omit<Draft, "updatedAt">) =>
+    request<{ savedAt: string }>("PUT", `/internships/${encodeURIComponent(slug)}/draft`, input),
   apply: (slug: string, input: ApplyInput) =>
     request<{ application: ApplicantApplication }>(
       "POST",
@@ -247,21 +529,30 @@ export const internshipsApi = {
 
 export const KEYS = {
   postings: ["internships", "postings"] as const,
+  check: (slug: string) => ["internships", "check", slug] as const,
+  saved: ["internships", "saved"] as const,
+  profile: ["internships", "profile"] as const,
+  alert: ["internships", "alert"] as const,
+  draft: (slug: string) => ["internships", "draft", slug] as const,
   posting: (slug: string) => ["internships", "posting", slug] as const,
   mine: ["internships", "mine"] as const,
   placements: ["internships", "placements"] as const,
   supervisor: ["internships", "supervisor"] as const,
 };
 
-/** The public list, a page at a time, so every published internship can be reached. */
-export function usePostings() {
+/**
+ * The public list, a page at a time, so every published internship can be reached. The answer is personal
+ * (saved, match), so the key includes who is looking.
+ */
+export function usePostings(filters: Filters = {}, viewer = "anonymous") {
   return useInfiniteQuery({
-    queryKey: KEYS.postings,
+    queryKey: [...KEYS.postings, viewer, filters],
     enabled: typeof window !== "undefined",
     staleTime: 30_000,
     initialPageParam: 1,
+    placeholderData: keepPreviousData,
     queryFn: async ({ pageParam }) => {
-      const r = await internshipsApi.list(pageParam);
+      const r = await internshipsApi.list(pageParam, filters);
       if (!r.ok) throw new Error(r.reason);
       return r.data;
     },
@@ -270,9 +561,9 @@ export function usePostings() {
   });
 }
 
-export function usePosting(slug: string) {
+export function usePosting(slug: string, viewer = "anonymous") {
   return useQuery({
-    queryKey: KEYS.posting(slug),
+    queryKey: [...KEYS.posting(slug), viewer],
     enabled: typeof window !== "undefined",
     staleTime: 30_000,
     retry: false,
@@ -280,7 +571,7 @@ export function usePosting(slug: string) {
       const r = await internshipsApi.get(slug);
       if (!r.ok)
         throw new Error(r.reason === "rejected" ? `rejected:${String(r.status)}` : r.reason);
-      return r.data.posting;
+      return r.data;
     },
   });
 }
@@ -341,6 +632,12 @@ export function applyFailureText(code: string | undefined, reason: string): stri
       return "Applicants under 18 must name a parent or guardian.";
     case "GUARDIAN_NOT_ALLOWED":
       return "Guardian details are only for applicants under 18.";
+    case "MISSING_ANSWER":
+      return "Please answer every required question.";
+    case "BAD_ANSWER":
+      return "One of your answers is not valid. Check the questions and try again.";
+    case "TOO_MANY_OPEN":
+      return "You have too many applications waiting. Withdraw one before applying again.";
     case "POSTING_CLOSED":
     case "NOT_FOUND":
       return "This internship is no longer open for applications.";
@@ -450,6 +747,16 @@ export interface AdminPosting extends PublicPosting {
 }
 
 export interface AdminApplication {
+  answers?: LabelledAnswer[];
+  profile?: {
+    headline: string;
+    educationLevel: EducationLevel;
+    institution: string;
+    field: string;
+    skills: string[];
+    about: string;
+  };
+  matchPercent?: number;
   id: string;
   postingId: string;
   postingTitle?: string;

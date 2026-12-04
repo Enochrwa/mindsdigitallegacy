@@ -28,7 +28,18 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        // For machines that already have a Chromium and must not download another one.
+        ...(process.env["PW_CHROMIUM_PATH"]
+          ? { launchOptions: { executablePath: process.env["PW_CHROMIUM_PATH"] } }
+          : {}),
+      },
+    },
+  ],
   webServer: [
     {
       command: "npm run dev:memory",
