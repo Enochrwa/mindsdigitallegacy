@@ -16,3 +16,6 @@ coverage
 playwright-report
 test-results
 .vercel
+
+# Lighthouse CI reports
+.lighthouseci/
