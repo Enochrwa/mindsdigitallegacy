@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
+import "@/lib/zod-csp";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";

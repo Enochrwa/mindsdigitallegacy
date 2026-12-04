@@ -36,7 +36,7 @@
     "express-rate-limit": "8.7.4",
     "helmet": "8.3.0",
     "jose": "6.2.15",
-    "mongoose": "9.12.1",
+    "mongoose": "9.13.1",
     "pino": "10.4.0",
     "pino-http": "11.0.0",
     "zod": "4.6.7"

@@ -30,6 +30,8 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Known vulnerabilities (High and above fail)
+        run: bun audit --audit-level=high
       - name: Typecheck
         run: bunx tsc --noEmit
       # Formatting is enforced like any other lint rule. Run `bun run format` before committing.

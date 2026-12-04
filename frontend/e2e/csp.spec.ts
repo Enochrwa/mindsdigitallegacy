@@ -40,8 +40,11 @@ test("public, learner and staff pages run without violations", async ({ page, br
   await signIn(page, LEARNER);
   await gotoReady(page, "/courses/introduction-to-computers");
   const enrol = page.getByRole("button", { name: "Enrol for free" });
-  if (await enrol.isVisible().catch(() => false)) await enrol.click();
-  await page.getByRole("link", { name: /Start learning|Continue/ }).click();
+  const start = page.getByRole("link", { name: /Start learning|Continue/ });
+  // The button or the link appears once the learner's enrolment has loaded.
+  await expect(enrol.or(start).first()).toBeVisible();
+  if (await enrol.isVisible()) await enrol.click();
+  await start.click();
   // Pressing play loads the YouTube frame, the one third party the policy allows.
   const play = page.getByRole("button", { name: /Play/i }).first();
   if (await play.isVisible().catch(() => false)) await play.click();

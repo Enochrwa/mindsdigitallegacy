@@ -51,8 +51,10 @@ export function securityHeaders(
   nonce?: string,
 ): Record<string, string> {
   return {
-    [enforce ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only"]:
-      buildCsp(apiOrigin, nonce),
+    [enforce ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only"]: buildCsp(
+      apiOrigin,
+      nonce,
+    ),
     "Reporting-Endpoints": `csp="${apiOrigin ?? ""}${REPORT_PATH}"`,
     // Not "no-referrer": the YouTube embed needs an origin. Token pages set a stricter meta policy themselves.
     "Referrer-Policy": "strict-origin-when-cross-origin",
