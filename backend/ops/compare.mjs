@@ -3,7 +3,8 @@ import mongoose from "mongoose";
 
 const [source, target] = process.argv.slice(2);
 const uri = process.env.RESTORE_URI;
-if (!source || !target || !uri) throw new Error("usage: RESTORE_URI=... node ops/compare.mjs source target");
+if (!source || !target || !uri)
+  throw new Error("usage: RESTORE_URI=... node ops/compare.mjs source target");
 
 await mongoose.connect(uri);
 const client = mongoose.connection.getClient();
