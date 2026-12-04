@@ -203,7 +203,7 @@ export function createMongoPostingRepository(): PostingRepository {
             ? {}
             : { $unset: Object.fromEntries(cleared.map((key) => [key, 1])) }),
         },
-        { new: true },
+        { returnDocument: "after" },
       ).lean();
       return d === null ? null : toPosting(d);
     },
@@ -328,7 +328,7 @@ export function createMongoApplicationRepository(): ApplicationRepository {
       const d = await ApplicationModel.findOneAndUpdate(
         { _id: oid(appId), status: from },
         { $set: set, $push: { events: event } },
-        { new: true },
+        { returnDocument: "after" },
       ).lean();
       return d === null ? null : toApplication(d);
     },
@@ -346,7 +346,7 @@ export function createMongoApplicationRepository(): ApplicationRepository {
       const d = await ApplicationModel.findOneAndUpdate(
         filter,
         { $set: set },
-        { new: true },
+        { returnDocument: "after" },
       ).lean();
       return d === null ? null : toApplication(d);
     },
@@ -358,7 +358,7 @@ export function createMongoApplicationRepository(): ApplicationRepository {
           $push: { notes: { ...defined(note), by: oid(note.by) } },
           $set: { updatedAt: now },
         },
-        { new: true },
+        { returnDocument: "after" },
       ).lean();
       return d === null ? null : toApplication(d);
     },
@@ -390,7 +390,7 @@ export function createMongoApplicationRepository(): ApplicationRepository {
       const d = await ApplicationModel.findByIdAndUpdate(
         appId,
         { $set: { interview: defined(interview), updatedAt: now } },
-        { new: true },
+        { returnDocument: "after" },
       ).lean();
       return d === null ? null : toApplication(d);
     },
@@ -507,7 +507,7 @@ export function createMongoPlacementRepository(): PlacementRepository {
       const d = await PlacementModel.findOneAndUpdate(
         { _id: oid(pid), status: "active" },
         { $set: { supervisorId: oid(supervisorId), updatedAt: now } },
-        { new: true },
+        { returnDocument: "after" },
       ).lean();
       return d === null ? null : toPlacement(d);
     },
@@ -523,7 +523,7 @@ export function createMongoPlacementRepository(): PlacementRepository {
             ...(summary === undefined ? {} : { outcomeSummary: summary }),
           },
         },
-        { new: true },
+        { returnDocument: "after" },
       ).lean();
       return d === null ? null : toPlacement(d);
     },
@@ -535,7 +535,7 @@ export function createMongoPlacementRepository(): PlacementRepository {
           $push: { feedback: { ...defined(feedback), by: oid(feedback.by) } },
           $set: { updatedAt: now },
         },
-        { new: true },
+        { returnDocument: "after" },
       ).lean();
       return d === null ? null : toPlacement(d);
     },
