@@ -73,6 +73,8 @@ CORS trouble and sign-in providers (Google, GitHub...) send people back to the w
 | `API_PUBLIC_URL` | `https://mindsdigitallegacy-sigma.vercel.app` (the **website** address: sign-in providers send people back through it) |
 | 🔒 `MONGODB_URI` | Your MongoDB connection string |
 | 🔒 `TOTP_ENCRYPTION_KEY` | 32+ random characters: `openssl rand -base64 32`. Losing it forces every staff member to reset two-step verification |
+| `ALERT_EMAIL` | Where security and error alerts go (docs/17). Empty means they are only logged |
+| 🔒 `TOTP_ENCRYPTION_KEY_PREVIOUS` | Only while replacing the key (docs/17 section 4.1) |
 | 🔒 `OAUTH_STATE_KEY` | 32+ random characters, needed once any sign-in provider is on |
 | `EMAIL_PROVIDER`, 🔒 `EMAIL_API_KEY`, `EMAIL_FROM` | See docs/06. Without them no email is sent (verification links will not arrive) |
 | `OAUTH_*` | Provider keys, see docs/11 |

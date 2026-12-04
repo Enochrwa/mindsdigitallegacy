@@ -14,6 +14,10 @@ Read in this order.
 | 12  | [Deployment](12-deployment.md)                                   | Render (API) and Vercel (website) settings, dev vs production, smoke test, troubleshooting, and keeping the three repositories in sync |
 | 13  | [Accounts, personal information and security](13-accounts-and-security.md) | What the account system does, how it maps to the founders' requirements PDF, safeguards, and known limits |
 | 14  | [Media storage](14-media-storage.md)                                      | How to switch on Cloudflare R2, check it, and move older photos |
+| 15  | [Security review](15-security-review.md) | OWASP ASVS 5.0 Level 2 self-assessment, open findings, security decisions |
+| 16  | [GitHub controls](16-github-controls.md) | Branch rules, repository security settings, credential rotation checklist |
+| 17  | [Operations](17-operations.md) | Logs, alerts, backups and restore drill, keys, runbooks, load test, scan |
+| 18  | [Penetration test brief](18-pentest-brief.md) | Scope, rules and triage for the outside test |
 | 07  | [Data model](07-data-model.md)                                   | Data dictionary: collections, fields, lifecycles, invariants, data-quality rules                                                            |
 | 08  | [Admin console, access and referrals](08-admin-and-referrals.md) | Staff roles, two-step verification, access model, referral rules, admin API                                                                 |
 | 09  | [Run it locally](09-local-setup.md)                              | Clone, configure, run and click through the product on your computer                                                                        |

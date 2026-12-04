@@ -1,0 +1,33 @@
+name: Load test (staging)
+
+# Run by hand before a pilot (story H10). The staging API needs EMAIL_PROVIDER=log and raised rate limits,
+# see docs/17-operations.md section 6. Never point this at production.
+on:
+  workflow_dispatch:
+    inputs:
+      duration:
+        description: How long to run, for example 2m
+        default: 2m
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  k6:
+    name: k6 thresholds
+    if: vars.STAGING_API_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+        with:
+          k6-version: "2.3.0"
+      - env:
+          API: ${{ vars.STAGING_API_URL }}
+          ORIGIN: ${{ vars.STAGING_URL }}
+          DURATION: ${{ inputs.duration }}
+        run: k6 run -e API="$API" -e ORIGIN="$ORIGIN" -e DURATION="$DURATION" -e CONFIRM_STAGING=yes load/k6.js

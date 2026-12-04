@@ -1,0 +1,2 @@
+# ZAP baseline triage: rule-id<TAB>action<TAB>reason. Actions: IGNORE, WARN, FAIL.
+# Add a line only after triage, with the reason and the date in docs/17-operations.md section 7.

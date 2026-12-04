@@ -20,4 +20,4 @@ engineering of staff or learners, and third-party services (YouTube, email provi
 
 Security incidents involving personal data are handled under Rwanda's Law No. 058/2021, including
 notifying the National Cyber Security Authority within 48 hours of becoming aware of a breach.
-See `docs/04-security-and-threat-model.md`.
+See `docs/04-security-and-threat-model.md`, and the runbooks in `docs/17-operations.md`.
