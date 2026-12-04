@@ -7,8 +7,8 @@ on:
   push:
     branches: [main]
     paths: ["frontend/**", "backend/**", ".github/workflows/e2e.yml"]
+  # No path filter: a required check must run on every pull request, or the pull request waits for ever.
   pull_request:
-    paths: ["frontend/**", "backend/**", ".github/workflows/e2e.yml"]
 
 permissions:
   contents: read

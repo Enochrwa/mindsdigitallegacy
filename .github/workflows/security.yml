@@ -1,0 +1,61 @@
+name: Security checks
+
+# Both jobs are meant to be required checks on `main` (docs/16-github-controls.md), so there is no path filter.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 3 * * 1" # weekly: new advisories appear even when the code does not change
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflow-lint:
+    name: Workflow lint (zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Pinned version, run in a job with read access and no secrets.
+      - run: pipx run zizmor==1.33.1 --offline .github/
+
+  image:
+    name: Container image (build, run, scan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the API image
+        run: docker build -t mdl-api:ci backend
+      # The same restrictions as docker-compose.yml: the server must start and answer with them.
+      - name: Start it read-only, unprivileged and without capabilities
+        run: |
+          docker run -d --name api --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+            -e NODE_ENV=development -p 127.0.0.1:4000:4000 mdl-api:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4000/api/v1/health; then exit 0; fi
+            sleep 1
+          done
+          docker logs api
+          exit 1
+      - name: Confirm it does not run as root
+        run: test "$(docker exec api id -u)" != "0"
+      # Fails on High and Critical findings that have a fix. Findings without a fix are listed, and are
+      # reviewed in the weekly run.
+      - uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: mdl-api:ci
+          fail-build: true
+          severity-cutoff: high
+          only-fixed: true
+          output-format: table

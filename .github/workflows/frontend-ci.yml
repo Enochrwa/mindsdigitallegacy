@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths: ["frontend/**", ".github/workflows/frontend-ci.yml"]
+  # No path filter: a required check must run on every pull request, or the pull request waits for ever.
   pull_request:
-    paths: ["frontend/**", ".github/workflows/frontend-ci.yml"]
 
 permissions:
   contents: read
