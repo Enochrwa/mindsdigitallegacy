@@ -44,6 +44,7 @@ function senders(
           textContent: mail.text,
         }),
         signal: signal(),
+        redirect: "error",
       }),
     resend: (to, mail) =>
       fetchFn("https://api.resend.com/emails", {
@@ -57,8 +58,28 @@ function senders(
           text: mail.text,
         }),
         signal: signal(),
+        redirect: "error",
       }),
   };
+}
+
+/**
+ * Sends one message and returns what the provider said. For the `mail:check` tool only: normal sending goes
+ * through `createHttpMailer`, which never surfaces provider answers to a visitor.
+ */
+export async function sendCheckMail(
+  config: HttpMailerConfig,
+  to: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ ok: boolean; status: number; reply: string }> {
+  const response = await senders(config, fetchFn)[config.provider](to, {
+    subject: "MDL email check",
+    text: "If you can read this, Minds Digital Legacy can send email.",
+    html: "<p>If you can read this, Minds Digital Legacy can send email.</p>",
+  });
+  // The key must never be echoed back to a terminal or a log.
+  const reply = (await response.text()).split(config.apiKey).join("[key]").slice(0, 300);
+  return { ok: response.ok, status: response.status, reply };
 }
 
 export function createHttpMailer(
@@ -94,6 +115,8 @@ export function createHttpMailer(
         to,
         templates.guardianConsent(name, link("/guardian-consent", token)),
       ),
+    sendOpsAlert: (to, rule, summary) =>
+      deliver("ops_alert", to, templates.opsAlert(rule, summary)),
     sendExistingAccountNotice: (to) => deliver("existing_account", to, templates.existingAccount()),
     sendEmailChangeVerification: (to, token) =>
       deliver("change_email", to, templates.changeEmail(link("/confirm-email-change", token))),

@@ -41,6 +41,8 @@ services:
       WEB_BASE_URL: http://localhost:3000
     ports:
       - "127.0.0.1:4000:4000"
+    # Unprivileged user, read-only filesystem, no Linux capabilities.
+    user: node
     read_only: true
     tmpfs:
       - /tmp

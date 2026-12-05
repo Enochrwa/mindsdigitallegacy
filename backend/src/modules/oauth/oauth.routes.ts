@@ -168,7 +168,7 @@ export function createOAuthRouter({
           res.redirect(302, web("/login?error=oauth_paused"));
           return;
         }
-        res.cookie(signupName, result.cookie, options(15 * 60_000));
+        res.cookie(signupName, result.cookie, options(10 * 60_000));
         res.redirect(302, web("/auth/complete"));
         return;
       case "error":
@@ -196,7 +196,7 @@ export function createOAuthRouter({
     outcome: Awaited<ReturnType<OAuthService["completeSignup"]>>,
   ): void => {
     if (outcome.kind === "code_sent") {
-      res.cookie(signupName, outcome.cookie, options(15 * 60_000));
+      res.cookie(signupName, outcome.cookie, options(10 * 60_000));
       res.status(202).json({ status: "code_sent", email: outcome.email });
       return;
     }

@@ -7,8 +7,8 @@ on:
   push:
     branches: [main]
     paths: ["frontend/**", "backend/**", ".github/workflows/e2e.yml"]
+  # No path filter: a required check must run on every pull request, or the pull request waits for ever.
   pull_request:
-    paths: ["frontend/**", "backend/**", ".github/workflows/e2e.yml"]
 
 permissions:
   contents: read
@@ -44,11 +44,13 @@ jobs:
       - name: Install Chromium
         working-directory: frontend
         run: bunx playwright install --with-deps chromium
+      # The built site, so the enforced Content Security Policy is part of what is tested.
       - name: Run end-to-end tests
         working-directory: frontend
         run: bun run e2e
         env:
           CI: "true"
+          E2E_PRODUCTION: "1"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -57,3 +59,32 @@ jobs:
             frontend/playwright-report
             frontend/test-results
           retention-days: 7
+
+  lighthouse:
+    name: Lighthouse (throttled mobile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Build for a plain Node host
+        run: bun run build
+        env:
+          NITRO_PRESET: node-server
+      # Not a project dependency: used only here, in a job with read access and no secrets. Version pinned.
+      - name: Check performance, accessibility and best practices (frontend/lighthouserc.json)
+        run: npx --yes --ignore-scripts @lhci/cli@0.15.1 autorun
+        env:
+          HOST: 127.0.0.1
+          PORT: "3000"

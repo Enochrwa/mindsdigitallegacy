@@ -4,6 +4,7 @@ import { createLogger } from "../core/logger.js";
 import type { NewLead } from "../modules/leads/leads.model.js";
 import type { LeadRepository } from "../modules/leads/leads.repository.js";
 import { noBreachCheck } from "../core/security/breach.js";
+import type { RateStore } from "../core/security/rateStore.js";
 import type { BreachChecker } from "../core/security/breach.js";
 import { createPasswordHasher } from "../core/security/password.js";
 import { memoryGrowthDeps } from "./memory.growth.js";
@@ -36,6 +37,7 @@ interface Options {
   repository?: LeadRepository;
   now?: () => Date;
   breach?: BreachChecker;
+  rateStore?: RateStore;
 }
 
 export function buildTestApp(options: Options = {}) {
@@ -92,6 +94,7 @@ export function buildTestApp(options: Options = {}) {
     hasher: createPasswordHasher({ memoryKiB: 64, passes: 1, parallelism: 1 }),
     breach: options.breach ?? noBreachCheck,
     ...(options.now === undefined ? {} : { now: options.now }),
+    ...(options.rateStore === undefined ? {} : { rateStore: options.rateStore }),
     isDbReady: () => options.dbReady ?? true,
   });
   return {

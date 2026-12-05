@@ -2,6 +2,8 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { PageHero } from "@/components/site/Layout";
 import { ApplyForm } from "@/components/internships/ApplyForm";
+import { PostingCard } from "@/components/internships/PostingCard";
+import { SaveButton } from "@/components/internships/SaveButton";
 import {
   COMPENSATION_LABEL,
   DEPARTMENT_LABEL,
@@ -13,6 +15,7 @@ import {
   usePosting,
   workload,
 } from "@/lib/internships";
+import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/internships/$slug")({
   head: () => ({
@@ -29,7 +32,11 @@ export const Route = createFileRoute("/internships/$slug")({
 
 function PostingPage() {
   const { slug } = Route.useParams();
-  const query = usePosting(slug);
+  const session = useSession();
+  const query = usePosting(
+    slug,
+    session.status === "authenticated" ? session.user.email : "anonymous",
+  );
 
   if (query.isPending) {
     return (
@@ -54,18 +61,21 @@ function PostingPage() {
     );
   }
 
-  const p = query.data;
+  const { posting: p, similar, applied } = query.data;
   return (
     <>
       <PageHero eyebrow={DEPARTMENT_LABEL[p.department]} title={p.title} text={p.summary} />
       <div className="container-mdl grid gap-10 py-12 lg:grid-cols-[1fr_28rem]">
         <article>
-          <Link
-            to="/internships"
-            className="mb-6 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden /> All internships
-          </Link>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <Link
+              to="/internships"
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden /> All internships
+            </Link>
+            <SaveButton key={p.slug} slug={p.slug} title={p.title} saved={p.saved} />
+          </div>
 
           <dl className="grid gap-4 rounded-xl border border-border bg-muted p-5 text-sm sm:grid-cols-2">
             <div>
@@ -95,7 +105,29 @@ function PostingPage() {
               <dt className="font-semibold text-primary">Minimum age</dt>
               <dd>{String(p.minAge)}</dd>
             </div>
+            {p.startsOn && (
+              <div>
+                <dt className="font-semibold text-primary">Planned start</dt>
+                <dd>{dateText(p.startsOn)}</dd>
+              </div>
+            )}
           </dl>
+
+          {p.match && p.skills.length > 0 && (
+            <div className="mt-5 rounded-xl border border-accent bg-accent/10 p-5 text-sm">
+              <p className="font-semibold text-primary">
+                Your skills match: {String(p.match.percent)}%
+              </p>
+              {p.match.matched.length > 0 && (
+                <p className="mt-1">You have: {p.match.matched.join(", ")}</p>
+              )}
+              {p.match.missing.length > 0 && (
+                <p className="mt-1 text-muted-foreground">
+                  Worth learning: {p.match.missing.join(", ")}. You can still apply.
+                </p>
+              )}
+            </div>
+          )}
 
           <h2 className="mt-8 text-xl font-bold text-primary">About the role</h2>
           <p className="mt-2 whitespace-pre-line text-muted-foreground">{p.description}</p>
@@ -114,6 +146,36 @@ function PostingPage() {
             ))}
           </ul>
 
+          {p.skills.length > 0 && (
+            <>
+              <h2 className="mt-8 text-xl font-bold text-primary">Skills</h2>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {p.skills.map((skill) => (
+                  <li key={skill} className="rounded-full bg-muted px-3 py-1 text-sm">
+                    {skill}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {[
+            { title: "What you will do", items: p.responsibilities },
+            { title: "Who can apply", items: p.whoCanApply },
+            { title: "What you get", items: p.perks },
+          ].map(
+            (section) =>
+              section.items.length > 0 && (
+                <section key={section.title}>
+                  <h2 className="mt-8 text-xl font-bold text-primary">{section.title}</h2>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+                    {section.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </section>
+              ),
+          )}
+
           <p className="mt-8 rounded-md border border-border bg-muted p-4 text-sm">{p.notice}</p>
         </article>
         <aside>
@@ -129,10 +191,22 @@ function PostingPage() {
               </p>
             </div>
           ) : (
-            <ApplyForm posting={p} />
+            <ApplyForm key={p.slug} posting={p} applied={applied} />
           )}
         </aside>
       </div>
+      {similar.length > 0 && (
+        <section className="container-mdl pb-16" aria-labelledby="similar-heading">
+          <h2 id="similar-heading" className="text-2xl font-bold text-primary">
+            Similar internships
+          </h2>
+          <div className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {similar.map((s) => (
+              <PostingCard key={s.id} posting={s} />
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }

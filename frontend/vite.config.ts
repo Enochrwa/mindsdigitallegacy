@@ -71,6 +71,8 @@ export default defineConfig(({ command, mode }) => {
         ? [
             nitro({
               preset: BUILD_PRESET,
+              // Vercel and Cloudflare compress for us; a plain Node host (also used by tests) does not.
+              ...(BUILD_PRESET === "node-server" ? { compressPublicAssets: true } : {}),
               ...(API_PROXY_TARGET === ""
                 ? {}
                 : { routeRules: { "/api/**": { proxy: `${API_PROXY_TARGET}/api/**` } } }),

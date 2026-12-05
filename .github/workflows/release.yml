@@ -1,0 +1,47 @@
+name: Release evidence (SBOM and provenance)
+
+# Publishing a GitHub release attaches CycloneDX software bills of materials to it and, where GitHub offers
+# attestations (public repositories or Enterprise), records provenance. No caches: a release job must never
+# read anything an untrusted workflow could have written.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  evidence:
+    name: SBOM and provenance
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # attach files to the release
+      id-token: write # sign the attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Generate the bills of materials
+        run: |
+          mkdir release-evidence
+          (cd backend && npm sbom --package-lock-only --omit=dev --sbom-format cyclonedx) > release-evidence/sbom-api.cdx.json
+          node frontend/scripts/sbom.mjs > release-evidence/sbom-web.cdx.json
+      - name: Build the API image
+        run: |
+          docker build -t "mdl-api:release" backend
+          docker save mdl-api:release | gzip > release-evidence/mdl-api-image.tar.gz
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: ${{ !github.event.repository.private }}
+        with:
+          subject-path: release-evidence/*
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" release-evidence/sbom-*.json --clobber --repo "$GITHUB_REPOSITORY"

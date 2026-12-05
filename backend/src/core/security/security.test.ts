@@ -54,3 +54,16 @@ describe("tokens", () => {
     expect(ipPrefix(undefined)).toBe("unknown");
   });
 });
+
+describe("site words in passwords", () => {
+  const context = { email: "someone@example.rw", displayName: "Someone Else" };
+  it.each(["MindsDigital2026!", "kigali-rwanda-2026", "Academy@123456", "mdl-student-01"])(
+    "refuses %s",
+    (password) => {
+      expect(checkPassword(password, context)).toMatch(/too/);
+    },
+  );
+  it("allows a long phrase that merely mentions the place", () => {
+    expect(checkPassword("goats climb the kigali hills", context)).toBeUndefined();
+  });
+});

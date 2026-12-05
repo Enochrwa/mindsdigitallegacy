@@ -30,6 +30,14 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   }
 
   if (err instanceof AppError) {
+    // Refused access is a security event (ASVS 16.3.2): who, what and which request, never the body.
+    if (err.status === 403) {
+      const user = res.locals["user"] as { id?: string } | undefined;
+      req.log.warn(
+        { userId: user?.id, code: err.code, route: req.originalUrl.split("?")[0] },
+        "access refused",
+      );
+    }
     res.status(err.status).json(buildErrorBody(res, err.code, err.message, err.details));
     return;
   }

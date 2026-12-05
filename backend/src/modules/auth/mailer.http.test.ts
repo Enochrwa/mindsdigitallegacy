@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createLogger } from "../../core/logger.js";
-import { createHttpMailer } from "./mailer.http.js";
+import { createHttpMailer, sendCheckMail } from "./mailer.http.js";
 import { templates } from "./mailTemplates.js";
 
 const logger = createLogger({ LOG_LEVEL: "silent", LOG_PRETTY: false });
@@ -71,5 +71,22 @@ describe("mail templates", () => {
     );
     expect(mail.html).not.toContain("<script>");
     expect(mail.html).toContain("&lt;script&gt;");
+  });
+});
+
+describe("sendCheckMail", () => {
+  it("reports the provider's answer without ever echoing the key", async () => {
+    const result = await sendCheckMail(
+      {
+        provider: "brevo",
+        apiKey: base.apiKey,
+        fromEmail: "no-reply@example.rw",
+        fromName: "MDL",
+        webBaseUrl: "https://example.rw",
+      },
+      "someone@example.rw",
+      () => Promise.resolve(new Response(`bad key ${base.apiKey}`, { status: 401 })),
+    );
+    expect(result).toEqual({ ok: false, status: 401, reply: "bad key [key]" });
   });
 });

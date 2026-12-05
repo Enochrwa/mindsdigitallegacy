@@ -71,13 +71,13 @@ promises of employment).
 | ID  | Story                                                                                                                                                             | P | Own | h |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | - | --- | - |
 | C1  | Live email: pick provider (doc 06), set SPF, DKIM, DMARC on the sender domain, send real verify and reset mails to Gmail, Outlook and one Rwandan mailbox; record results | M | A   | 3 |
-| C2  | **Done (needs real-DB run).** Purge job for deleted accounts (scheduled, idempotent, audited) with retention rules from doc 07                                                                   | M | A   | 3 |
-| C3  | **Partly done.** Purge integration tests written; CI job now runs every `*.integration.test.ts`. Confirm the Mongo integration CI job is green; extend integration tests to courses, referrals, sessions and access repositories                                    | M | A   | 3 |
-| C4  | **Partly done.** Report endpoint and enforce switch built; enforcing and nonces remain. CSP: add `POST /api/v1/csp-report` (rate-limited, size-capped, no personal data stored), review a week of reports, switch to enforce, plan nonces to remove `unsafe-inline` | M | A+B | 5 |
-| C5  | **Scaffolded, unrun.** Playwright E2E: register, verify, sign in, enrol, play lesson, referral unlock; guardian flow; admin MFA setup and sign-in; run in CI against the in-memory dev server | M | B   | 5 |
-| C6  | **Scaffolded, unrun** (inside the E2E suite). axe accessibility checks in CI on the main routes (home, courses, lesson, auth, account, internships)                                                              | S | B   | 2 |
-| C7  | **Bundle budget done**; Lighthouse remains. Performance budget in CI: bundle-size limit now, Lighthouse CI on a throttled mobile profile once staging exists                                                   | S | B   | 3 |
-| C8  | **Done.** One format-only commit; remove the Prettier exclusion from frontend CI; keep one lockfile (bun, to match CI) and delete the other; fix the 7 lint warnings           | M | B   | 2 |
+| C2  | Purge job for deleted accounts (scheduled, idempotent, audited) with retention rules from doc 07                                                                   | M | A   | 3 |
+| C3  | Extend integration tests to courses, referrals, sessions and access repositories                                    | M | A   | 3 |
+| C4  | CSP: add `POST /api/v1/csp-report` (rate-limited, size-capped, no personal data stored), review a week of reports, switch to enforce, plan nonces to remove `unsafe-inline` | M | A+B | 5 |
+| C5  | Playwright E2E: register, verify, sign in, enrol, play lesson, referral unlock; guardian flow; admin MFA setup and sign-in; run in CI against the in-memory dev server | M | B   | 5 |
+| C6  | axe accessibility checks in CI on the main routes (home, courses, lesson, auth, account, internships)                                                              | S | B   | 2 |
+| C7  | Performance budget in CI: bundle-size limit now, Lighthouse CI on a throttled mobile profile once staging exists                                                   | S | B   | 3 |
+| C8  | One format-only commit; remove the Prettier exclusion from frontend CI; keep one lockfile (bun, to match CI) and delete the other; fix the 7 lint warnings           | M | B   | 2 |
 | C9  | Real video IDs for the first course; verify unlisted embeds play on the staging domain; update ADR-0005 open question                                              | M | B   | 2 |
 
 **Acceptance highlights**
@@ -193,19 +193,43 @@ NCSA data protection office and a Rwandan lawyer before relying on them.
 
 ## Sprint 5b progress log
 
-Updated 2026-11-16 on branch `feat/sprint-5b-closeout`.
+Updated 2026-12-04 on branch `sprint-5b-6-completion`.
+
+| Story | State | Evidence | Still needed (not code) |
+| --- | --- | --- | --- |
+| C1 Live email | **Tooling done; not run** | `npm run mail:check`; checklist and results table in doc 12 | Founder: own sender domain, SPF/DKIM/DMARC, provider keys, three mailboxes |
+| C2 Purge job | Done | Unit tests; integration tests pass against a local MongoDB 8.3 | |
+| C3 Mongo integration | Done | Courses, enrolments, progress, entitlements, codes, referrals, sessions, purge, internships, users | Green run in GitHub |
+| C4 CSP | Done | Enforced in production builds with a per-request nonce; browser test finds no violations | Watch reports after deploy (`VITE_CSP_ENFORCE=false` reverts). Enforced without the planned week of reports |
+| C5 E2E | Done | Register, verify, sign-in, enrol, lesson, referral unlock, guardian, staff 2-step, internships; pass locally on the production build | Green run in GitHub |
+| C6 axe | Done | Public and signed-in pages checked in the browser tests | Green run in GitHub |
+| C7 Budget | Done | Bundle budget and Lighthouse CI (mobile) | Point Lighthouse at staging once it exists |
+| C8 Lint and lockfile | Done | | |
+| C9 Real videos | **Tooling done; no videos** | `npm run videos:check`; ADR-0005 note | Founder: record and add videos, press play on the live domain |
+
+## Sprint 6 progress log
+
+Updated 2026-12-04. Nothing in this table has run on GitHub or a hosted environment yet.
 
 | Story | State | Evidence | Still needed |
 | --- | --- | --- | --- |
-| C1 Live email | Not started | n/a | Founder: provider, domain, SPF/DKIM/DMARC |
-| C2 Purge job | Built, unit-tested (6) | `modules/retention` | Run the 4 integration tests against MongoDB in CI |
-| C3 Mongo integration | Partly | CI job runs all integration files | Courses, referrals, sessions repository tests |
-| C4 CSP | Partly | Endpoint, 13 tests; live check logged a sanitised report | A week of reports, enforce, nonces |
-| C5 E2E | Scaffolded | Types and lint pass; helpers match backend TOTP | First CI run in a real browser |
-| C6 axe | Scaffolded | In `e2e/public.spec.ts` | First CI run; fix whatever it finds |
-| C7 Budget | Done | `bun run budget`; fails when limit tightened | Lighthouse after staging exists |
-| C8 Lint and lockfile | Done | Lint zero warnings; frozen bun install works | n/a |
-| C9 Real videos | Not started | n/a | Founder: record videos |
+| H1 GitHub controls | **Prepared, not applied** | Ruleset file, CODEOWNERS, checklist (doc 16) | Admin: revoke shared credentials, add co-founder, import rules, switch on scanning, decide public or private |
+| H2 Workflows | Done | zizmor job (clean locally), least permissions, no release cache, SHA pins, 7-day release age | Green run in GitHub |
+| H3 Dependencies | Done | Vulnerable packages upgraded; unused UI removed; audit gates; frontend lockfile compared with the TanStack advisory (installed versions are outside the affected ones); SBOM per release. TypeScript 7: stay on current until the lint tooling supports it | |
+| H4 Container | Done, **image never built here** | Pinned digest, non-root, read-only, build-run-scan job, provenance on release | First CI run (the base image could not be downloaded in the build environment) |
+| H5 Rate limits | Done | Shared store; two-instance and concurrency tests; per-address mail cap; existing per-account lock-out | |
+| H6 ASVS review | Done as a **self-assessment** | Doc 15 (253 requirements); fixes made; threat model updated | Co-founder review of findings and owners |
+| H7 ZAP (stretch) | **Workflow ready, never run** | `zap.yml` | A staging site |
+| H8 Observability | Done | Scrubbed logs, alerts, uptime workflow (doc 17) | Set `ALERT_EMAIL` and repository variables |
+| H9 Backups | **Scripts and runbooks done** | Local drill with synthetic data (doc 17 section 3) | Backup machine in Rwanda, daily job, drill with production data, contacts |
+| H10 Load (stretch) | Script done | Thresholds met against the local in-memory server only | First staging run |
+| H11 Outside test | **Brief only** | Doc 18 | Founder: book, fix, re-test |
+
+Acceptance not yet met: a recorded restore of real data; required checks switched on; an SBOM attached to an actual
+release; an outside test.
+
+Found while testing: a course's own referral threshold is ignored; unlocking uses the platform setting or experiment
+value. Decide whether the per-course field should work or be removed.
 
 ## Sprint 4 progress log
 

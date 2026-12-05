@@ -112,7 +112,8 @@ const MS_ISSUER = /^https:\/\/login\.microsoftonline\.com\/([0-9a-f-]{36})\/v2\.
 
 export function createProviders(
   settings: OAuthSettings,
-  fetchFn: HttpFetch = (url, init) => fetch(url, init),
+  // No redirects: a provider endpoint that moves is a reason to stop, not to follow with our secret.
+  fetchFn: HttpFetch = (url, init) => fetch(url, { ...init, redirect: "error" }),
 ): Map<ProviderId, ProviderAdapter> {
   const providers = new Map<ProviderId, ProviderAdapter>();
   const jwks = createJwksCache(fetchFn);

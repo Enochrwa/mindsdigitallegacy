@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCsp, isEnforcing, securityHeaders } from "./security-headers";
+import { buildCsp, createNonce, isEnforcing, securityHeaders } from "./security-headers";
 
 describe("security headers", () => {
   it("allows only the no-cookie YouTube frame and thumbnail host (ADR-0005)", () => {
@@ -16,16 +16,29 @@ describe("security headers", () => {
     expect(securityHeaders(undefined)["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");
   });
 
-  it("is report-only by default and enforcing only when switched on", () => {
+  it("enforces in production, reports only in development, and can be switched either way", () => {
+    expect(isEnforcing(undefined, true)).toBe(true);
+    expect(isEnforcing(undefined, false)).toBe(false);
+    expect(isEnforcing("false", true)).toBe(false);
+    expect(isEnforcing("true", false)).toBe(true);
     expect(Object.keys(securityHeaders(undefined, false))).toContain(
       "Content-Security-Policy-Report-Only",
     );
     const enforced = Object.keys(securityHeaders(undefined, true));
     expect(enforced).toContain("Content-Security-Policy");
     expect(enforced).not.toContain("Content-Security-Policy-Report-Only");
-    expect(isEnforcing("true")).toBe(true);
-    expect(isEnforcing("yes")).toBe(false);
-    expect(isEnforcing(undefined)).toBe(false);
+  });
+
+  it("allows inline scripts only with this page's nonce", () => {
+    const nonce = createNonce();
+    expect(nonce).not.toBe(createNonce());
+    const csp = buildCsp(undefined, nonce);
+    expect(csp).toContain(`script-src 'self' 'nonce-${nonce}';`);
+    expect(csp).not.toMatch(/script-src[^;]*unsafe/);
+  });
+
+  it("lets profile photos load from a separate API address", () => {
+    expect(buildCsp("https://api.example.rw")).toMatch(/img-src [^;]*https:\/\/api\.example\.rw/);
   });
 
   it("sends violation reports to the API, in both report formats", () => {

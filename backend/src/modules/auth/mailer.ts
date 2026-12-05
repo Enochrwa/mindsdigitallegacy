@@ -26,6 +26,8 @@ export interface Mailer {
     kind: SecurityNotice,
     detail?: string,
   ): Promise<void>;
+  /** To the founders: a rule name and a count (modules/ops/alerts.ts), never personal data. */
+  sendOpsAlert(to: string, rule: string, summary: string): Promise<void>;
   /** Fixed-text status mail about an internship application. Links to the signed-in page, never carries details. */
   /** A new internship matches the person's alert. Links to the public page. */
   sendInternshipAlert(to: string, name: string, postingTitle: string, slug: string): Promise<void>;
@@ -83,6 +85,7 @@ export function createLogMailer(logger: Logger, webBaseUrl: string, production: 
     sendGuardianConsent: (_to, _name, token) =>
       emit("guardian_consent", `/guardian-consent?token=${token}`),
     sendExistingAccountNotice: () => emit("existing_account"),
+    sendOpsAlert: (_to, rule) => emit(`ops_alert_${rule}`),
     sendEmailChangeVerification: (_to, token) =>
       emit("change_email", `/confirm-email-change?token=${token}`),
     sendSecurityNotice: (_to, _name, kind) => emit(`security_${kind}`),

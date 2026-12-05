@@ -94,6 +94,11 @@ export interface AuthDeps {
     registered?: (user: User, referralCode: string, ctx: RequestContext) => Promise<void>;
     activated?: (userId: string) => Promise<void>;
   };
+  /**
+   * Says whether another message of this kind may go to this address. Anyone can ask for these mails for
+   * any address, from any number of machines, so a per-IP limit is not enough.
+   */
+  mailBudget?: (purpose: "verify" | "reset" | "existing", email: string) => Promise<boolean>;
   now?: () => Date;
 }
 
@@ -120,6 +125,10 @@ function policyFor(user: User): (typeof SESSION_POLICY)["learner"] {
 export function createAuthService(deps: AuthDeps) {
   const { users, sessions, tokens, audit, mailer, hasher, breach } = deps;
   const now = deps.now ?? ((): Date => new Date());
+  const mayMail = deps.mailBudget ?? (() => Promise.resolve(true));
+  const noticeExisting = async (email: string): Promise<void> => {
+    if (await mayMail("existing", email)) await mailer.sendExistingAccountNotice(email);
+  };
   const safely = async (work: (() => Promise<void> | undefined) | undefined): Promise<void> => {
     try {
       await work?.();
@@ -235,7 +244,7 @@ export function createAuthService(deps: AuthDeps) {
 
       const existing = await users.findByEmail(input.email);
       if (existing !== null) {
-        await mailer.sendExistingAccountNotice(input.email);
+        await noticeExisting(input.email);
         await record("auth.register", ctx, "failure", undefined, { reason: "email_exists" });
         return;
       }
@@ -262,7 +271,7 @@ export function createAuthService(deps: AuthDeps) {
         });
       } catch (err) {
         if (err instanceof DuplicateEmailError) {
-          await mailer.sendExistingAccountNotice(input.email);
+          await noticeExisting(input.email);
           return;
         }
         if (err instanceof DuplicateUsernameError) throw usernameTaken();
@@ -295,7 +304,12 @@ export function createAuthService(deps: AuthDeps) {
     /** For people whose first verification mail was lost. Same answer whether or not the address exists. */
     async resendVerification(email: string, ctx: RequestContext): Promise<void> {
       const user = await users.findByEmail(email);
-      if (user !== null && user.deletedAt === undefined && user.emailVerifiedAt === undefined) {
+      if (
+        user !== null &&
+        user.deletedAt === undefined &&
+        user.emailVerifiedAt === undefined &&
+        (await mayMail("verify", email))
+      ) {
         await mailer.sendVerification(user.email, await issueToken(user.id, "verify_email"));
       }
       await record("auth.verify_email", ctx, "failure", user?.id, { reason: "resend_requested" });
@@ -602,7 +616,8 @@ export function createAuthService(deps: AuthDeps) {
     /** Always succeeds from the caller's point of view. */
     async requestPasswordReset(email: string, ctx: RequestContext): Promise<void> {
       const user = await users.findByEmail(email);
-      if (user !== null && isActive(user)) {
+      // Over the budget nothing is sent and nothing is said: the answer must not reveal the account.
+      if (user !== null && isActive(user) && (await mayMail("reset", email))) {
         await mailer.sendPasswordReset(user.email, await issueToken(user.id, "reset_password"));
       }
       await record("auth.password_reset.request", ctx, "success", user?.id);

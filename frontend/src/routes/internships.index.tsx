@@ -1,17 +1,21 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ClipboardCheck, GraduationCap, Briefcase, ShieldCheck, UserCheck } from "lucide-react";
 import { PageHero, SectionTitle } from "@/components/site/Layout";
 import { LeadForm } from "@/components/site/LeadForm";
 import { contactBasics } from "@/components/site/leadFields";
 import { PostingCard } from "@/components/internships/PostingCard";
+import { SearchFilters } from "@/components/internships/SearchFilters";
 import { departments } from "@/lib/content";
 import { Button } from "@/components/ui/button";
-import { usePostings } from "@/lib/internships";
+import { parseFilters, usePostings } from "@/lib/internships";
+import type { Filters } from "@/lib/internships";
+import { useSession } from "@/lib/session";
 
 const DESCRIPTION =
   "Apply for supervised academic and professional internships at Minds Digital Legacy.";
 
 export const Route = createFileRoute("/internships/")({
+  validateSearch: (search: Record<string, unknown>): Filters => parseFilters(search),
   head: () => ({
     meta: [
       { title: "Internship Portal | Minds Digital Legacy" },
@@ -42,8 +46,19 @@ const STEPS = [
 ];
 
 function InternshipsPage() {
-  const postings = usePostings();
+  const filters = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const session = useSession();
+  const signedIn = session.status === "authenticated";
+  const postings = usePostings(
+    filters,
+    session.status === "authenticated" ? session.user.email : "anonymous",
+  );
   const items = postings.data?.pages.flatMap((page) => page.items);
+  const first = postings.data?.pages[0];
+  const filtered = Object.keys(filters).some((k) => k !== "sort");
+  const setFilters = (next: Filters) =>
+    void navigate({ search: next, replace: true, resetScroll: false });
   return (
     <>
       <PageHero
@@ -57,6 +72,33 @@ function InternshipsPage() {
         <h2 id="open-heading" className="sr-only">
           Open internships
         </h2>
+        <SearchFilters
+          filters={filters}
+          facets={first?.facets}
+          signedIn={signedIn}
+          onChange={setFilters}
+        />
+        <div className="my-5 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <p role="status" className="font-medium text-muted-foreground">
+            {first
+              ? `${String(first.total)} ${first.total === 1 ? "internship" : "internships"}${filtered ? " found" : ""}`
+              : ""}
+          </p>
+          {signedIn && (
+            <Link to="/account/internships" className="font-medium text-primary underline">
+              Saved, profile and alerts
+            </Link>
+          )}
+        </div>
+        {filters.sort === "best_match" && first && first.sort !== "best_match" && (
+          <p className="mb-5 rounded-md border border-border bg-muted p-3 text-sm">
+            Add your skills to your{" "}
+            <Link to="/account/internships" className="font-medium text-primary underline">
+              internship profile
+            </Link>{" "}
+            to sort by best match. Showing newest first for now.
+          </p>
+        )}
         {postings.isPending && (
           <p role="status" className="text-muted-foreground">
             Loading internships…
@@ -67,7 +109,18 @@ function InternshipsPage() {
             We could not load the internships right now. Please try again in a moment.
           </p>
         )}
-        {items && items.length === 0 && (
+        {items && items.length === 0 && filtered && (
+          <div className="rounded-xl border border-dashed border-border p-8 text-center">
+            <p className="font-semibold text-primary">Nothing matches your search.</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Try fewer filters or a different word.
+            </p>
+            <Button variant="outline" className="mt-4" onClick={() => setFilters({})}>
+              Show all internships
+            </Button>
+          </div>
+        )}
+        {items && items.length === 0 && !filtered && (
           <div className="rounded-xl border border-dashed border-border p-8 text-center">
             <p className="font-semibold text-primary">No internships are open at the moment.</p>
             <p className="mt-2 text-sm text-muted-foreground">

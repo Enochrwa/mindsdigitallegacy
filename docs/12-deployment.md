@@ -40,7 +40,7 @@ CORS trouble and sign-in providers (Google, GitHub...) send people back to the w
 | Database | MongoDB or the in-memory dev server | MongoDB only |
 | Sign-in providers | Demo buttons with the in-memory server | Only providers with real keys |
 | API address in the browser | `VITE_API_BASE_URL=http://localhost:4000` (same site as `localhost:3000`) | empty: same-origin `/api` forwarded to Render |
-| Content-Security-Policy | Report-only (watch, never block) | Report-only until you set `VITE_CSP_ENFORCE=true` (docs/10 C4) |
+| Content-Security-Policy | Report-only (watch, never block) | **Enforced**, scripts need a per-page nonce. `VITE_CSP_ENFORCE=false` falls back to report-only |
 | Build guard | Passes with no setup | **Stops the build** if the API setting is missing or points at localhost |
 
 ## 3. Render (the API)
@@ -73,6 +73,8 @@ CORS trouble and sign-in providers (Google, GitHub...) send people back to the w
 | `API_PUBLIC_URL` | `https://mindsdigitallegacy-sigma.vercel.app` (the **website** address: sign-in providers send people back through it) |
 | 🔒 `MONGODB_URI` | Your MongoDB connection string |
 | 🔒 `TOTP_ENCRYPTION_KEY` | 32+ random characters: `openssl rand -base64 32`. Losing it forces every staff member to reset two-step verification |
+| `ALERT_EMAIL` | Where security and error alerts go (docs/17). Empty means they are only logged |
+| 🔒 `TOTP_ENCRYPTION_KEY_PREVIOUS` | Only while replacing the key (docs/17 section 4.1) |
 | 🔒 `OAUTH_STATE_KEY` | 32+ random characters, needed once any sign-in provider is on |
 | `EMAIL_PROVIDER`, 🔒 `EMAIL_API_KEY`, `EMAIL_FROM` | See docs/06. Without them no email is sent (verification links will not arrive) |
 | `OAUTH_*` | Provider keys, see docs/11 |
@@ -106,7 +108,7 @@ Do **not** set `PORT` (Render provides it) or `HOST` (defaults correctly in prod
 | --- | --- |
 | `API_PROXY_TARGET` | `https://mindsdigitallegacyserver.onrender.com` (https, no trailing slash, no path) |
 | `VITE_API_BASE_URL` | **leave unset** (setting both stops the build on purpose) |
-| `VITE_CSP_ENFORCE` | leave unset until you have reviewed a week of CSP reports |
+| `VITE_CSP_ENFORCE` | leave unset (the policy is enforced). Set `false` only if the real site turns out to need something it blocks, and check the `csp report` lines in the API logs |
 
 After saving, **Redeploy** without the build cache.
 
@@ -121,6 +123,23 @@ After saving, **Redeploy** without the build cache.
 5. Register with a real email, confirm the verification email arrives, sign in. In browser developer tools > Application > Cookies, the cookie **`__Host-mdl_sid`** exists **on the vercel.app address**, with Secure and HttpOnly ticked.
 6. Sign out and in again; refresh the page: you stay signed in.
 7. Admin: sign in, open `/admin`, complete the two-step setup.
+
+### Email delivery check (story C1)
+
+1. Send from an address on your own domain, for example `no-reply@yourdomain`. A free-mail sender (Gmail,
+   Yahoo) cannot be authenticated, and Brevo replaces it with one of its own addresses.
+2. In the provider, add the domain and copy its DNS records (SPF, DKIM) to your DNS host. Add DMARC, starting
+   with monitoring only: a TXT record at `_dmarc` with `v=DMARC1; p=none; rua=mailto:you@yourdomain`.
+3. Set `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM` and `EMAIL_FROM_NAME` in Render (and in a local,
+   uncommitted `.env` for the check).
+4. Run `npm run mail:check -- you@example.com` in `backend/`, once per mailbox. Then register and reset a
+   password on the live site with the same mailboxes, and fill in this table.
+
+| Mailbox | Verify mail arrived in | Reset mail arrived in | Date |
+| --- | --- | --- | --- |
+| Gmail | | | |
+| Outlook | | | |
+| Rwandan provider | | | |
 
 ## 6. Troubleshooting
 

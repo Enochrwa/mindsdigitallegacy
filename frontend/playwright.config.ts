@@ -12,6 +12,8 @@ import { defineConfig, devices } from "@playwright/test";
  */
 const WEB = "http://127.0.0.1:3000";
 const API = "http://127.0.0.1:4000";
+/** E2E_PRODUCTION=1 tests the built site, where the Content Security Policy is enforced. CI does this. */
+const PRODUCTION = process.env["E2E_PRODUCTION"] === "1";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -28,7 +30,18 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        // For machines that already have a Chromium and must not download another one.
+        ...(process.env["PW_CHROMIUM_PATH"]
+          ? { launchOptions: { executablePath: process.env["PW_CHROMIUM_PATH"] } }
+          : {}),
+      },
+    },
+  ],
   webServer: [
     {
       command: "npm run dev:memory",
@@ -45,11 +58,16 @@ export default defineConfig({
       },
     },
     {
-      command: "bun run dev --host 127.0.0.1",
+      command: PRODUCTION
+        ? "bun run build && node .output/server/index.mjs"
+        : "bun run dev --host 127.0.0.1",
       url: WEB,
       reuseExistingServer: !process.env["CI"],
-      timeout: 120_000,
-      env: { VITE_API_BASE_URL: API },
+      timeout: 300_000,
+      env: {
+        VITE_API_BASE_URL: API,
+        ...(PRODUCTION ? { NITRO_PRESET: "node-server", HOST: "127.0.0.1", PORT: "3000" } : {}),
+      },
     },
   ],
 });

@@ -78,7 +78,7 @@ export function createMongoExtras(): ExtrasRepositories {
             $set: { ...rest, ...defined(optional) },
             ...(unset.length === 0 ? {} : { $unset: Object.fromEntries(unset.map((k) => [k, 1])) }),
           },
-          { upsert: true, new: true },
+          { upsert: true, returnDocument: "after" },
         ).lean();
         return toProfile(d);
       },
@@ -104,7 +104,7 @@ export function createMongoExtras(): ExtrasRepositories {
             $set: defined(rest),
             ...(draft.availableFrom === undefined ? { $unset: { availableFrom: 1 } } : {}),
           },
-          { upsert: true, new: true },
+          { upsert: true, returnDocument: "after" },
         ).lean();
         return toDraft(d);
       },
@@ -203,7 +203,7 @@ export function createMongoExtras(): ExtrasRepositories {
         const d = await AlertModel.findOneAndUpdate(
           { userId: oid(userId) },
           { $set: rest, $setOnInsert: { createdAt } },
-          { upsert: true, new: true },
+          { upsert: true, returnDocument: "after" },
         ).lean();
         return toAlert(d);
       },

@@ -178,7 +178,7 @@ function CompletePage() {
         <form onSubmit={(e) => void confirm(e)} noValidate className="space-y-4">
           <p className="text-sm text-muted-foreground">
             {info.label} does not confirm email addresses to us, so we sent an 8-digit code to{" "}
-            <strong>{info.email}</strong>. Enter it here. It works for 15 minutes, in this browser.
+            <strong>{info.email}</strong>. Enter it here. It works for 10 minutes, in this browser.
           </p>
           <Field label="Confirmation code">
             <input
