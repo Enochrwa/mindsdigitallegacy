@@ -133,6 +133,8 @@ export function createHttpMailer(
       ),
     sendSignInCode: (to, name, code) =>
       deliver("signin_code", to, templates.signInCode(name, code)),
+    sendTwoStepCode: (to, name, code) =>
+      deliver("twostep_code", to, templates.twoStepCode(name, code)),
     sendInternshipAlert: (to, name, title, slug) =>
       deliver(
         "internship_alert",

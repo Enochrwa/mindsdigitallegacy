@@ -48,6 +48,7 @@ const ACTIVITY: Partial<Record<AuditAction, string>> = {
   "auth.mfa.recovery_codes": "Recovery codes renewed",
   "auth.mfa.login": "Signed in with two-step verification",
   "auth.mfa.failure": "Failed two-step verification code",
+  "auth.mfa.email_code": "Sign-in code sent by email",
   "auth.session.revoke": "Signed out a device",
   "auth.session.revoke_all": "Signed out of devices",
   "auth.session.reuse_detected": "A signed-out session was reused and all devices were signed out",
@@ -405,6 +406,23 @@ export function createAccountService(deps: AccountDeps) {
         recoveryCodesLeft: user.totp?.enabledAt === undefined ? 0 : user.totp.recoveryHashes.length,
         /** Staff accounts must keep it on. */
         required: isStaff(user.roles),
+        /**
+         * The ways a person can pass the second step at sign-in. The authenticator app is set up here; recovery
+         * codes come with it; the emailed code needs nothing extra but is only offered to non-staff accounts.
+         */
+        methods: [
+          { id: "app", label: "Authenticator app", available: user.totp?.enabledAt !== undefined },
+          {
+            id: "recovery",
+            label: "Recovery codes",
+            available: user.totp?.enabledAt !== undefined && user.totp.recoveryHashes.length > 0,
+          },
+          {
+            id: "email",
+            label: "Code sent to your email",
+            available: user.totp?.enabledAt !== undefined && !isStaff(user.roles),
+          },
+        ],
       };
     },
 

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Pattern } from "@/components/brand/Pattern";
-import { Mark } from "@/components/brand/Mark";
+import logo from "@/assets/mdl-logo-full.png";
 
 /**
  * Frame for every account screen. The left side is a living imigongo pattern that reacts to the
@@ -27,7 +27,15 @@ export function AuthShell({
       <aside className="relative h-20 overflow-hidden bg-primary lg:h-auto" aria-hidden="false">
         <Pattern interactive progress={progress} className="absolute inset-0" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden bg-gradient-to-t from-primary via-primary/90 to-transparent p-10 pt-28 text-primary-foreground lg:block">
-          <Mark size={40} />
+          <span className="inline-block rounded-xl bg-white px-4 py-3 shadow-lg">
+            <img
+              src={logo}
+              alt="Minds Digital Legacy: Empowering Digital Skills, Simplifying Your Daily Work."
+              width={900}
+              height={377}
+              className="h-14 w-auto"
+            />
+          </span>
           <p className="mt-5 max-w-xs font-display text-2xl font-semibold leading-tight">
             Skills that stay with you.
           </p>

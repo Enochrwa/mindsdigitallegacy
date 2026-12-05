@@ -2,7 +2,7 @@ import { CookiePreferencesLink } from "@/components/site/CookiePreferences";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { LogOut, Menu, X } from "lucide-react";
-import { Mark } from "@/components/brand/Mark";
+import wordmark from "@/assets/mdl-wordmark.png";
 import { Pattern } from "@/components/brand/Pattern";
 import { Button } from "@/components/ui/button";
 import { nav } from "@/lib/content";
@@ -10,10 +10,21 @@ import { useSession, useSignOut } from "@/lib/session";
 
 export function Logo({ onDark = false }: { onDark?: boolean }) {
   return (
-    <Link to="/" className="group flex items-center gap-2.5" aria-label="Minds Digital Legacy home">
-      <Mark size={34} className="transition-transform duration-300 group-hover:rotate-90" />
+    <Link to="/" className="group flex items-center gap-3" aria-label="Minds Digital Legacy home">
+      {/* The navy "L" disappears on a dark background, so on dark the logo sits on a white plate. */}
       <span
-        className={`font-display text-[0.95rem] font-semibold leading-none tracking-tight ${onDark ? "text-primary-foreground" : "text-primary"}`}
+        className={onDark ? "rounded-lg bg-white px-2.5 py-1.5 shadow-sm" : "flex items-center"}
+      >
+        <img
+          src={wordmark}
+          alt="MDL"
+          width={640}
+          height={227}
+          className="h-9 w-auto transition-transform duration-300 group-hover:scale-105"
+        />
+      </span>
+      <span
+        className={`hidden font-display text-[0.8rem] font-semibold leading-tight tracking-tight sm:block ${onDark ? "text-primary-foreground" : "text-primary"}`}
       >
         Minds Digital
         <br />

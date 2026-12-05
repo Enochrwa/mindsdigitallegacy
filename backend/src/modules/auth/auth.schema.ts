@@ -53,6 +53,12 @@ export const loginSchema = z.strictObject({ email, password });
 export const loginMfaSchema = z.strictObject({
   mfaToken: z.string().regex(/^[A-Za-z0-9_-]{20,128}$/, "Invalid token"),
   code: z.string().trim().min(6).max(24),
+  /** "code" (default): authenticator or recovery code. "email": the code emailed by /auth/login/mfa/email. */
+  method: z.enum(["code", "email"]).optional(),
+});
+/** Asks for a sign-in code by email, at the second step of a sign-in. */
+export const loginMfaEmailSchema = z.strictObject({
+  mfaToken: z.string().regex(/^[A-Za-z0-9_-]{20,128}$/, "Invalid token"),
 });
 export const emailChangeConfirmSchema = tokenSchema;
 export const forgotSchema = z.strictObject({ email });

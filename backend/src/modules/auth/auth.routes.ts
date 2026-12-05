@@ -7,6 +7,7 @@ import { authLocals, contextOf, requireAuth } from "./auth.middleware.js";
 import {
   emailChangeConfirmSchema,
   forgotSchema,
+  loginMfaEmailSchema,
   loginMfaSchema,
   loginSchema,
   registerSchema,
@@ -21,6 +22,8 @@ interface Deps {
   account: AccountService;
   cookie: SessionCookieConfig;
   limiter: RequestHandler;
+  /** Stricter cap on "email me a code" requests, so the form cannot be used to flood a mailbox. */
+  emailCodeLimiter?: RequestHandler;
   /** Emergency switch from settings: false refuses new sign-ups. */
   registrationOpen?: () => Promise<boolean>;
   /** Pilot: refuses a sign-up without a usable invitation (see modules/pilot). */
@@ -32,6 +35,7 @@ export function createAuthRouter({
   account,
   cookie,
   limiter,
+  emailCodeLimiter,
   registrationOpen,
   pilotPrecheck,
 }: Deps): Router {
@@ -89,9 +93,16 @@ export function createAuthRouter({
 
   router.post("/login/mfa", limiter, async (req, res) => {
     const input = loginMfaSchema.parse(req.body);
-    const result = await auth.loginMfa(input.mfaToken, input.code, ctx(req, res));
+    const result = await auth.loginMfa(input.mfaToken, input.code, ctx(req, res), input.method);
     setSessionCookie(res, cookie, result.token, result.maxAgeSeconds);
     res.json({ status: "signed_in" });
+  });
+
+  /** Third way in: a 6-digit code emailed to the account's verified address (at the second step only). */
+  router.post("/login/mfa/email", emailCodeLimiter ?? limiter, async (req, res) => {
+    const input = loginMfaEmailSchema.parse(req.body);
+    const sent = await auth.sendMfaEmailCode(input.mfaToken, ctx(req, res));
+    res.json({ status: "sent", sentTo: sent.sentTo });
   });
 
   /** Opened from the link sent to the NEW address. The link alone proves the mailbox; no session is needed. */

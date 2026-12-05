@@ -47,9 +47,11 @@ export function MfaSetup({ onRecoveryCodes }: { onRecoveryCodes: (codes: string[
     setBusy(false);
     if (!result.ok) {
       setError(
-        result.reason === "rejected" && result.code === "INVALID_CODE"
-          ? "That code is not right. Check the time on your phone and try again."
-          : failureMessage(result),
+        result.reason === "rejected" && result.code === "CODE_ALREADY_USED"
+          ? "That code was already used. Wait for your app to show a new one (up to 30 seconds), then try again."
+          : result.reason === "rejected" && result.code === "INVALID_CODE"
+            ? "That code is not right. Check the time on your phone and try again."
+            : failureMessage(result),
       );
       return;
     }
@@ -168,11 +170,13 @@ export function MfaVerify() {
       return;
     }
     setError(
-      result.reason === "rejected" && result.code === "INVALID_CODE"
-        ? "That code is not right. Five wrong attempts lock the account for 15 minutes."
-        : result.reason === "rate_limited"
-          ? "Too many wrong codes. Wait about 15 minutes, then try again."
-          : failureMessage(result),
+      result.reason === "rejected" && result.code === "CODE_ALREADY_USED"
+        ? "That code was already used. Wait for your app to show a new one (up to 30 seconds), then try again."
+        : result.reason === "rejected" && result.code === "INVALID_CODE"
+          ? "That code is not right. Five wrong attempts lock the account for 15 minutes."
+          : result.reason === "rate_limited"
+            ? "Too many wrong codes. Wait about 15 minutes, then try again."
+            : failureMessage(result),
     );
   };
 

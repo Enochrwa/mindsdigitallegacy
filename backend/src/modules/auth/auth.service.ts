@@ -6,7 +6,16 @@ import { generateToken, hashToken, ipPrefix } from "../../core/security/tokens.j
 import type { AuditAction, AuditLog, AuditMeta } from "../audit/audit.js";
 import { isStaff } from "./permissions.js";
 import { describeDevice } from "./device.js";
-import { checkSecondFactor, secondFactorError } from "./mfa.js";
+import { randomInt } from "node:crypto";
+import {
+  EMAIL_CODE_RESEND_MS,
+  EMAIL_CODE_TTL_MS,
+  checkEmailCode,
+  checkSecondFactor,
+  emailCodeHash,
+  maskEmail,
+  secondFactorError,
+} from "./mfa.js";
 import type { SecretBox } from "../admin/totp.js";
 import type { SessionRepository } from "../sessions/sessions.types.js";
 import type { UserRepository } from "../users/users.repository.js";
@@ -38,6 +47,7 @@ const TOKEN_TTL_MS: Record<TokenPurpose, number> = {
   reset_password: HOUR,
   guardian_consent: 7 * DAY,
   login_mfa: 5 * 60_000,
+  login_mfa_email: EMAIL_CODE_TTL_MS,
 };
 
 /** How long after a sign-in or a "confirm it's you" step a sensitive change is still allowed without asking again. */
@@ -143,6 +153,10 @@ export function createAuthService(deps: AuthDeps) {
       // Best effort: see AuthDeps.hooks.
     }
   };
+
+  // When an emailed two-step code was last requested, per account (a one-minute cool-down; each instance keeps its
+  // own list, and the shared per-address limiter on the route covers the rest).
+  const emailCodeSentAt = new Map<string, number>();
 
   // A real hash computed once, verified against when the account does not exist, so "no such user"
   // and "wrong password" cost the same time.
@@ -511,17 +525,30 @@ export function createAuthService(deps: AuthDeps) {
       return { kind: "session", ...result };
     },
 
-    /** Second step of a sign-in: the authenticator (or a recovery) code that goes with the one-time token. */
-    async loginMfa(mfaToken: string, code: string, ctx: RequestContext): Promise<LoginResult> {
+    /**
+     * Second step of a sign-in: a code that goes with the one-time token. Three ways to give it, all behind the
+     * same lock-out: the authenticator app's 6 digits, one of the recovery codes, or (`method: "email"`) the
+     * 6 digits emailed by `sendMfaEmailCode`.
+     */
+    async loginMfa(
+      mfaToken: string,
+      code: string,
+      ctx: RequestContext,
+      method: "code" | "email" = "code",
+    ): Promise<LoginResult> {
       const hash = hashToken(mfaToken);
       const userId = await tokens.peek("login_mfa", hash, now());
       const user = userId === null ? null : await users.findById(userId);
       if (user === null || user.deletedAt !== undefined || !isActive(user)) throw invalidToken();
 
-      const result = await checkSecondFactor({ users, secretBox: deps.secretBox, now }, user, code);
+      const result =
+        method === "email"
+          ? await checkEmailCode({ users, tokens, now }, user, code)
+          : await checkSecondFactor({ users, secretBox: deps.secretBox, now }, user, code);
       if (!result.ok) {
         await record("auth.mfa.failure", ctx, "failure", user.id, {
-          reason: result.locked ? "locked" : "code",
+          reason: result.locked ? "locked" : result.alreadyUsed === true ? "reused" : "code",
+          detail: method,
         });
         throw secondFactorError(result);
       }
@@ -529,11 +556,52 @@ export function createAuthService(deps: AuthDeps) {
       if ((await tokens.consume("login_mfa", hash, now())) === null) throw invalidToken();
       const session = await openSession(user, ctx, now());
       await record("auth.mfa.login", ctx, "success", user.id, {
-        detail: result.usedRecoveryCode
-          ? `recovery code, ${String(result.recoveryLeft)} left`
-          : "app",
+        detail:
+          method === "email"
+            ? "email code"
+            : result.usedRecoveryCode
+              ? `recovery code, ${String(result.recoveryLeft)} left`
+              : "app",
       });
       return session;
+    },
+
+    /**
+     * Emails a one-time code to the account's verified address, for a person who is at the second step of a sign-in
+     * and cannot use their authenticator app or recovery codes. Needs the one-time sign-in token (so the password or
+     * connected account was already accepted). A new code can be requested once a minute; each works once for 10
+     * minutes. Returns the masked address the code went to.
+     */
+    async sendMfaEmailCode(mfaToken: string, ctx: RequestContext): Promise<{ sentTo: string }> {
+      const userId = await tokens.peek("login_mfa", hashToken(mfaToken), now());
+      const user = userId === null ? null : await users.findById(userId);
+      if (user === null || user.deletedAt !== undefined || !isActive(user)) throw invalidToken();
+      if (user.lockedUntil !== undefined && user.lockedUntil > now()) {
+        throw new AppError(
+          429,
+          "TOO_MANY_ATTEMPTS",
+          "Too many wrong codes. Wait about 15 minutes, then try again.",
+        );
+      }
+      const last = emailCodeSentAt.get(user.id);
+      if (last !== undefined && now().getTime() - last < EMAIL_CODE_RESEND_MS) {
+        throw new AppError(
+          429,
+          "TOO_MANY_REQUESTS",
+          "A code was just sent. Check your inbox (and spam), or wait a minute to ask for another.",
+        );
+      }
+      emailCodeSentAt.set(user.id, now().getTime());
+      const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+      await tokens.create({
+        userId: user.id,
+        purpose: "login_mfa_email",
+        tokenHash: emailCodeHash(user.id, code),
+        expiresAt: new Date(now().getTime() + TOKEN_TTL_MS["login_mfa_email"]),
+      });
+      await mailer.sendTwoStepCode(user.email, user.displayName, code);
+      await record("auth.mfa.email_code", ctx, "success", user.id);
+      return { sentTo: maskEmail(user.email) };
     },
 
     /**

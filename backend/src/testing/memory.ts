@@ -372,6 +372,7 @@ export interface SentMail {
     | "existing"
     | "internship"
     | "code"
+    | "twostep"
     | "alert"
     | "ops_alert"
     | "reminder"
@@ -410,6 +411,10 @@ export function memoryMailer(): Mailer & { sent: SentMail[] } {
     },
     sendPilotInvite(to, _name, code) {
       sent.push({ kind: "pilot_invite", to, code });
+      return Promise.resolve();
+    },
+    sendTwoStepCode(to, _name, code) {
+      sent.push({ kind: "twostep", to, code });
       return Promise.resolve();
     },
     sendOpsAlert(to, rule) {

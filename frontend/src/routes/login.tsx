@@ -14,6 +14,8 @@ import { PROVIDER_LABEL, failureWording, isProviderId, safeNext } from "@/lib/oa
 import type { ProviderId } from "@/lib/oauth";
 import { useRefreshSession } from "@/lib/session";
 
+type MfaMethod = "app" | "recovery" | "email";
+
 /** All optional, so every existing link to /login keeps working without them. */
 interface LoginSearch {
   error?: string;
@@ -52,6 +54,8 @@ function LoginPage() {
   const [mfaToken, setMfaToken] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState("");
   const [mfaBusy, setMfaBusy] = useState(false);
+  const [mfaMethod, setMfaMethod] = useState<MfaMethod>("app");
+  const [emailSentTo, setEmailSentTo] = useState<string | null>(null);
   const {
     register,
     watch,
@@ -102,81 +106,197 @@ function LoginPage() {
     }
   };
 
+  const resetSecondStep = (message: string | null) => {
+    setMfaToken(null);
+    setMfaCode("");
+    setMfaMethod("app");
+    setEmailSentTo(null);
+    setError(message === null ? null : { text: message, inactive: false });
+  };
+
+  const chooseMethod = (method: MfaMethod) => {
+    setMfaMethod(method);
+    setMfaCode("");
+    setError(null);
+  };
+
+  const sendEmailCode = async () => {
+    if (mfaToken === null) return;
+    setError(null);
+    setMfaBusy(true);
+    const result = await api.auth.loginMfaEmail(mfaToken);
+    setMfaBusy(false);
+    if (result.ok) {
+      setEmailSentTo(result.data.sentTo);
+      setMfaCode("");
+      return;
+    }
+    if (result.reason === "invalid_token") {
+      resetSecondStep("That took too long. Please sign in again.");
+      return;
+    }
+    setError({
+      text:
+        result.reason === "rate_limited"
+          ? "A code was just sent, or too many were asked for. Check your inbox (and spam folder), or wait a minute and try again."
+          : failureText(result.reason),
+      inactive: false,
+    });
+  };
+
   const submitCode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (mfaToken === null) return;
     setError(null);
     setMfaBusy(true);
     // "123 456" is fine: authenticator apps show codes with a space, and the API ignores it too.
-    const result = await api.auth.loginMfa(mfaToken, mfaCode.replace(/\s/g, ""));
+    const result = await api.auth.loginMfa(
+      mfaToken,
+      mfaCode.replace(/\s/g, ""),
+      mfaMethod === "email" ? "email" : "code",
+    );
     setMfaBusy(false);
     if (result.ok) {
       setMfaCode("");
       await goAfterSignIn();
       return;
     }
-    if (result.reason === "rejected" && result.code === "INVALID_TOKEN") {
+    if (result.reason === "invalid_token") {
       // The five minutes ran out: start again from the password.
-      setMfaToken(null);
-      setMfaCode("");
-      setError({ text: "That took too long. Please sign in again.", inactive: false });
+      resetSecondStep("That took too long. Please sign in again.");
       return;
     }
+    const wrong: Record<MfaMethod, string> = {
+      app: "That code is not right. Use the newest code from your app (check that your phone's clock is set automatically).",
+      recovery:
+        "That recovery code is not right, or it was already used. Each one works only once.",
+      email: "That code is not right or has expired. Ask for a new one below.",
+    };
     setError({
       text:
         result.reason === "rate_limited"
           ? "Too many wrong codes. Wait about 15 minutes, then try again."
-          : result.reason === "rejected" || result.reason === "validation"
-            ? "That code is not right. Use the newest code from your app (check that your phone's clock is set automatically), or one of your recovery codes."
-            : failureText(result.reason),
+          : result.reason === "rejected" && result.code === "CODE_ALREADY_USED"
+            ? "That code was already used. Wait for your app to show a new one (up to 30 seconds), then try again."
+            : result.reason === "rejected" || result.reason === "validation"
+              ? wrong[mfaMethod]
+              : failureText(result.reason),
       inactive: false,
     });
   };
 
   if (mfaToken !== null) {
+    const copy: Record<MfaMethod, { text: string; label: string; hint: string }> = {
+      app: {
+        text: "Open your authenticator app and enter the 6-digit code.",
+        label: "6-digit code",
+        hint: "The code changes every 30 seconds. Spaces are fine.",
+      },
+      recovery: {
+        text: "Enter one of the 10-character recovery codes you saved.",
+        label: "Recovery code",
+        hint: "Each recovery code works once. Dashes and capitals do not matter.",
+      },
+      email: {
+        text:
+          emailSentTo === null
+            ? "We will email a 6-digit code to the address on your account."
+            : `We sent a 6-digit code to ${emailSentTo}. It works once, for 10 minutes.`,
+        label: "Code from your email",
+        hint: "Nothing yet? Check your spam folder.",
+      },
+    };
+    const tabs: { id: MfaMethod; label: string }[] = [
+      { id: "app", label: "Authenticator app" },
+      { id: "recovery", label: "Recovery code" },
+      { id: "email", label: "Email me a code" },
+    ];
+    const showInput = mfaMethod !== "email" || emailSentTo !== null;
     return (
       <AuthShell
         eyebrow="Two-step verification"
-        title="Enter your code"
-        text="Open your authenticator app and enter the 6-digit code, or use a recovery code."
+        title="Verify it's you"
+        text="Choose how you want to confirm this sign-in."
         progress={0.8}
       >
+        <div
+          role="tablist"
+          aria-label="Verification method"
+          className="mb-5 grid grid-cols-3 gap-1 rounded-lg bg-muted p-1 text-xs font-medium"
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={mfaMethod === tab.id}
+              onClick={() => chooseMethod(tab.id)}
+              className={`rounded-md px-2 py-2 transition ${
+                mfaMethod === tab.id
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <p className="mb-4 text-sm text-muted-foreground">{copy[mfaMethod].text}</p>
         <form onSubmit={(e) => void submitCode(e)} noValidate className="space-y-4">
-          <Field label="Code">
-            <input
-              autoFocus
-              inputMode="text"
-              autoComplete="one-time-code"
-              autoCapitalize="characters"
-              spellCheck={false}
-              value={mfaCode}
-              maxLength={24}
-              onChange={(e) => setMfaCode(e.target.value)}
-              className={`${inputClass} font-mono tracking-widest`}
-            />
-          </Field>
-          <p className="text-xs text-muted-foreground">
-            Lost your phone? Type one of your 10-character recovery codes instead. Each works once.
-          </p>
+          {mfaMethod === "email" && (
+            <Button
+              type="button"
+              variant={emailSentTo === null ? "gold" : "outline"}
+              className="w-full"
+              disabled={mfaBusy}
+              onClick={() => void sendEmailCode()}
+            >
+              {mfaBusy && emailSentTo === null
+                ? "Sending…"
+                : emailSentTo === null
+                  ? "Send me a code"
+                  : "Send a new code"}
+            </Button>
+          )}
+          {showInput && (
+            <>
+              <Field label={copy[mfaMethod].label}>
+                <input
+                  key={mfaMethod}
+                  autoFocus
+                  inputMode={mfaMethod === "recovery" ? "text" : "numeric"}
+                  autoComplete="one-time-code"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  value={mfaCode}
+                  maxLength={mfaMethod === "recovery" ? 24 : 12}
+                  onChange={(e) => setMfaCode(e.target.value)}
+                  className={`${inputClass} font-mono tracking-widest`}
+                />
+              </Field>
+              <p className="text-xs text-muted-foreground">{copy[mfaMethod].hint}</p>
+            </>
+          )}
           {error && <Notice kind="error">{error.text}</Notice>}
-          <Button
-            type="submit"
-            variant="gold"
-            size="lg"
-            className="w-full"
-            disabled={mfaBusy || mfaCode.replace(/\s/g, "").length < 6}
-          >
-            {mfaBusy ? "Checking…" : "Verify and sign in"}
-          </Button>
+          {showInput && (
+            <Button
+              type="submit"
+              variant="gold"
+              size="lg"
+              className="w-full"
+              disabled={
+                mfaBusy ||
+                mfaCode.replace(/[\s-]/g, "").length < (mfaMethod === "recovery" ? 10 : 6)
+              }
+            >
+              {mfaBusy ? "Checking…" : "Verify and sign in"}
+            </Button>
+          )}
           <p className="text-center text-sm text-muted-foreground">
             <button
               type="button"
               className="font-medium text-primary underline"
-              onClick={() => {
-                setMfaToken(null);
-                setMfaCode("");
-                setError(null);
-              }}
+              onClick={() => resetSecondStep(null)}
             >
               Back to sign in
             </button>
