@@ -24,6 +24,9 @@ FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc12928
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=4000
+# The pinned base image can lag behind Alpine's security fixes. Apply them here, so a published fix does not
+# wait for a new base image (the CI scan fails on High and Critical findings that have one).
+RUN apk upgrade --no-cache
 # The server needs only the `node` binary. Removing the package managers shrinks what an attacker finds
 # inside the container, and what the scanner has to report on.
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* \

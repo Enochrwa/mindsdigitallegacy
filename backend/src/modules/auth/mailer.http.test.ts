@@ -79,13 +79,13 @@ describe("sendCheckMail", () => {
     const result = await sendCheckMail(
       {
         provider: "brevo",
-        apiKey: "test-key-1234567890",
+        apiKey: base.apiKey,
         fromEmail: "no-reply@example.rw",
         fromName: "MDL",
         webBaseUrl: "https://example.rw",
       },
       "someone@example.rw",
-      () => Promise.resolve(new Response("bad key test-key-1234567890", { status: 401 })),
+      () => Promise.resolve(new Response(`bad key ${base.apiKey}`, { status: 401 })),
     );
     expect(result).toEqual({ ok: false, status: 401, reply: "bad key [key]" });
   });
