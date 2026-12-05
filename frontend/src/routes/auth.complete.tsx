@@ -13,6 +13,14 @@ import { KEYS, completeFailureWording, oauthApi } from "@/lib/oauth";
 import { usernameProblem } from "@/lib/profile";
 import { looksLikeCode, normaliseCode, recalledCode, forgetCode } from "@/lib/referrals";
 import { useRefreshSession } from "@/lib/session";
+import { InviteField, PilotWaitlist } from "@/components/auth/InviteField";
+import {
+  forgetInvite,
+  inviteBody,
+  inviteFromAddress,
+  recalledInvite,
+  usePilotStatus,
+} from "@/lib/pilot";
 
 export const Route = createFileRoute("/auth/complete")({
   head: authHead("Finish signing up"),
@@ -44,6 +52,10 @@ function CompletePage() {
   const [age, setAge] = useState<"" | "under_16" | "16_plus">("");
   const [guardian, setGuardian] = useState("");
   const [referral, setReferral] = useState("");
+  // Pilot: the invitation code was kept for this tab when the person opened their link.
+  const pilot = usePilotStatus();
+  const inviteOnly = pilot.data?.inviteOnly === true;
+  const [invite, setInvite] = useState("");
   const [consent, setConsent] = useState(false);
   const [code, setCode] = useState("");
   const [stage, setStage] = useState<"form" | "code" | "guardian">("form");
@@ -52,6 +64,7 @@ function CompletePage() {
 
   useEffect(() => {
     setReferral(recalledCode());
+    setInvite(recalledInvite() || inviteFromAddress(window.location.search));
   }, []);
   // Start from a username made from the provider's name, unless the person has already typed one.
   const suggested = pending.data?.suggestedUsername ?? "";
@@ -93,6 +106,7 @@ function CompletePage() {
       consent: true,
       privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
       ...(looksLikeCode(referral) ? { referralCode: normaliseCode(referral) } : {}),
+      ...inviteBody(inviteOnly, invite),
     });
     setBusy(false);
     if (!r.ok) {
@@ -102,6 +116,7 @@ function CompletePage() {
           : completeFailureWording(r.reason === "rejected" ? r.code : undefined, r.reason),
       );
     }
+    forgetInvite();
     if (r.data.status === "signed_in") return void signedIn();
     if (r.data.status === "guardian_pending") return setStage("guardian");
     setStage("code");
@@ -239,7 +254,10 @@ function CompletePage() {
               </span>
             </Field>
           )}
-          <Field label="Invite code (optional)">
+          {inviteOnly && (
+            <InviteField value={invite} onChange={setInvite} full={pilot.data?.full === true} />
+          )}
+          <Field label="Friend's invite code (optional)">
             <input
               autoComplete="off"
               autoCapitalize="characters"
@@ -273,6 +291,11 @@ function CompletePage() {
             {busy ? "Working…" : info.needsCode ? "Send me a code" : "Create my account"}
           </Button>
         </form>
+      )}
+      {inviteOnly && stage === "form" && (
+        <div className="mt-6">
+          <PilotWaitlist open={pilot.data?.full === true} />
+        </div>
       )}
     </AuthShell>
   );

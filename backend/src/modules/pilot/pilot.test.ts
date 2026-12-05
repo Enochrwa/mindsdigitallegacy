@@ -225,6 +225,7 @@ describe("feedback", () => {
       t.api.post("/api/v1/feedback").set(CSRF).set("Cookie", l.cookie).send(b);
     expect((await post(body)).status).toBe(201);
     expect((await post({ ...body, path: "https://evil.example/x" })).status).toBe(400);
+    expect((await post({ ...body, path: "//evil.example" })).status).toBe(400);
     expect((await post({ ...body, extra: true })).status).toBe(400);
     expect((await post({ ...body, message: "no" })).status).toBe(400);
     expect((await post({ ...body, rating: 6 })).status).toBe(400);

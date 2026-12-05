@@ -7,7 +7,7 @@ import { FEEDBACK_CATEGORIES, FEEDBACK_STATUSES } from "./feedback.types.js";
 import type { Feedback, FeedbackRepository } from "./feedback.types.js";
 
 /** A page path of this site: letters, digits and a few separators. No query string, no other site's address. */
-const PATH = /^\/[A-Za-z0-9/_\-.$]{0,150}$/;
+const PATH = /^\/(?!\/)[A-Za-z0-9/_\-.$]{0,150}$/;
 
 export const feedbackSchema = z.strictObject({
   category: z.enum(FEEDBACK_CATEGORIES),

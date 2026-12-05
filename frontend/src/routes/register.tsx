@@ -14,6 +14,17 @@ import { ACCOUNT_CATEGORIES, PRIVACY_NOTICE_VERSION, api } from "@/lib/api";
 import { isCountryCode } from "@/lib/countries";
 import { usernameProblem } from "@/lib/profile";
 import { forgetCode, looksLikeCode, normaliseCode, recalledCode } from "@/lib/referrals";
+import { InviteField, PilotWaitlist } from "@/components/auth/InviteField";
+import {
+  forgetInvite,
+  inviteBody,
+  usePilotStatus,
+  inviteFailureWording,
+  inviteFromAddress,
+  normaliseInvite,
+  recalledInvite,
+  rememberInvite,
+} from "@/lib/pilot";
 
 export const Route = createFileRoute("/register")({
   head: authHead("Create your account"),
@@ -88,6 +99,15 @@ function RegisterPage() {
     const remembered = recalledCode();
     if (remembered) setValue("referralCode", remembered);
   }, [setValue]);
+  // Pilot: a link from an invitation (`/register?invite=CODE`) fills the code in and keeps it for this tab.
+  const pilot = usePilotStatus();
+  const inviteOnly = pilot.data?.inviteOnly === true;
+  const [invite, setInvite] = useState("");
+  useEffect(() => {
+    const fromLink = inviteFromAddress(window.location.search);
+    if (fromLink) rememberInvite(fromLink);
+    setInvite(fromLink || recalledInvite());
+  }, []);
   const under16 = watch("ageBracket") === "under_16";
   const password = watch("password");
   const [name, mail, age, consent] = [
@@ -109,6 +129,10 @@ function RegisterPage() {
 
   const onSubmit = async (values: Values) => {
     setError(null);
+    if (inviteOnly && normaliseInvite(invite) === undefined) {
+      setError(inviteFailureWording("INVITE_REQUIRED"));
+      return;
+    }
     const result = await api.auth.register({
       email: values.email,
       password: values.password,
@@ -126,11 +150,13 @@ function RegisterPage() {
       ...(values.referralCode && looksLikeCode(values.referralCode)
         ? { referralCode: normaliseCode(values.referralCode) }
         : {}),
+      ...inviteBody(inviteOnly, invite),
       consent: true,
       privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
     });
     if (result.ok) {
       forgetCode();
+      forgetInvite();
       setDone({ email: values.email, needsGuardian: values.ageBracket === "under_16" });
       return;
     }
@@ -149,6 +175,13 @@ function RegisterPage() {
         }
       }
       if (Object.keys(mapped).length > 0) return;
+    }
+    if (
+      result.reason === "rejected" &&
+      (result.code === "INVITE_REQUIRED" || result.code === "COHORT_FULL")
+    ) {
+      setError(inviteFailureWording(result.code));
+      return;
     }
     if (result.reason === "rejected" && result.code === "REGISTRATION_CLOSED") {
       setError("New registrations are paused for now. Please try again later.");
@@ -265,7 +298,10 @@ function RegisterPage() {
             </Field>
           </div>
         </details>
-        <Field label="Invite code (optional)" error={errors.referralCode?.message}>
+        {inviteOnly && (
+          <InviteField value={invite} onChange={setInvite} full={pilot.data?.full === true} />
+        )}
+        <Field label="Friend's invite code (optional)" error={errors.referralCode?.message}>
           <input
             autoComplete="off"
             autoCapitalize="characters"
@@ -304,6 +340,11 @@ function RegisterPage() {
           </Link>
         </p>
       </form>
+      {inviteOnly && (
+        <div className="mt-6">
+          <PilotWaitlist open={pilot.data?.full === true} />
+        </div>
+      )}
     </AuthShell>
   );
 }

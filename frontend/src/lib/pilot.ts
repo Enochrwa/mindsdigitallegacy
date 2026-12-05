@@ -1,4 +1,7 @@
-/** Helpers for the pilot cohort (Sprint 7): invitation links and the "paste a list" box. */
+import { useQuery } from "@tanstack/react-query";
+import { request } from "./api";
+
+/** Helpers for the pilot cohort (Sprint 7): invitation links, the "paste a list" box and the sign-up check. */
 
 /** Matches the API's invitation codes: 8 characters, no look-alikes (0 O 1 I L). */
 export const INVITE_CODE = /^[2-9A-HJKMNP-Z]{8}$/;
@@ -58,4 +61,72 @@ export function parseInviteLines(text: string): ParsedInvites {
   if (entries.length > MAX_INVITES_AT_ONCE)
     problems.push(`At most ${String(MAX_INVITES_AT_ONCE)} invitations at a time.`);
   return { entries, problems };
+}
+
+// ------------------------------------------------------------------ the sign-up side
+
+export interface PilotStatus {
+  inviteOnly: boolean;
+  /** Every place is taken. Nothing else about the count is shown. */
+  full: boolean;
+}
+
+export const pilotApi = {
+  status: () => request<PilotStatus>("GET", "/pilot"),
+  /** Does this code look usable? The answer never says why a bad code is bad. */
+  check: (code: string) => request<{ valid: boolean }>("POST", "/pilot/invite/check", { code }),
+};
+
+const INVITE_KEY = "mdl.invite";
+
+/** Kept for the tab only (sessionStorage), so a social sign-in round trip does not lose it. */
+export function rememberInvite(code: string): void {
+  try {
+    const clean = normaliseInvite(code);
+    if (clean !== undefined) sessionStorage.setItem(INVITE_KEY, clean);
+  } catch {
+    /* storage unavailable: the code can still be typed in by hand */
+  }
+}
+export function recalledInvite(): string {
+  try {
+    return normaliseInvite(sessionStorage.getItem(INVITE_KEY)) ?? "";
+  } catch {
+    return "";
+  }
+}
+export function forgetInvite(): void {
+  try {
+    sessionStorage.removeItem(INVITE_KEY);
+  } catch {
+    /* nothing to forget */
+  }
+}
+/** A code from the address bar (`?invite=`), if there is a usable one. */
+export function inviteFromAddress(search: string): string {
+  return normaliseInvite(new URLSearchParams(search).get("invite")) ?? "";
+}
+
+export function inviteFailureWording(code: string | undefined): string {
+  if (code === "COHORT_FULL")
+    return "The pilot group is full for now. Join the waiting list below and we will write to you when a place opens.";
+  return "Sign-up is open to invited learners during our pilot. Check the code from your invitation, or join the waiting list below.";
+}
+
+/** What the sign-up pages need to know about the pilot. Cached for a minute: it changes rarely. */
+export function usePilotStatus() {
+  return useQuery({
+    queryKey: ["pilot"],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const r = await pilotApi.status();
+      return r.ok ? r.data : null;
+    },
+  });
+}
+
+/** `{ inviteCode }` to spread into a sign-up request, or nothing when no invitation applies. */
+export function inviteBody(inviteOnly: boolean, raw: string): { inviteCode?: string } {
+  const code = inviteOnly ? normaliseInvite(raw) : undefined;
+  return code === undefined ? {} : { inviteCode: code };
 }

@@ -73,6 +73,9 @@ export function failureFor(status: number, body: ErrorEnvelope): ApiFailure {
       code,
       problems: [],
     };
+  // Sign-up during the pilot: the page needs the code to say what to do next (invitation or waiting list).
+  if (status === 403 && (code === "INVITE_REQUIRED" || code === "COHORT_FULL"))
+    return { ok: false, reason: "rejected", status, code, problems: [] };
   if (status === 403) return { ok: false, reason: "forbidden" };
   if (status === 429) return { ok: false, reason: "rate_limited" };
   if (status >= 400 && status < 500 && typeof code === "string")
@@ -212,6 +215,8 @@ export interface RegisterInput {
   organization?: string;
   city?: string;
   referralCode?: string;
+  /** Single-use pilot invitation. Only needed while sign-up is by invitation. */
+  inviteCode?: string;
   /** Accepting the Terms of Service and the Privacy Notice. */
   consent: true;
   privacyNoticeVersion: string;

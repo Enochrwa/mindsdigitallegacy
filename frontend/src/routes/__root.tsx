@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { SiteHeader, SiteFooter } from "@/components/site/Layout";
 import { Toaster } from "@/components/ui/sonner";
+import { FeedbackWidget } from "@/components/site/FeedbackWidget";
 
 function NotFoundComponent() {
   return (
@@ -150,6 +151,7 @@ function RootComponent() {
         <Outlet />
       </main>
       <SiteFooter />
+      <FeedbackWidget />
       <Toaster />
     </QueryClientProvider>
   );

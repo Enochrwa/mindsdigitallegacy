@@ -6,6 +6,7 @@
 import type { AccountCategory } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 import { BASE_URL, request } from "./api";
+import { inviteFailureWording } from "./pilot";
 
 export const PROVIDER_IDS = ["google", "microsoft", "github", "facebook", "linkedin"] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
@@ -76,6 +77,7 @@ export const oauthApi = {
     consent: true;
     privacyNoticeVersion: string;
     referralCode?: string;
+    inviteCode?: string;
   }) =>
     request<{ status: "signed_in" | "guardian_pending" | "code_sent"; email?: string }>(
       "POST",
@@ -148,6 +150,9 @@ export function completeFailureWording(code: string | undefined, reason: string)
       return "That username is not available. Choose another.";
     case "REGISTRATION_CLOSED":
       return "New sign-ups are paused for a short while. Please try again later.";
+    case "INVITE_REQUIRED":
+    case "COHORT_FULL":
+      return inviteFailureWording(code);
     default:
       break;
   }
