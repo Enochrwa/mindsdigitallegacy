@@ -601,11 +601,6 @@ function DetailsForm({ course, canWrite }: { course: Course; canWrite: boolean }
   if (outcomeList.length > 12) issues.push("At most 12 outcomes.");
   if (cleanInstructors.some((i) => i.name === "" || i.title === ""))
     issues.push("Each instructor needs a name and a title.");
-  if (
-    policy.type === "referral" &&
-    (!Number.isInteger(policy.threshold) || policy.threshold < 1 || policy.threshold > 50)
-  )
-    issues.push("Friends needed must be 1 to 50.");
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -766,21 +761,17 @@ function DetailsForm({ course, canWrite }: { course: Course; canWrite: boolean }
               </select>
             </Field>
             {policy.type === "referral" && (
-              <Field
-                label="Friends needed"
-                hint="With an A/B test on in Settings, each referrer's assigned number applies instead."
-              >
-                <input
-                  className={inputCls}
-                  type="number"
-                  min={1}
-                  max={50}
-                  value={Number.isFinite(policy.threshold) ? policy.threshold : ""}
-                  onChange={(e) =>
-                    setPolicy({ type: "referral", threshold: e.target.valueAsNumber })
-                  }
-                />
-              </Field>
+              <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+                <p className="font-medium">How many friends?</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  One number for the whole platform, set in{" "}
+                  <Link to="/admin/settings" className="underline">
+                    Settings
+                  </Link>
+                  . When the A/B test is on, each referrer keeps the number they were assigned.
+                  Inviting enough friends unlocks every course that uses this rule.
+                </p>
+              </div>
             )}
           </div>
           <fieldset className="mt-4">

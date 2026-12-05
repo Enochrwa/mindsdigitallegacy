@@ -55,6 +55,22 @@ export function checkEnv(env) {
     );
   }
 
+  // Link previews need absolute image addresses, so they need to know the public address of the site.
+  const siteUrl = (env["VITE_SITE_URL"] ?? "").trim();
+  if (siteUrl !== "") {
+    if (!/^https:\/\/[^/\s]+$/i.test(siteUrl) && !LOCAL.test(siteUrl)) {
+      errors.push(
+        `VITE_SITE_URL must be the public https address with no path or trailing slash, for example https://mdl.rw (got "${siteUrl}").`,
+      );
+    } else if (production && LOCAL.test(siteUrl)) {
+      errors.push(`VITE_SITE_URL points at this computer ("${siteUrl}") in a production build.`);
+    }
+  } else if (production) {
+    warnings.push(
+      "VITE_SITE_URL is not set: shared links will show no preview image. Set it to the public https address of the site.",
+    );
+  }
+
   const api =
     proxy !== ""
       ? `proxied to ${proxy}`

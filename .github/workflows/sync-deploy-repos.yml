@@ -1,13 +1,13 @@
 name: Sync deployment repositories
 
-# Keeps github.com/Enochrwa/MDLBackend (Render) and MDLFrontend (Vercel) identical to backend/ and frontend/.
+# Manual check that github.com/Enochrwa/MDLBackend (Render) and MDLFrontend (Vercel) match backend/ and frontend/.
 # Needs one repository secret, DEPLOY_SYNC_TOKEN: a fine-grained personal access token with
 # "Contents: Read and write" on MDLBackend and MDLFrontend only. Until it exists this workflow warns and stops.
 
 on:
-  push:
-    branches: [main]
-    paths: ["backend/**", "frontend/**", "scripts/sync-deploy-repos.sh", ".github/workflows/sync-deploy-repos.yml"]
+  # Releases are made by deploy.yml (staging first, production after approval). This workflow no longer pushes on
+  # every commit to main: that would deploy production without anyone approving it. It stays as a manual
+  # "are the deployment repositories identical to the monorepo?" check.
   workflow_dispatch:
 
 permissions:
@@ -37,12 +37,7 @@ jobs:
           else
             echo "present=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Push the difference to MDLBackend and MDLFrontend
-        if: steps.token.outputs.present == 'true'
-        env:
-          DEPLOY_SYNC_TOKEN: ${{ secrets.DEPLOY_SYNC_TOKEN }}
-        run: scripts/sync-deploy-repos.sh --push
-      - name: Verify nothing differs afterwards
+      - name: Report whether MDLBackend and MDLFrontend match this commit
         if: steps.token.outputs.present == 'true'
         env:
           DEPLOY_SYNC_TOKEN: ${{ secrets.DEPLOY_SYNC_TOKEN }}

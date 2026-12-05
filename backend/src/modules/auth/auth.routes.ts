@@ -26,6 +26,8 @@ interface Deps {
   emailCodeLimiter?: RequestHandler;
   /** Emergency switch from settings: false refuses new sign-ups. */
   registrationOpen?: () => Promise<boolean>;
+  /** Pilot: refuses a sign-up without a usable invitation (see modules/pilot). */
+  pilotPrecheck?: (inviteCode: string | undefined) => Promise<void>;
 }
 
 export function createAuthRouter({
@@ -35,6 +37,7 @@ export function createAuthRouter({
   limiter,
   emailCodeLimiter,
   registrationOpen,
+  pilotPrecheck,
 }: Deps): Router {
   const router = Router();
   const ctx = (req: Parameters<typeof contextOf>[0], res: Parameters<typeof getRequestId>[0]) =>
@@ -49,7 +52,9 @@ export function createAuthRouter({
         "New sign-ups are paused for a short while. Please try again later.",
       );
     }
-    await auth.register(registerSchema.parse(req.body), ctx(req, res));
+    const input = registerSchema.parse(req.body);
+    await pilotPrecheck?.(input.inviteCode);
+    await auth.register(input, ctx(req, res));
     res.status(202).json({
       status: "check_your_email",
       message: "If this address can be registered, we have sent a verification link.",

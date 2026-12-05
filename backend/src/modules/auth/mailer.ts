@@ -28,6 +28,8 @@ export interface Mailer {
     kind: SecurityNotice,
     detail?: string,
   ): Promise<void>;
+  /** Pilot invitation (Sprint 7). Fixed text; the link carries the single-use code. */
+  sendPilotInvite(to: string, name: string, code: string): Promise<void>;
   /** To the founders: a rule name and a count (modules/ops/alerts.ts), never personal data. */
   sendOpsAlert(to: string, rule: string, summary: string): Promise<void>;
   /** Fixed-text status mail about an internship application. Links to the signed-in page, never carries details. */
@@ -88,6 +90,7 @@ export function createLogMailer(logger: Logger, webBaseUrl: string, production: 
       emit("guardian_consent", `/guardian-consent?token=${token}`),
     sendExistingAccountNotice: () => emit("existing_account"),
     sendOpsAlert: (_to, rule) => emit(`ops_alert_${rule}`),
+    sendPilotInvite: (_to, _name, code) => emit("pilot_invite", `/register?invite=${code}`),
     sendEmailChangeVerification: (_to, token) =>
       emit("change_email", `/confirm-email-change?token=${token}`),
     sendSecurityNotice: (_to, _name, kind) => emit(`security_${kind}`),

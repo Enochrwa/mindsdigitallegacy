@@ -91,6 +91,11 @@ export type AuditAction =
   | "auth.oauth.link"
   | "auth.oauth.unlink"
   | "auth.oauth.failure"
+  | "pilot.admitted"
+  | "pilot.invite.create"
+  | "pilot.invite.revoke"
+  | "pilot.invite.send"
+  | "admin.feedback.update"
   | "system.account.purge";
 
 export interface AuditEvent {

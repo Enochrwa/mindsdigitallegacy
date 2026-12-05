@@ -44,6 +44,25 @@ describe("referral growth loop", () => {
     expect(done.unlocked).toBe(true);
   });
 
+  it("uses the platform threshold whatever number a course row carries (ADR-0002)", async () => {
+    const t = harness();
+    // An old course row says 1 friend; the platform setting says 2. The platform setting wins.
+    for (const course of t.catalogueData.courses) {
+      course.unlockPolicy = { type: "referral", threshold: 1 };
+    }
+    const stored = await t.growth.settings.get();
+    const next = structuredClone(stored.settings);
+    next.referral.threshold = 2;
+    await t.growth.settings.save(next, stored.version, "test", new Date());
+
+    const r = await referrerWithCode(t);
+    expect((await me(t, r.cookie)).threshold).toBe(2);
+    await t.signUp("one@example.rw", { referralCode: r.code });
+    expect((await me(t, r.cookie)).unlocked).toBe(false);
+    await t.signUp("two@example.rw", { referralCode: r.code });
+    expect((await me(t, r.cookie)).unlocked).toBe(true);
+  });
+
   it("does not count an invitee until their email is verified", async () => {
     const t = harness();
     const r = await referrerWithCode(t);

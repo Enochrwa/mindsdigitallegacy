@@ -231,6 +231,40 @@ function SettingsForm({ stored }: { stored: StoredSettings }) {
             )}
           </Panel>
 
+          <Panel
+            title="Pilot group"
+            description="Sign-up by invitation for the first small cohort (see the Pilot page)."
+          >
+            <Toggle
+              label="Sign-up by invitation only"
+              hint="When on, a new account needs a single-use invitation code. Existing learners and staff are not affected."
+              checked={draft.pilot.inviteOnly}
+              onChange={(inviteOnly) =>
+                setDraft({ ...draft, pilot: { ...draft.pilot, inviteOnly } })
+              }
+            />
+            <Field
+              label="Places in the group"
+              hint="Used invitations beyond this number are refused, even if more invitations were sent."
+              error={issues["capacity"]}
+              className="mt-3 max-w-xs"
+            >
+              <input
+                className={inputCls}
+                type="number"
+                min={1}
+                max={5000}
+                value={num(draft.pilot.capacity)}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    pilot: { ...draft.pilot, capacity: e.target.valueAsNumber },
+                  })
+                }
+              />
+            </Field>
+          </Panel>
+
           <Panel title="Site announcement" description="A short banner shown to everyone.">
             <Toggle
               label="Show the banner"

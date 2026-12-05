@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHero } from "@/components/site/Layout";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/api";
+import { LEGAL, isApproved, legalSubtitle } from "@/lib/legal";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
@@ -18,13 +19,15 @@ export const Route = createFileRoute("/terms")({
       <PageHero
         eyebrow="Terms"
         title="Terms of Service"
-        text={`Version ${PRIVACY_NOTICE_VERSION}. Draft pending legal review.`}
+        text={legalSubtitle(PRIVACY_NOTICE_VERSION, LEGAL.terms)}
       />
       <section className="container-mdl prose max-w-3xl space-y-6 py-16 text-muted-foreground">
-        <p className="rounded-md border border-accent/40 bg-accent/10 p-4 text-sm text-foreground">
-          These terms are a plain-language working draft. They have not yet been reviewed by a
-          Rwandan lawyer. Do not rely on them as final.
-        </p>
+        {!isApproved(LEGAL.terms) && (
+          <p className="rounded-md border border-accent/40 bg-accent/10 p-4 text-sm text-foreground">
+            These terms are a plain-language working draft. They have not yet been reviewed by a
+            Rwandan lawyer. Do not rely on them as final.
+          </p>
+        )}
         <div>
           <h2 className="text-xl font-bold text-primary">Your account</h2>
           <ul className="mt-2 list-disc space-y-1 pl-6">

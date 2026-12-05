@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { SectionTitle } from "@/components/site/Layout";
 import { pillars, services, sectors } from "@/lib/content";
 import { Pattern } from "@/components/brand/Pattern";
+import { previewMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -20,8 +21,12 @@ export const Route = createFileRoute("/")({
         property: "og:description",
         content: "Empowering Digital Skills, Simplifying Your Daily Work.",
       },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      ...previewMeta({
+        title: "Minds Digital Legacy (MDL)",
+        description: "Empowering Digital Skills, Simplifying Your Daily Work.",
+        card: "default",
+        path: "/",
+      }),
     ],
   }),
   component: Home,

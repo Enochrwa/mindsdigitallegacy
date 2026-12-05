@@ -1,0 +1,108 @@
+name: Deploy
+
+# Every push to main goes to STAGING by itself. PRODUCTION waits for a person to approve it (the "production"
+# environment has required reviewers, see docs/12-deployment.md section 12). Nothing here builds the app: the
+# deployment repositories are copies of backend/ and frontend/, and Render and Vercel build them. That is why the
+# check after each deploy is a real smoke test of the running site, not a comparison of files.
+#
+# Credentials: Render and Vercel offer no GitHub OIDC login, so the only credential is DEPLOY_SYNC_TOKEN, a
+# fine-grained token limited to the two deployment repositories. It is stored as an ENVIRONMENT secret (once in
+# "staging", once in "production"), so a job that was never approved cannot read it. Where a host later supports
+# OIDC, replace the token here and delete the secrets.
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", "frontend/**", "scripts/**", ".github/workflows/deploy.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time. A newer push replaces an older one that is still waiting for approval, so the person
+# approving never has to choose between stale versions.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    name: Staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_WEB_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Check the token exists
+        id: token
+        env:
+          DEPLOY_SYNC_TOKEN: ${{ secrets.DEPLOY_SYNC_TOKEN }}
+        run: |
+          if [ -z "$DEPLOY_SYNC_TOKEN" ]; then
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Nothing was deployed::Add the DEPLOY_SYNC_TOKEN secret to the staging environment (Settings > Environments > staging). See docs/12-deployment.md section 12."
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Copy to the staging branch of both deployment repositories
+        if: steps.token.outputs.present == 'true'
+        env:
+          DEPLOY_SYNC_TOKEN: ${{ secrets.DEPLOY_SYNC_TOKEN }}
+        run: scripts/sync-deploy-repos.sh --push --branch staging
+      - name: Smoke test staging
+        if: steps.token.outputs.present == 'true' && vars.STAGING_API_URL != ''
+        env:
+          API: ${{ vars.STAGING_API_URL }}
+          WEB: ${{ vars.STAGING_WEB_URL }}
+        run: node scripts/smoke.mjs --api "$API" ${WEB:+--web "$WEB"} --wait 420
+
+  production:
+    name: Production (needs approval)
+    needs: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The reviewers rule on this environment is what stops the job here until someone approves.
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_WEB_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Check the token exists
+        id: token
+        env:
+          DEPLOY_SYNC_TOKEN: ${{ secrets.DEPLOY_SYNC_TOKEN }}
+        run: |
+          if [ -z "$DEPLOY_SYNC_TOKEN" ]; then
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Nothing was deployed::Add the DEPLOY_SYNC_TOKEN secret to the production environment. See docs/12-deployment.md section 12."
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Copy to the main branch of both deployment repositories (this is the release)
+        if: steps.token.outputs.present == 'true'
+        env:
+          DEPLOY_SYNC_TOKEN: ${{ secrets.DEPLOY_SYNC_TOKEN }}
+        run: scripts/sync-deploy-repos.sh --push --branch main
+      - name: Smoke test production
+        if: steps.token.outputs.present == 'true' && vars.PRODUCTION_API_URL != ''
+        env:
+          API: ${{ vars.PRODUCTION_API_URL }}
+          WEB: ${{ vars.PRODUCTION_WEB_URL }}
+        run: node scripts/smoke.mjs --api "$API" ${WEB:+--web "$WEB"} --wait 420
+      - name: If the smoke test failed, say how to go back
+        if: failure()
+        run: |
+          echo "::error title=Production smoke test failed::Run the 'Rollback' workflow with the last good tag or commit. Steps: docs/12-deployment.md section 12."

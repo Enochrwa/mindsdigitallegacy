@@ -10,6 +10,7 @@ import { createSecretBox } from "../modules/admin/totp.js";
 import { memoryGrowthDeps } from "./memory.growth.js";
 import { memoryInternshipDeps } from "./memory.internships.js";
 import { memoryOAuthIdentities } from "./memory.oauth.js";
+import { memoryFeedback, memoryPilotInvites } from "./memory.pilot.js";
 import { PROVIDER_IDS, PROVIDER_LABEL } from "../modules/oauth/oauth.types.js";
 import type { ProviderAdapter, ProviderId } from "../modules/oauth/oauth.types.js";
 import {
@@ -168,6 +169,8 @@ const app = createApp({
   entitlements: growth.entitlements,
   unlockCodes: growth.unlockCodes,
   settings: growth.settings,
+  pilotInvites: memoryPilotInvites(),
+  feedback: memoryFeedback(),
   users,
   sessions: memorySessions(),
   authTokens: memoryAuthTokens(),

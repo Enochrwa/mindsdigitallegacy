@@ -74,6 +74,8 @@ export interface ProgressRepository {
   find(userId: string, lessonId: string): Promise<LessonProgress | null>;
   listForCourse(userId: string, courseId: string): Promise<LessonProgress[]>;
   listForUser(userId: string): Promise<LessonProgress[]>;
+  /** Learners who have opened at least one lesson, per course id. For the pilot readout. */
+  startedByCourse(): Promise<Record<string, number>>;
   /** Creates or updates one row per learner and lesson. Completion is only ever set or cleared by `completed`. */
   save(input: {
     userId: string;

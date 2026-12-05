@@ -30,14 +30,18 @@ import { Route as ResendVerificationRouteImport } from './routes/resend-verifica
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SectorsRouteImport } from './routes/sectors'
 import { Route as ServicesRouteImport } from './routes/services'
+import { Route as StatusRouteImport } from './routes/status'
 import { Route as SupervisorRouteImport } from './routes/supervisor'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AccountInternshipsRouteImport } from './routes/account_.internships'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAuditRouteImport } from './routes/admin.audit'
 import { Route as AdminEnrolmentsRouteImport } from './routes/admin.enrolments'
+import { Route as AdminFeedbackRouteImport } from './routes/admin.feedback'
 import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
+import { Route as AdminPilotRouteImport } from './routes/admin.pilot'
 import { Route as AdminReferralsRouteImport } from './routes/admin.referrals'
 import { Route as AdminSecurityRouteImport } from './routes/admin.security'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
@@ -164,9 +168,19 @@ const ServicesRoute = ServicesRouteImport.update({
   path: '/services',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StatusRoute = StatusRouteImport.update({
+  id: '/status',
+  path: '/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SupervisorRoute = SupervisorRouteImport.update({
   id: '/supervisor',
   path: '/supervisor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -199,9 +213,19 @@ const AdminEnrolmentsRoute = AdminEnrolmentsRouteImport.update({
   path: '/enrolments',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminLeadsRoute = AdminLeadsRouteImport.update({
   id: '/leads',
   path: '/leads',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPilotRoute = AdminPilotRouteImport.update({
+  id: '/pilot',
+  path: '/pilot',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminReferralsRoute = AdminReferralsRouteImport.update({
@@ -330,13 +354,17 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/sectors': typeof SectorsRoute
   '/services': typeof ServicesRoute
+  '/status': typeof StatusRoute
   '/supervisor': typeof SupervisorRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account/internships': typeof AccountInternshipsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
+  '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/admin/pilot': typeof AdminPilotRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -380,13 +408,17 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sectors': typeof SectorsRoute
   '/services': typeof ServicesRoute
+  '/status': typeof StatusRoute
   '/supervisor': typeof SupervisorRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account/internships': typeof AccountInternshipsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
+  '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/admin/pilot': typeof AdminPilotRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -432,13 +464,17 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/sectors': typeof SectorsRoute
   '/services': typeof ServicesRoute
+  '/status': typeof StatusRoute
   '/supervisor': typeof SupervisorRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account_/internships': typeof AccountInternshipsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
+  '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/admin/pilot': typeof AdminPilotRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -485,13 +521,17 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sectors'
     | '/services'
+    | '/status'
     | '/supervisor'
+    | '/support'
     | '/terms'
     | '/verify-email'
     | '/account/internships'
     | '/admin/audit'
     | '/admin/enrolments'
+    | '/admin/feedback'
     | '/admin/leads'
+    | '/admin/pilot'
     | '/admin/referrals'
     | '/admin/security'
     | '/admin/settings'
@@ -535,13 +575,17 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sectors'
     | '/services'
+    | '/status'
     | '/supervisor'
+    | '/support'
     | '/terms'
     | '/verify-email'
     | '/account/internships'
     | '/admin/audit'
     | '/admin/enrolments'
+    | '/admin/feedback'
     | '/admin/leads'
+    | '/admin/pilot'
     | '/admin/referrals'
     | '/admin/security'
     | '/admin/settings'
@@ -586,13 +630,17 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sectors'
     | '/services'
+    | '/status'
     | '/supervisor'
+    | '/support'
     | '/terms'
     | '/verify-email'
     | '/account_/internships'
     | '/admin/audit'
     | '/admin/enrolments'
+    | '/admin/feedback'
     | '/admin/leads'
+    | '/admin/pilot'
     | '/admin/referrals'
     | '/admin/security'
     | '/admin/settings'
@@ -638,7 +686,9 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SectorsRoute: typeof SectorsRoute
   ServicesRoute: typeof ServicesRoute
+  StatusRoute: typeof StatusRoute
   SupervisorRoute: typeof SupervisorRoute
+  SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   AccountInternshipsRoute: typeof AccountInternshipsRoute
@@ -802,11 +852,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/status': {
+      id: '/status'
+      path: '/status'
+      fullPath: '/status'
+      preLoaderRoute: typeof StatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/supervisor': {
       id: '/supervisor'
       path: '/supervisor'
       fullPath: '/supervisor'
       preLoaderRoute: typeof SupervisorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -851,11 +915,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminEnrolmentsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/feedback': {
+      id: '/admin/feedback'
+      path: '/feedback'
+      fullPath: '/admin/feedback'
+      preLoaderRoute: typeof AdminFeedbackRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/leads': {
       id: '/admin/leads'
       path: '/leads'
       fullPath: '/admin/leads'
       preLoaderRoute: typeof AdminLeadsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/pilot': {
+      id: '/admin/pilot'
+      path: '/pilot'
+      fullPath: '/admin/pilot'
+      preLoaderRoute: typeof AdminPilotRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/referrals': {
@@ -1004,7 +1082,9 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminAuditRoute: typeof AdminAuditRoute
   AdminEnrolmentsRoute: typeof AdminEnrolmentsRoute
+  AdminFeedbackRoute: typeof AdminFeedbackRoute
   AdminLeadsRoute: typeof AdminLeadsRoute
+  AdminPilotRoute: typeof AdminPilotRoute
   AdminReferralsRoute: typeof AdminReferralsRoute
   AdminSecurityRoute: typeof AdminSecurityRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
@@ -1022,7 +1102,9 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAuditRoute: AdminAuditRoute,
   AdminEnrolmentsRoute: AdminEnrolmentsRoute,
+  AdminFeedbackRoute: AdminFeedbackRoute,
   AdminLeadsRoute: AdminLeadsRoute,
+  AdminPilotRoute: AdminPilotRoute,
   AdminReferralsRoute: AdminReferralsRoute,
   AdminSecurityRoute: AdminSecurityRoute,
   AdminSettingsRoute: AdminSettingsRoute,
@@ -1061,7 +1143,9 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SectorsRoute: SectorsRoute,
   ServicesRoute: ServicesRoute,
+  StatusRoute: StatusRoute,
   SupervisorRoute: SupervisorRoute,
+  SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   AccountInternshipsRoute: AccountInternshipsRoute,

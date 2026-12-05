@@ -174,6 +174,13 @@ export const templates = {
       "If you did not apply for an internship with us, ignore this email.",
     );
   },
+  pilotInvite: (name: string, link: string): Mail =>
+    build(
+      "You are invited to the Minds Digital Legacy pilot",
+      `Hello ${name}. We are opening our free training to a small first group, and you are in it. Use the link below to create your account. The link is for you only and works once.`,
+      link,
+      "If you were not expecting this, ignore this email: no account is created until you use the link.",
+    ),
   verifyEmail: (link: string): Mail =>
     build(
       "Confirm your email address",

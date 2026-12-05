@@ -27,6 +27,8 @@ interface Deps {
   limiter: RequestHandler;
   /** Emergency switch from settings: false pauses new sign-ups, social ones included. */
   registrationOpen?: () => Promise<boolean>;
+  /** Pilot: refuses a sign-up without a usable invitation (see modules/pilot). */
+  pilotPrecheck?: (inviteCode: string | undefined) => Promise<void>;
   now?: () => Date;
 }
 
@@ -56,6 +58,7 @@ export function createOAuthRouter({
   production,
   limiter,
   registrationOpen,
+  pilotPrecheck,
   now = () => new Date(),
 }: Deps): Router {
   const router = Router();
@@ -219,6 +222,7 @@ export function createOAuthRouter({
       );
     }
     const input = completeSchema.parse(req.body);
+    await pilotPrecheck?.(input.inviteCode);
     const outcome = await oauth.completeSignup(
       readSealed(req, signupName),
       {
@@ -229,6 +233,7 @@ export function createOAuthRouter({
         guardianEmail: input.guardianEmail,
         privacyNoticeVersion: input.privacyNoticeVersion,
         referralCode: input.referralCode,
+        inviteCode: input.inviteCode,
       },
       contextOf(req, getRequestId(res)),
     );

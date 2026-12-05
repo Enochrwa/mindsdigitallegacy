@@ -3,6 +3,8 @@ import { AvatarModel, createMongoAvatars } from "../users/avatar.mongo.js";
 import { Types, trusted } from "mongoose";
 import { EntitlementModel, RedemptionModel } from "../access/access.model.js";
 import { AuthTokenModel } from "../auth/authTokens.js";
+import { createMongoFeedbackRepository } from "../feedback/feedback.mongo.js";
+import { createMongoPilotInviteRepository } from "../pilot/pilot.mongo.js";
 import { createMongoExtras } from "../internships/internships.extras.mongo.js";
 import { OAuthIdentityModel } from "../oauth/oauth.model.js";
 import { ApplicationModel, PlacementModel } from "../internships/internships.model.js";
@@ -24,6 +26,7 @@ import type { PurgeCounts, PurgeStore } from "./purge.js";
  *  - referral events: the funnel log stays for statistics, but the person's id is removed.
  *  - referral rows where they were the referrer: kept (they hold the invitee's data, not theirs); the
  *    referrer id is an opaque id that no longer resolves to anyone.
+ *  - feedback messages: deleted. Pilot invitations: kept as "used" (the cohort count) but the account link is removed.
  *  - audit events: kept as the security record; they hold ids, never emails.
  *  - the user row: deleted last.
  */
@@ -84,6 +87,11 @@ export function createMongoPurgeStore(
           .modifiedCount +
         (await ReferralEventModel.updateMany({ referrerId: id }, { $unset: { referrerId: 1 } }))
           .modifiedCount;
+
+      // Feedback is the person's own words: deleted. A used pilot invitation keeps its place in the cohort
+      // count but forgets which account used it.
+      counts["feedback"] = await createMongoFeedbackRepository().removeForUser(userId);
+      counts["pilotInvitesForgotten"] = await createMongoPilotInviteRepository().forgetUser(userId);
 
       // Last: if anything above threw, the soft-deleted row remains and the next run finishes the job.
       counts["users"] = (await UserModel.deleteOne({ _id: id })).deletedCount;

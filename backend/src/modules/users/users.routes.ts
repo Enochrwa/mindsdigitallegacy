@@ -54,6 +54,8 @@ interface Deps {
   exportLearning?: (userId: string) => Promise<unknown>;
   /** Adds internship applications and placements (the applicant's own view) to the export. */
   exportInternships?: (userId: string) => Promise<unknown>;
+  /** The person's own feedback messages (Sprint 7). */
+  exportFeedback?: (userId: string) => Promise<unknown>;
   /** Adds the linked sign-in providers (which ones, and the email each showed). */
   exportSignInMethods?: (userId: string) => Promise<unknown>;
   /** Adds the reusable internship profile, saved internships, alert and unsent drafts. */
@@ -117,6 +119,7 @@ export function createUsersRouter({
   cookie,
   exportLearning,
   exportInternships,
+  exportFeedback,
   exportSignInMethods,
   exportInternshipExtras,
   now = () => new Date(),
@@ -231,6 +234,7 @@ export function createUsersRouter({
       account: { ...profileOf(user), createdAt: user.createdAt },
       learning: exportLearning === undefined ? undefined : await exportLearning(user.id),
       internships: exportInternships === undefined ? undefined : await exportInternships(user.id),
+      feedback: exportFeedback === undefined ? undefined : await exportFeedback(user.id),
       internshipExtras:
         exportInternshipExtras === undefined ? undefined : await exportInternshipExtras(user.id),
       signInMethods:

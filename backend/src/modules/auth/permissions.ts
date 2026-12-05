@@ -29,6 +29,10 @@ export const PERMISSIONS = [
   "internships:review",
   "internships:place",
   "internships:supervise",
+  "pilot:read",
+  "pilot:manage",
+  "feedback:read",
+  "feedback:manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -46,6 +50,9 @@ const BY_ROLE: Partial<Record<Role, readonly Permission[]>> = {
     "enrolments:read",
     "internships:read",
     "internships:review",
+    "pilot:read",
+    "feedback:read",
+    "feedback:manage",
   ],
   // Supervisors are not staff: no admin console, only their own interns (see modules/internships).
   supervisor: ["internships:supervise"],

@@ -17,7 +17,8 @@ if (typeof window !== "undefined") {
 }
 const TIMEOUT_MS = 15_000;
 
-export const PRIVACY_NOTICE_VERSION = "2026-11";
+/** Bumped when the notice gains a new kind of data (2026-12: pilot invitations and feedback messages). */
+export const PRIVACY_NOTICE_VERSION = "2026-12";
 
 export type FieldProblem = { path: string; message: string };
 
@@ -73,6 +74,9 @@ export function failureFor(status: number, body: ErrorEnvelope): ApiFailure {
       code,
       problems: [],
     };
+  // Sign-up during the pilot: the page needs the code to say what to do next (invitation or waiting list).
+  if (status === 403 && (code === "INVITE_REQUIRED" || code === "COHORT_FULL"))
+    return { ok: false, reason: "rejected", status, code, problems: [] };
   if (status === 403) return { ok: false, reason: "forbidden" };
   if (status === 429) return { ok: false, reason: "rate_limited" };
   if (status >= 400 && status < 500 && typeof code === "string")
@@ -212,6 +216,8 @@ export interface RegisterInput {
   organization?: string;
   city?: string;
   referralCode?: string;
+  /** Single-use pilot invitation. Only needed while sign-up is by invitation. */
+  inviteCode?: string;
   /** Accepting the Terms of Service and the Privacy Notice. */
   consent: true;
   privacyNoticeVersion: string;

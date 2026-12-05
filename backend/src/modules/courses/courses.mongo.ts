@@ -421,6 +421,13 @@ export function createMongoProgressRepository(): ProgressRepository {
       const docs = await ProgressModel.find({ userId }).lean();
       return (docs as unknown as ProgressDoc[]).map(toProgress);
     },
+    async startedByCourse() {
+      const rows = await ProgressModel.aggregate<{ _id: unknown; n: number }>([
+        { $group: { _id: { c: "$courseId", u: "$userId" } } },
+        { $group: { _id: "$_id.c", n: { $sum: 1 } } },
+      ]);
+      return Object.fromEntries(rows.map((r) => [String(r._id), r.n]));
+    },
     async save({ userId, courseId, lessonId, completed, positionSec, now }) {
       const set: Record<string, unknown> = { lastActivityAt: now };
       const unset: Record<string, 1> = {};

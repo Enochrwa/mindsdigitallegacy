@@ -1,0 +1,60 @@
+name: Rollback
+
+# Puts a previous version of the site back. It copies the files of an earlier tag or commit into the production
+# branch of both deployment repositories as a NEW commit (history is kept), then smoke-tests. Same approval and
+# same credential as a normal production deploy. Code only: the database is not touched (see the runbook for
+# why that is safe for the changes made so far, and what to check before rolling back across a data change).
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag, branch or full commit hash of the version to put back (for example v0.7.0)"
+        required: true
+      reason:
+        description: "Why (kept in the commit message of both deployment repositories)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Roll production back
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_WEB_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Say exactly what is being put back
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          echo "Rolling production back to $REF"
+          git log -1 --format='commit %H%nauthor %an%ndate   %ad%nsubject %s'
+      - name: Copy that version to the main branch of both deployment repositories
+        env:
+          DEPLOY_SYNC_TOKEN: ${{ secrets.DEPLOY_SYNC_TOKEN }}
+          SYNC_NOTE: "${{ format('rollback to {0} - {1}', inputs.ref, inputs.reason) }}"
+        run: |
+          [ -n "$DEPLOY_SYNC_TOKEN" ] || { echo "::error::DEPLOY_SYNC_TOKEN is missing from the production environment."; exit 1; }
+          scripts/sync-deploy-repos.sh --push --branch main
+      - name: Smoke test production
+        if: vars.PRODUCTION_API_URL != ''
+        env:
+          API: ${{ vars.PRODUCTION_API_URL }}
+          WEB: ${{ vars.PRODUCTION_WEB_URL }}
+        run: node scripts/smoke.mjs --api "$API" ${WEB:+--web "$WEB"} --wait 420

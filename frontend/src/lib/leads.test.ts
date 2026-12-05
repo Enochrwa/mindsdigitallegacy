@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PRIVACY_NOTICE_VERSION } from "./api";
 import { toLeadPayload } from "./leads";
 
 const base = { fullName: " Ada Uwase ", email: "ada@example.rw", phone: "+250 788 000 000" };
@@ -12,7 +13,7 @@ describe("toLeadPayload", () => {
       kind: "contact",
       fullName: "Ada Uwase",
       consent: true,
-      privacyNoticeVersion: "2026-11",
+      privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
     });
     expect(p["message"]).toBe("Subject: Services\nHello there, a question.");
   });

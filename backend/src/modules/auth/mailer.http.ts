@@ -122,6 +122,15 @@ export function createHttpMailer(
       deliver("change_email", to, templates.changeEmail(link("/confirm-email-change", token))),
     sendSecurityNotice: (to, name, kind, detail) =>
       deliver(`security_${kind}`, to, templates.securityNotice(name, kind, detail)),
+    sendPilotInvite: (to, name, code) =>
+      deliver(
+        "pilot_invite",
+        to,
+        templates.pilotInvite(
+          name,
+          `${config.webBaseUrl}/register?invite=${encodeURIComponent(code)}`,
+        ),
+      ),
     sendSignInCode: (to, name, code) =>
       deliver("signin_code", to, templates.signInCode(name, code)),
     sendTwoStepCode: (to, name, code) =>

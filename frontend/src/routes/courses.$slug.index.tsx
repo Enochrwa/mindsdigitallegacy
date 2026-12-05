@@ -7,10 +7,21 @@ import { PageHero } from "@/components/site/Layout";
 import { Blocks } from "@/components/academy/Blocks";
 import { LEVEL_LABEL, academyApi, formatDuration } from "@/lib/academy";
 import { failureText } from "@/components/auth/helpers";
+import { courseCard, previewMeta } from "@/lib/seo";
 import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/courses/$slug/")({
-  head: () => ({ meta: [{ title: "Course | Minds Digital Legacy" }] }),
+  head: ({ params }) => ({
+    meta: [
+      { title: "Course | Minds Digital Legacy" },
+      ...previewMeta({
+        title: "Free digital skills course | Minds Digital Legacy",
+        description: "Practical lessons you can follow at your own pace.",
+        card: courseCard(params.slug),
+        path: `/courses/${params.slug}`,
+      }),
+    ],
+  }),
   component: CoursePage,
 });
 
