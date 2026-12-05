@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Copy, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -93,7 +94,25 @@ function UnlockCodesPage() {
               {
                 key: "c",
                 header: "Code",
-                cell: (c) => <span className="font-mono font-medium">{c.code}</span>,
+                cell: (c) => (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="font-mono font-medium">{c.code}</span>
+                    <button
+                      type="button"
+                      className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                      aria-label={`Copy code ${c.code}`}
+                      title="Copy"
+                      onClick={() => {
+                        void navigator.clipboard
+                          .writeText(c.code)
+                          .then(() => toast.success(`Copied ${c.code}`))
+                          .catch(() => toast.error("Could not copy. Select the code and copy it."));
+                      }}
+                    >
+                      <Copy className="h-3.5 w-3.5" aria-hidden />
+                    </button>
+                  </span>
+                ),
               },
               { key: "l", header: "Given to", cell: (c) => c.label },
               { key: "k", header: "Type", cell: (c) => humanize(c.kind) },

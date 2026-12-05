@@ -117,8 +117,11 @@ export const lessonSchema = new Schema(
     required: { type: Boolean, default: true },
     isPreview: { type: Boolean, default: false },
     video: {
-      provider: { type: String, enum: ["youtube"] },
+      provider: { type: String, enum: ["youtube", "upload"] },
       videoId: { type: String, match: /^[A-Za-z0-9_-]{11}$/ },
+      objectKey: { type: String, match: /^lesson-videos\/[a-f0-9]{32}\.(mp4|webm|mov)$/ },
+      contentType: { type: String, enum: ["video/mp4", "video/webm", "video/quicktime"] },
+      sizeBytes: { type: Number, min: 1 },
       durationSec: { type: Number, min: 1, max: 14_400 },
     },
     body: { type: [blockSchema], default: [] },

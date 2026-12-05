@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { QuickCourseDialog } from "@/components/admin/QuickCourseDialog";
 import {
   Dialog,
   DialogContent,
@@ -55,6 +56,7 @@ function CoursesPage() {
   const [categoryId, setCategoryId] = useState("");
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
+  const [quick, setQuick] = useState(false);
   const query = useAdminQuery<CourseList>("/courses", {
     q,
     status,
@@ -73,9 +75,14 @@ function CoursesPage() {
         description="Create and manage the academy. Courses edited here are managed in the console and are no longer overwritten by the content file import."
         actions={
           canWrite && (
-            <Button size="sm" onClick={() => setCreating(true)}>
-              <Plus aria-hidden /> New course
-            </Button>
+            <>
+              <Button size="sm" variant="gold" onClick={() => setQuick(true)}>
+                <Sparkles aria-hidden /> Course from YouTube
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
+                <Plus aria-hidden /> Blank course
+              </Button>
+            </>
           )
         }
       />
@@ -220,6 +227,12 @@ function CoursesPage() {
         </TabsContent>
       </Tabs>
 
+      {quick && (
+        <QuickCourseDialog
+          categories={categories.data?.items ?? []}
+          onClose={() => setQuick(false)}
+        />
+      )}
       {creating && (
         <NewCourseDialog
           categories={categories.data?.items ?? []}

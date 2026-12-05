@@ -23,7 +23,7 @@ export type CourseStatus = (typeof COURSE_STATUSES)[number];
 export const LESSON_STATUSES = ["draft", "published"] as const;
 export type LessonStatus = (typeof LESSON_STATUSES)[number];
 
-/** `video` plays a YouTube video; `reading` is text only. Room to add `quiz` and `assignment` later. */
+/** `video` plays a YouTube video or an uploaded file; `reading` is text only. Room to add `quiz` and `assignment` later. */
 export const LESSON_KINDS = ["video", "reading"] as const;
 export type LessonKind = (typeof LESSON_KINDS)[number];
 
@@ -54,12 +54,34 @@ export interface LessonResource {
   kind: "link" | "download";
 }
 
-export interface LessonVideo {
+/** A video that lives on YouTube. The id is the only thing stored; the player is YouTube's own embed. */
+export interface YoutubeVideo {
   provider: "youtube";
   /** 11 characters from [A-Za-z0-9_-]. Never returned to someone without access (ADR-0005). */
   videoId: string;
   durationSec: number;
 }
+
+/** A video file uploaded by staff into the private media bucket (ADR-0010). */
+export interface UploadedVideo {
+  provider: "upload";
+  /** `lesson-videos/<random>.<ext>` in the private bucket. Never returned: learners get a short-lived link instead. */
+  objectKey: string;
+  contentType: UploadVideoType;
+  sizeBytes: number;
+  durationSec: number;
+}
+
+export type LessonVideo = YoutubeVideo | UploadedVideo;
+
+export const UPLOAD_VIDEO_TYPES = {
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+} as const;
+export type UploadVideoType = keyof typeof UPLOAD_VIDEO_TYPES;
+export const UPLOAD_VIDEO_MIME = ["video/mp4", "video/webm", "video/quicktime"] as const;
+export const VIDEO_KEY_PATTERN = /^lesson-videos\/[a-f0-9]{32}\.(mp4|webm|mov)$/;
 
 export interface Category {
   id: string;

@@ -13,7 +13,7 @@ Read in this order.
 | 11  | [Social sign-in setup](11-social-sign-in-setup.md)               | Step-by-step guide to get the keys for Google, Microsoft, GitHub, Facebook and LinkedIn, plus settings, tests and troubleshooting |
 | 12  | [Deployment](12-deployment.md)                                   | Render (API) and Vercel (website) settings, dev vs production, smoke test, troubleshooting, and keeping the three repositories in sync |
 | 13  | [Accounts, personal information and security](13-accounts-and-security.md) | What the account system does, how it maps to the founders' requirements PDF, safeguards, and known limits |
-| 14  | [Media storage](14-media-storage.md)                                      | How to switch on Cloudflare R2, check it, and move older photos |
+| 14  | [Media storage](14-media-storage.md)                                      | How to switch on Cloudflare R2 (photos, uploaded lesson videos), check it, and move older photos |
 | 15  | [Security review](15-security-review.md) | OWASP ASVS 5.0 Level 2 self-assessment, open findings, security decisions |
 | 16  | [GitHub controls](16-github-controls.md) | Branch rules, repository security settings, credential rotation checklist |
 | 17  | [Operations](17-operations.md) | Logs, alerts, backups and restore drill, keys, runbooks, load test, scan |

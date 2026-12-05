@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowDown, ArrowLeft, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Pencil,
+  Plus,
+  Rocket,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BlocksEditor } from "@/components/admin/BlocksEditor";
+import { AddFromLinksDialog } from "@/components/admin/AddFromLinksDialog";
 import { LessonDialog } from "@/components/admin/LessonDialog";
 import { useCan } from "@/components/admin/meta";
 import {
@@ -108,6 +119,33 @@ function Editor({ view }: { view: CourseView }) {
     if (!result.ok) setProblems(failureProblems(result));
   };
 
+  const drafts = view.lessons.filter((l) => l.status === "draft").length;
+  const publishAll = async () => {
+    setProblems([]);
+    const result = await run(
+      () =>
+        adminApi.post<
+          CourseView & {
+            result: {
+              lessonsPublished: number;
+              courseLive: boolean;
+              skipped: { title: string; reason: string }[];
+              problems: string[];
+            };
+          }
+        >(`/courses/${course.id}/publish-all`),
+      { refresh: ["/courses"] },
+    );
+    if (!result.ok) return;
+    const r = result.data.result;
+    const parts = [
+      r.lessonsPublished > 0 ? `${String(r.lessonsPublished)} lessons published` : "",
+      r.courseLive ? "course is live" : "",
+    ].filter(Boolean);
+    toast.success(parts.length > 0 ? `${parts.join(", ")}.` : "Nothing new to publish.");
+    setProblems([...r.skipped.map((x) => `Lesson “${x.title}” ${x.reason}.`), ...r.problems]);
+  };
+
   return (
     <>
       <BackLink />
@@ -117,11 +155,13 @@ function Editor({ view }: { view: CourseView }) {
         actions={
           <>
             <StatusBadge value={course.status} />
-            {canWrite && course.status !== "published" && (
-              <Button size="sm" onClick={() => setConfirm("published")} disabled={busy}>
-                Publish
-              </Button>
-            )}
+            {canWrite &&
+              (drafts > 0 || course.status !== "published") &&
+              course.status !== "archived" && (
+                <Button size="sm" variant="gold" onClick={() => void publishAll()} disabled={busy}>
+                  <Rocket aria-hidden /> Publish everything
+                </Button>
+              )}
             {canWrite && course.status === "published" && (
               <Button
                 size="sm"
@@ -156,7 +196,7 @@ function Editor({ view }: { view: CourseView }) {
       {problems.length > 0 && (
         <div className="mb-4">
           <Notice kind="error">
-            <p className="font-medium">This course cannot be published yet:</p>
+            <p className="font-medium">Some things still need attention:</p>
             <ul className="mt-1 list-disc pl-5">
               {problems.map((p) => (
                 <li key={p}>{p}</li>
@@ -218,6 +258,7 @@ function Curriculum({ view, canWrite }: { view: CourseView; canWrite: boolean })
     sectionId: string;
   } | null>(null);
   const [sectionTarget, setSectionTarget] = useState<Section | "new" | null>(null);
+  const [linksTarget, setLinksTarget] = useState<Section | null>(null);
   const [deleting, setDeleting] = useState<Section | null>(null);
   const [notice, setNotice] = useState<string[]>([]);
 
@@ -287,6 +328,9 @@ function Curriculum({ view, canWrite }: { view: CourseView; canWrite: boolean })
                     onClick={() => setLessonTarget({ lesson: null, sectionId: section.id })}
                   >
                     <Plus aria-hidden /> Lesson
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => setLinksTarget(section)}>
+                    <Sparkles aria-hidden /> From YouTube
                   </Button>
                   <Button
                     size="icon"
@@ -398,6 +442,14 @@ function Curriculum({ view, canWrite }: { view: CourseView; canWrite: boolean })
         );
       })}
 
+      {linksTarget && (
+        <AddFromLinksDialog
+          courseId={course.id}
+          sectionId={linksTarget.id}
+          sectionTitle={linksTarget.title}
+          onClose={() => setLinksTarget(null)}
+        />
+      )}
       {lessonTarget && (
         <LessonDialog
           key={lessonTarget.lesson?.id ?? "new"}

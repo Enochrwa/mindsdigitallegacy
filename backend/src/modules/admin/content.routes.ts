@@ -10,12 +10,12 @@ import {
   LESSON_KINDS,
   LESSON_STATUSES,
   SLUG_PATTERN,
-  YOUTUBE_ID_PATTERN,
 } from "../courses/courses.types.js";
 import type { Course, Lesson } from "../courses/courses.types.js";
 import { actorOf } from "./admin.context.js";
 import type { AdminDeps, StaffGuards } from "./admin.context.js";
 import { objectIdLike, pageQuery } from "./admin.shared.js";
+import { makeVideoChecker, videoSchema } from "./video.shared.js";
 
 const slug = z
   .string()
@@ -69,11 +69,6 @@ const courseFields = z.strictObject({
   unlockPolicy,
 });
 
-const video = z.strictObject({
-  provider: z.literal("youtube"),
-  videoId: z.string().regex(YOUTUBE_ID_PATTERN, "A YouTube video id is 11 characters"),
-  durationSec: z.number().int().min(1).max(14_400),
-});
 const lessonFields = z.strictObject({
   sectionId: objectIdLike,
   slug,
@@ -82,7 +77,7 @@ const lessonFields = z.strictObject({
   kind: z.enum(LESSON_KINDS),
   required: z.boolean(),
   isPreview: z.boolean(),
-  video: video.optional(),
+  video: videoSchema.optional(),
   body: blocks,
   transcript: z
     .strictObject({ language: z.enum(LANGUAGES), paragraphs: z.array(text(2000)).min(1).max(200) })
@@ -119,6 +114,12 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
   const router = Router();
   const repo = deps.catalogueAdmin;
   const idOf = (v: unknown): string => objectIdLike.parse(v);
+  const checkVideo = makeVideoChecker(deps);
+  /** An uploaded file that no lesson uses any more is removed, so the bucket does not fill with orphans. */
+  const dropFile = async (video: Lesson["video"]): Promise<void> => {
+    if (video?.provider === "upload" && deps.store !== undefined)
+      await deps.store.delete(video.objectKey).catch(() => undefined);
+  };
 
   const courseView = async (course: Course) => {
     const [sections, lessons, categories, enrol] = await Promise.all([
@@ -318,12 +319,10 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
   });
   router.post("/courses/:id/lessons", ...guards.with("courses:write"), async (req, res) => {
     const actor = actorOf(deps, req, res);
+    const parsed = lessonFields.parse(req.body);
+    const video = parsed.video === undefined ? undefined : await checkVideo(parsed.video);
     const lesson = await repo
-      .createLesson(
-        idOf(req.params["id"]),
-        lessonFields.parse(req.body) as LessonFields,
-        deps.now(),
-      )
+      .createLesson(idOf(req.params["id"]), { ...parsed, video } as LessonFields, deps.now())
       .catch(conflict);
     if (lesson === null) throw notFound();
     await actor.record("admin.lesson.create", {
@@ -336,7 +335,13 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
   router.put("/lessons/:id", ...guards.with("courses:write"), async (req, res) => {
     const actor = actorOf(deps, req, res);
     const raw = req.body as Record<string, unknown>;
-    const patch = lessonFields.partial().parse(raw) as Partial<LessonFields>;
+    const parsedPatch = lessonFields.partial().parse(raw);
+    const patch = {
+      ...parsedPatch,
+      ...(parsedPatch.video === undefined ? {} : { video: await checkVideo(parsedPatch.video) }),
+    } as Partial<LessonFields>;
+    // Held now: some repositories hand back the same object that the update then changes.
+    const oldVideo = (await repo.findLessonById(idOf(req.params["id"])))?.video;
     // Sending `video: null` / `transcript: null` removes it.
     const withClears: Partial<LessonFields> = {
       ...patch,
@@ -347,6 +352,11 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
       .updateLesson(idOf(req.params["id"]), withClears, deps.now())
       .catch(conflict);
     if (lesson === null) throw notFound();
+    if (
+      oldVideo?.provider === "upload" &&
+      (lesson.video?.provider !== "upload" || lesson.video.objectKey !== oldVideo.objectKey)
+    )
+      await dropFile(oldVideo);
     await actor.record("admin.lesson.update", {
       targetType: "lesson",
       targetId: lesson.id,
