@@ -42,11 +42,25 @@ export interface CourseDetailDto extends CourseCardDto {
   sections: { title: string; summary?: string; lessons: OutlineLessonDto[] }[];
 }
 
+/**
+ * What a learner needs to play a video. YouTube: the id for the embed. Upload: a link that works for a few hours and
+ * for that one file only (the bucket itself stays private), never the file's storage key.
+ */
+export type LessonVideoDto =
+  | { provider: "youtube"; videoId: string; durationSec: number }
+  | {
+      provider: "upload";
+      url: string;
+      contentType: string;
+      durationSec: number;
+      expiresAt: string;
+    };
+
 export interface LessonDto extends OutlineLessonDto {
   body: ContentBlock[];
   transcript?: { language: string; paragraphs: string[] };
   resources: Lesson["resources"];
-  video?: { provider: "youtube"; videoId: string; durationSec: number };
+  video?: LessonVideoDto;
   /** True when the caller has unlocked access, so progress can be saved. False on anonymous previews. */
   canTrackProgress: boolean;
   course: { slug: string; title: string };

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildCsp, createNonce, isEnforcing, securityHeaders } from "./security-headers";
+import {
+  buildCsp,
+  createNonce,
+  isEnforcing,
+  mediaOriginFrom,
+  securityHeaders,
+} from "./security-headers";
 
 describe("security headers", () => {
   it("allows only the no-cookie YouTube frame and thumbnail host (ADR-0005)", () => {
@@ -54,5 +60,25 @@ describe("security headers", () => {
     expect(buildCsp(undefined)).toContain("report-to csp");
     expect(securityHeaders(undefined)["Reporting-Endpoints"]).toBe('csp="/api/v1/csp-report"');
     expect(buildCsp(undefined)).toContain("connect-src 'self'");
+  });
+});
+
+describe("media origin for uploaded videos", () => {
+  it("allows only the configured https origin", () => {
+    expect(buildCsp(undefined, undefined, "https://acct.r2.cloudflarestorage.com")).toContain(
+      "media-src 'self' https://acct.r2.cloudflarestorage.com;",
+    );
+    expect(buildCsp(undefined, undefined, undefined)).toContain("media-src 'self';");
+  });
+  it("ignores anything that is not a plain https origin", () => {
+    for (const bad of [
+      "http://x.example",
+      "https://x.example/path",
+      "*",
+      "https://x.example; script-src *",
+      "",
+    ])
+      expect(mediaOriginFrom(bad)).toBeUndefined();
+    expect(mediaOriginFrom("https://x.example")).toBe("https://x.example");
   });
 });

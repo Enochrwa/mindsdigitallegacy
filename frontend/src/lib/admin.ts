@@ -316,6 +316,17 @@ export interface Section {
   title: string;
   summary?: string;
 }
+/** What the console stores for a lesson video. An uploaded file is named by its storage key, which only staff see. */
+export type LessonVideo =
+  | { provider: "youtube"; videoId: string; durationSec: number }
+  | {
+      provider: "upload";
+      objectKey: string;
+      contentType: "video/mp4" | "video/webm" | "video/quicktime";
+      sizeBytes: number;
+      durationSec: number;
+    };
+
 export interface Lesson {
   id: string;
   courseId: string;
@@ -328,7 +339,7 @@ export interface Lesson {
   status: "draft" | "published";
   required: boolean;
   isPreview: boolean;
-  video?: { provider: "youtube"; videoId: string; durationSec: number };
+  video?: LessonVideo;
   body: Block[];
   transcript?: { language: (typeof LANGUAGES)[number]; paragraphs: string[] };
   resources: { title: string; url: string; kind: "link" | "download" }[];

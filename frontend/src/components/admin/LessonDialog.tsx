@@ -13,29 +13,19 @@ import {
   LESSON_KINDS,
   adminApi,
   cleanBlocks,
-  extractYouTubeId,
   failureMessage,
   failureProblems,
   humanize,
   isSlug,
-  parseDuration,
   slugify,
   useAdminAction,
 } from "@/lib/admin";
-import type { Block, Lesson, Section } from "@/lib/admin";
-import { thumbnailUrl } from "@/lib/youtube";
+import type { Block, Lesson, LessonVideo, Section } from "@/lib/admin";
 import { BlocksEditor } from "./BlocksEditor";
+import { VideoSourceField } from "./VideoSourceField";
 import { Field, Notice, Toggle, inputCls, selectCls } from "./ui";
 
 type Resource = Lesson["resources"][number];
-
-const secondsToText = (sec: number): string => {
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = sec % 60;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
-};
 
 /** Create or edit one lesson: text, YouTube video id and length, transcript and resources. */
 export function LessonDialog({
@@ -60,10 +50,8 @@ export function LessonDialog({
   const [kind, setKind] = useState<Lesson["kind"]>(lesson?.kind ?? "video");
   const [required, setRequired] = useState(lesson?.required ?? true);
   const [isPreview, setIsPreview] = useState(lesson?.isPreview ?? false);
-  const [videoInput, setVideoInput] = useState(lesson?.video?.videoId ?? "");
-  const [durationInput, setDurationInput] = useState(
-    lesson?.video ? secondsToText(lesson.video.durationSec) : "",
-  );
+  const [video, setVideo] = useState<LessonVideo | null>(lesson?.video ?? null);
+  const [videoProblem, setVideoProblem] = useState<string | null>(null);
   const [body, setBody] = useState<Block[]>(lesson?.body ?? []);
   const [transcriptLang, setTranscriptLang] = useState<(typeof LANGUAGES)[number]>(
     lesson?.transcript?.language ?? "en",
@@ -72,9 +60,6 @@ export function LessonDialog({
   const [resources, setResources] = useState<Resource[]>(lesson?.resources ?? []);
   const [error, setError] = useState<string | null>(null);
 
-  const videoId = extractYouTubeId(videoInput);
-  const duration = parseDuration(durationInput);
-  const thumb = videoId ? thumbnailUrl(videoId) : null;
   const paragraphs = transcript
     .split(/\n\s*\n/)
     .map((p) => p.trim())
@@ -89,10 +74,7 @@ export function LessonDialog({
     problems.push("The web address name needs lower-case words joined by hyphens.");
   if (summary.trim() === "") problems.push("Add a short summary.");
   if (sectionId === "") problems.push("Choose a section.");
-  if (kind === "video" && videoInput.trim() !== "" && videoId === null)
-    problems.push("The video must be a YouTube link or its 11-character id.");
-  if (kind === "video" && videoId !== null && duration === null)
-    problems.push("Enter the video length, for example 12:30.");
+  if (kind === "video" && videoProblem !== null) problems.push(videoProblem);
   if (badResource) problems.push("Every resource needs a title and an https link.");
 
   const submit = async (e: React.FormEvent) => {
@@ -102,10 +84,7 @@ export function LessonDialog({
       setError(problems.join(" "));
       return;
     }
-    const video =
-      kind === "video" && videoId !== null && duration !== null
-        ? { provider: "youtube" as const, videoId, durationSec: duration }
-        : undefined;
+    const attached = kind === "video" && video !== null ? video : undefined;
     const fields = {
       sectionId,
       slug,
@@ -122,14 +101,14 @@ export function LessonDialog({
         lesson === null
           ? adminApi.post<{ lesson: Lesson }>(`/courses/${courseId}/lessons`, {
               ...fields,
-              ...(video ? { video } : {}),
+              ...(attached ? { video: attached } : {}),
               ...(paragraphs.length > 0
                 ? { transcript: { language: transcriptLang, paragraphs } }
                 : {}),
             })
           : adminApi.put<{ lesson: Lesson }>(`/lessons/${lesson.id}`, {
               ...fields,
-              video: video ?? null,
+              video: attached ?? null,
               transcript: paragraphs.length > 0 ? { language: transcriptLang, paragraphs } : null,
             }),
       {
@@ -211,7 +190,7 @@ export function LessonDialog({
               >
                 {LESSON_KINDS.map((k) => (
                   <option key={k} value={k}>
-                    {k === "video" ? "Video (YouTube)" : "Reading"}
+                    {k === "video" ? "Video" : "Reading"}
                   </option>
                 ))}
               </select>
@@ -219,49 +198,19 @@ export function LessonDialog({
           </div>
 
           {kind === "video" && (
-            <div className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-[1fr_10rem_auto]">
-              <Field
-                label="YouTube link or video id"
-                hint="Paste the link from YouTube. Use an unlisted or public video you control."
-                error={
-                  videoInput.trim() !== "" && videoId === null
-                    ? "That is not a YouTube video."
-                    : undefined
+            <VideoSourceField
+              value={video}
+              onChange={setVideo}
+              onProblem={setVideoProblem}
+              onSuggest={({ title: t, summary: sm }) => {
+                // Only fill what is still empty: never overwrite what a person typed.
+                if (title.trim() === "" && t !== "") {
+                  setTitle(t);
+                  if (!slugEdited) setSlug(slugify(t));
                 }
-              >
-                <input
-                  className={`${inputCls} font-mono`}
-                  value={videoInput}
-                  onChange={(e) => setVideoInput(e.target.value)}
-                />
-              </Field>
-              <Field
-                label="Length"
-                hint="Minutes and seconds, like 12:30"
-                error={
-                  durationInput.trim() !== "" && duration === null
-                    ? "Use mm:ss, up to 4 hours."
-                    : undefined
-                }
-              >
-                <input
-                  className={inputCls}
-                  value={durationInput}
-                  inputMode="numeric"
-                  onChange={(e) => setDurationInput(e.target.value)}
-                />
-              </Field>
-              {thumb && (
-                <img
-                  src={thumb}
-                  alt="Thumbnail of the chosen video"
-                  width={160}
-                  height={90}
-                  className="h-[90px] w-[160px] rounded-md border border-border object-cover"
-                  referrerPolicy="no-referrer"
-                />
-              )}
-            </div>
+                if (summary.trim() === "" && sm !== "") setSummary(sm);
+              }}
+            />
           )}
 
           <div className="flex flex-wrap gap-6">

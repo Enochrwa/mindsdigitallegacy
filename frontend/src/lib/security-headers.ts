@@ -23,7 +23,24 @@ export function createNonce(): string {
   return btoa(String.fromCharCode(...bytes));
 }
 
-export function buildCsp(apiOrigin: string | undefined, nonce?: string): string {
+/**
+ * Where uploaded lesson videos are served from: the private R2 bucket's S3 address, for example
+ * https://<account>.r2.cloudflarestorage.com. Set VITE_MEDIA_ORIGIN at build time. Anything that is not a plain
+ * https origin is ignored, so a typo cannot loosen the policy.
+ */
+export function mediaOriginFrom(
+  value: string | undefined = import.meta.env?.["VITE_MEDIA_ORIGIN"] as string | undefined,
+): string | undefined {
+  return value !== undefined && /^https:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(value.trim())
+    ? value.trim()
+    : undefined;
+}
+
+export function buildCsp(
+  apiOrigin: string | undefined,
+  nonce?: string,
+  mediaOrigin: string | undefined = mediaOriginFrom(),
+): string {
   const api = apiOrigin ? [apiOrigin] : [];
   return [
     "default-src 'self'",
@@ -33,6 +50,8 @@ export function buildCsp(apiOrigin: string | undefined, nonce?: string): string 
     // The API serves profile photos, so its origin must be allowed when it is a separate one.
     ["img-src 'self' https://i.ytimg.com data:", ...api].join(" "),
     "frame-src https://www.youtube-nocookie.com",
+    // Uploaded lesson videos play from short-lived links on the media bucket (ADR-0010).
+    ["media-src 'self'", ...(mediaOrigin ? [mediaOrigin] : [])].join(" "),
     ["connect-src 'self'", ...api].join(" "),
     "object-src 'none'",
     "base-uri 'none'",

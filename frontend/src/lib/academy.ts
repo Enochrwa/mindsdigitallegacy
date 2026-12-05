@@ -41,11 +41,22 @@ export interface CourseDetail extends CourseCard {
   sections: { title: string; summary?: string; lessons: OutlineLesson[] }[];
 }
 
+/** A YouTube id for the embed, or a short-lived link to an uploaded file (the storage key is never sent). */
+export type LessonVideo =
+  | { provider: "youtube"; videoId: string; durationSec: number }
+  | {
+      provider: "upload";
+      url: string;
+      contentType: string;
+      durationSec: number;
+      expiresAt: string;
+    };
+
 export interface Lesson extends OutlineLesson {
   body: ContentBlock[];
   transcript?: { language: string; paragraphs: string[] };
   resources: { title: string; url: string }[];
-  video?: { provider: "youtube"; videoId: string; durationSec: number };
+  video?: LessonVideo;
   canTrackProgress: boolean;
   course: { slug: string; title: string };
   position: { index: number; total: number };

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Copy, Plus, Rocket, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -47,6 +47,7 @@ import {
   toDraft,
   toQuestions,
 } from "@/lib/internships";
+import { POSTING_TEMPLATES, dayFromNow } from "@/lib/internship-templates";
 import { QuestionEditor } from "@/components/internships/QuestionEditor";
 import type {
   AdminPosting,
@@ -177,6 +178,7 @@ function PostingForm({
   busy,
   editing,
   onSubmit,
+  onSubmitAndPublish,
 }: {
   initial: FormState;
   supervisors: SupervisorRow[];
@@ -184,10 +186,35 @@ function PostingForm({
   busy: boolean;
   editing: boolean;
   onSubmit: (body: Record<string, unknown>) => void;
+  /** Offered for new postings: save, then publish in one step. */
+  onSubmitAndPublish?: (body: Record<string, unknown>) => void;
 }) {
-  const [f, setF] = useState<FormState>(initial);
+  const [f, setF] = useState<FormState>(() =>
+    // One supervisor in the whole system? Nobody should have to tick them.
+    !editing && initial.supervisorIds.length === 0 && supervisors.length === 1
+      ? { ...initial, supervisorIds: [(supervisors[0] as SupervisorRow).id] }
+      : initial,
+  );
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setF((cur) => ({ ...cur, [key]: value }));
+  /** Fills only what is still empty, so nothing a person typed is ever lost. */
+  const applyTemplate = () => {
+    const t = POSTING_TEMPLATES[f.department];
+    const keep = (cur: string, next: string) => (cur.trim() === "" ? next : cur);
+    setF((cur) => ({
+      ...cur,
+      title: keep(cur.title, t.title),
+      summary: keep(cur.summary, t.summary),
+      description: keep(cur.description, t.description),
+      requirements: keep(cur.requirements, t.requirements.join("\n")),
+      learningGoals: keep(cur.learningGoals, t.learningGoals.join("\n")),
+      responsibilities: keep(cur.responsibilities, t.responsibilities.join("\n")),
+      whoCanApply: keep(cur.whoCanApply, t.whoCanApply.join("\n")),
+      perks: keep(cur.perks, t.perks.join("\n")),
+      skills: keep(cur.skills, t.skills.join(", ")),
+      closesAt: keep(cur.closesAt, dayFromNow(28)),
+    }));
+  };
   const hint = capacityHint(f.supervisorIds.length, Number(f.slots) || 0, perSupervisor);
 
   return (
@@ -220,6 +247,15 @@ function PostingForm({
           ))}
         </select>
       </Field>
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-accent/50 bg-accent/10 p-3 text-sm sm:col-span-2">
+        <WandSparkles className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+        <span className="min-w-0 flex-1">
+          Save time: fill the empty fields with a ready-made text for this department, then adjust.
+        </span>
+        <Button type="button" size="sm" variant="outline" onClick={applyTemplate}>
+          Fill from template
+        </Button>
+      </div>
       <Field label="Where">
         <select
           className={selectCls}
@@ -358,6 +394,22 @@ function PostingForm({
           value={f.closesAt}
           onChange={(e) => set("closesAt", e.target.value)}
         />
+        <span className="mt-1.5 flex flex-wrap gap-1.5">
+          {[
+            ["2 weeks", 14],
+            ["1 month", 30],
+            ["2 months", 60],
+          ].map(([label, days]) => (
+            <button
+              key={label}
+              type="button"
+              className="rounded-full border border-border px-2.5 py-0.5 text-xs font-normal hover:bg-muted"
+              onClick={() => set("closesAt", dayFromNow(days as number))}
+            >
+              {label}
+            </button>
+          ))}
+        </span>
       </Field>
 
       <Field label="Skills" hint="Up to 10, separated by commas. Used for search and matching.">
@@ -441,10 +493,24 @@ function PostingForm({
         {hint && <p className="mt-2 text-xs text-destructive">{hint}</p>}
       </fieldset>
 
-      <div className="sm:col-span-2">
-        <Button type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Save posting"}
+      <div className="flex flex-wrap gap-2 sm:col-span-2">
+        <Button type="submit" variant={onSubmitAndPublish ? "outline" : "default"} disabled={busy}>
+          {busy ? "Saving…" : onSubmitAndPublish ? "Save as draft" : "Save posting"}
         </Button>
+        {onSubmitAndPublish && (
+          <Button
+            type="button"
+            disabled={busy || f.supervisorIds.length === 0}
+            title={f.supervisorIds.length === 0 ? "Choose a supervisor first" : undefined}
+            onClick={(e) => {
+              const form = e.currentTarget.closest("form");
+              if (form && !form.reportValidity()) return;
+              onSubmitAndPublish(toBody(f, false));
+            }}
+          >
+            <Rocket aria-hidden /> Save and publish
+          </Button>
+        )}
       </div>
     </form>
   );
@@ -455,6 +521,7 @@ function PostingsPage() {
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<AdminPosting | "new" | null>(null);
+  const [copyOf, setCopyOf] = useState<AdminPosting | null>(null);
   const [confirm, setConfirm] = useState<{
     posting: AdminPosting;
     action: "publish" | "close";
@@ -483,6 +550,23 @@ function PostingsPage() {
     if (result.ok) setEditing(null);
   };
 
+  /** Create and publish in one go, so a new posting is two clicks from idea to live. */
+  const saveAndPublish = async (body: Record<string, unknown>) => {
+    const made = await run(
+      () => adminApi.post<{ posting: AdminPosting }>("/internships/postings", body),
+      { refresh: ["/internships"] },
+    );
+    if (!made.ok) return;
+    const live = await run(
+      () => adminApi.post(`/internships/postings/${made.data.posting.id}/publish`),
+      { success: "Posting is now live.", refresh: ["/internships"] },
+    );
+    // If publishing is refused (for example capacity), the draft is kept and the reason is shown.
+    setEditing(null);
+    setCopyOf(null);
+    return live;
+  };
+
   const changeState = async () => {
     if (confirm === null) return;
     const { posting, action } = confirm;
@@ -505,7 +589,13 @@ function PostingsPage() {
         description="Open a place only when there is a project and a supervisor to guide it."
         actions={
           canWrite && (
-            <Button size="sm" onClick={() => setEditing("new")}>
+            <Button
+              size="sm"
+              onClick={() => {
+                setCopyOf(null);
+                setEditing("new");
+              }}
+            >
               <Plus aria-hidden /> New posting
             </Button>
           )
@@ -642,6 +732,18 @@ function PostingsPage() {
                           Edit
                         </Button>
                       )}
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Duplicate ${p.title}`}
+                        title="Duplicate as a new draft"
+                        onClick={() => {
+                          setCopyOf(p);
+                          setEditing("new");
+                        }}
+                      >
+                        <Copy aria-hidden />
+                      </Button>
                       {p.status === "draft" && (
                         <Button
                           size="sm"
@@ -675,22 +777,49 @@ function PostingsPage() {
         </>
       )}
 
-      <Dialog open={editing !== null} onOpenChange={(o) => !busy && !o && setEditing(null)}>
+      <Dialog
+        open={editing !== null}
+        onOpenChange={(o) => {
+          if (busy || o) return;
+          setEditing(null);
+          setCopyOf(null);
+        }}
+      >
         <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editing === "new" ? "New internship posting" : "Edit posting"}
+              {editing === "new"
+                ? copyOf
+                  ? "Duplicate posting"
+                  : "New internship posting"
+                : "Edit posting"}
             </DialogTitle>
             <DialogDescription>It stays hidden until you publish it.</DialogDescription>
           </DialogHeader>
           {editing !== null && (
             <PostingForm
-              initial={editing === "new" ? EMPTY : fromPosting(editing)}
+              key={copyOf?.id ?? (editing === "new" ? "new" : editing.id)}
+              initial={
+                editing === "new"
+                  ? copyOf
+                    ? {
+                        ...fromPosting(copyOf),
+                        title: `${copyOf.title} (copy)`.slice(0, 100),
+                        opensAt: "",
+                        closesAt: dayFromNow(30),
+                        startsOn: "",
+                      }
+                    : EMPTY
+                  : fromPosting(editing)
+              }
               supervisors={supervisors.data?.items ?? []}
               perSupervisor={perSupervisor}
               busy={busy}
               editing={editing !== "new"}
               onSubmit={(body) => void save(body)}
+              {...(editing === "new"
+                ? { onSubmitAndPublish: (b: Record<string, unknown>) => void saveAndPublish(b) }
+                : {})}
             />
           )}
         </DialogContent>

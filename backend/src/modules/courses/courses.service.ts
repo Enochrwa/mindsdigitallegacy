@@ -2,7 +2,14 @@ import { AppError, notFound } from "../../core/errors.js";
 import { ipPrefix } from "../../core/security/tokens.js";
 import type { AuditAction, AuditLog } from "../audit/audit.js";
 import type { RequestContext } from "../auth/auth.service.js";
-import type { CourseCardDto, CourseDetailDto, EnrolmentDto, LessonDto } from "./courses.dto.js";
+import type { ObjectStore } from "../../core/storage/objectStore.js";
+import type {
+  CourseCardDto,
+  CourseDetailDto,
+  EnrolmentDto,
+  LessonDto,
+  LessonVideoDto,
+} from "./courses.dto.js";
 import { toCard, toEnrolmentDto, toOutlineLesson } from "./courses.dto.js";
 import type {
   CatalogueRepository,
@@ -27,6 +34,8 @@ export interface CoursesDeps {
   audit: AuditLog;
   /** Why this learner may open a gated course, if any grant covers it. Supplied by the access module. */
   resolveAccess?: (userId: string, courseId: string) => Promise<UnlockVia | null>;
+  /** Private bucket holding uploaded lesson videos. Without it, uploaded videos cannot be played. */
+  videoStore?: ObjectStore;
   now?: () => Date;
 }
 
@@ -49,6 +58,25 @@ export function createCoursesService(deps: CoursesDeps) {
       outcome: "success",
       meta: { courseSlug },
     });
+
+  /** How long a playback link lives: long enough for a full lecture and a pause, short enough to be useless later. */
+  const VIDEO_LINK_TTL_SEC = 4 * 60 * 60;
+
+  async function videoFor(video: Lesson["video"]): Promise<LessonVideoDto | undefined> {
+    if (video === undefined) return undefined;
+    if (video.provider === "youtube") return video;
+    if (deps.videoStore === undefined) return undefined;
+    const expires = new Date(now().getTime() + VIDEO_LINK_TTL_SEC * 1000);
+    return {
+      provider: "upload",
+      url: await deps.videoStore.presign("GET", video.objectKey, {
+        expiresInSec: VIDEO_LINK_TTL_SEC,
+      }),
+      contentType: video.contentType,
+      durationSec: video.durationSec,
+      expiresAt: expires.toISOString(),
+    };
+  }
 
   /** Any non-draft course, but archived ones only for someone who already started them. */
   async function visibleCourse(slug: string, enrolment: Enrolment | null): Promise<Course> {
@@ -262,12 +290,13 @@ export function createCoursesService(deps: CoursesDeps) {
       const next = lessons[index + 1];
       const row =
         userId === undefined || enrolment === null ? null : await progress.find(userId, lesson.id);
+      const video = await videoFor(lesson.video);
       return {
         ...toOutlineLesson(lesson),
         body: lesson.body,
         ...(lesson.transcript === undefined ? {} : { transcript: lesson.transcript }),
         resources: lesson.resources,
-        ...(lesson.video === undefined ? {} : { video: lesson.video }),
+        ...(video === undefined ? {} : { video }),
         canTrackProgress: userId !== undefined && hasAccess(course, enrolment),
         course: { slug: course.slug, title: course.title },
         position: { index: index + 1, total: lessons.length },

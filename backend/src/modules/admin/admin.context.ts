@@ -27,6 +27,8 @@ import type { SettingsRepository } from "../settings/settings.js";
 import type { SessionRepository } from "../sessions/sessions.types.js";
 import type { UserRepository } from "../users/users.repository.js";
 import type { User } from "../users/users.types.js";
+import type { ObjectStore } from "../../core/storage/objectStore.js";
+import type { YoutubeResolver } from "../media/youtube.resolve.js";
 import type { SecretBox } from "./totp.js";
 
 /** Staff must have passed the second factor within this window. Matches the admin session idle limit. */
@@ -56,6 +58,12 @@ export interface AdminDeps {
   /** Builds the pilot readout for the last `days` days. */
   readout: (days: number) => Promise<Readout>;
   secretBox: SecretBox;
+  /** Reads titles, lengths and playlists from a pasted YouTube link. */
+  youtube: YoutubeResolver;
+  /** Private media bucket (R2). Absent when media storage is not set up: video upload is then off. */
+  store?: ObjectStore | undefined;
+  /** Largest uploaded lesson video, in bytes. */
+  uploadMaxBytes: number;
   /** Tight limiter for second-factor and other brute-forceable staff endpoints. */
   strictLimiter: RequestHandler;
   now: () => Date;

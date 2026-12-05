@@ -12,6 +12,18 @@ export interface ObjectStore {
   get(key: string): Promise<Buffer | null>;
   /** Succeeds when the object is already gone, so retries are safe. */
   delete(key: string): Promise<void>;
+  /** Size and type of an object without downloading it, or null when there is none. */
+  head(key: string): Promise<{ size: number; contentType: string } | null>;
+  /**
+   * A time-limited address that lets the holder upload (PUT) or read (GET) exactly this one object, nothing else.
+   * Used for large videos, which must not pass through the API. The `Content-Type` of an upload is part of the
+   * signature, so the browser must send the same one.
+   */
+  presign(
+    method: "PUT" | "GET",
+    key: string,
+    options: { expiresInSec: number; contentType?: string },
+  ): Promise<string>;
 }
 
 export interface R2Config {
@@ -69,6 +81,31 @@ export function createR2Store(config: R2Config): ObjectStore {
       if (res.status === 404) return null;
       if (!res.ok) throw unavailable("get", res.status);
       return Buffer.from(await res.arrayBuffer());
+    },
+    async head(key) {
+      const res = await send("head", key, { method: "HEAD" });
+      if (res.status === 404) return null;
+      if (!res.ok) throw unavailable("head", res.status);
+      return {
+        size: Number(res.headers.get("content-length") ?? 0),
+        contentType: res.headers.get("content-type") ?? "application/octet-stream",
+      };
+    },
+    async presign(method, key, { expiresInSec, contentType }) {
+      const url = new URL(address(key));
+      url.searchParams.set("X-Amz-Expires", String(Math.min(Math.max(expiresInSec, 1), 604_800)));
+      try {
+        const signed = await client.sign(url.toString(), {
+          method,
+          ...(method === "PUT" && contentType !== undefined
+            ? { headers: { "Content-Type": contentType } }
+            : {}),
+          aws: { signQuery: true },
+        });
+        return signed.url;
+      } catch {
+        throw unavailable("presign", "sign");
+      }
     },
     async delete(key) {
       const res = await send("delete", key, { method: "DELETE" });
