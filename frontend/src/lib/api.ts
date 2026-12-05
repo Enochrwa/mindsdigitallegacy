@@ -49,7 +49,7 @@ function problemsOf(details: unknown): FieldProblem[] {
 export function failureFor(status: number, body: ErrorEnvelope): ApiFailure {
   const code = body.error?.code;
   if (status === 400 && code === "INVALID_TOKEN") return { ok: false, reason: "invalid_token" };
-  if (status === 400 && code === "INVALID_CODE")
+  if (status === 400 && (code === "INVALID_CODE" || code === "CODE_ALREADY_USED"))
     return { ok: false, reason: "rejected", status, code, problems: [] };
   if (status === 400)
     return { ok: false, reason: "validation", problems: problemsOf(body.error?.details) };
@@ -334,8 +334,11 @@ export const api = {
         { email, password },
       ),
     /** Second step for accounts with two-step verification: an authenticator or recovery code. */
-    loginMfa: (mfaToken: string, code: string) =>
-      request<{ status: string }>("POST", "/auth/login/mfa", { mfaToken, code }),
+    loginMfa: (mfaToken: string, code: string, method: "code" | "email" = "code") =>
+      request<{ status: string }>("POST", "/auth/login/mfa", { mfaToken, code, method }),
+    /** Emails a one-time sign-in code to the account's verified address (second step of a sign-in). */
+    loginMfaEmail: (mfaToken: string) =>
+      request<{ status: string; sentTo: string }>("POST", "/auth/login/mfa/email", { mfaToken }),
     confirmEmailChange: (token: string) =>
       request<{ status: string }>("POST", "/auth/email-change/confirm", { token }),
     usernameAvailable: (username: string) =>
@@ -395,10 +398,12 @@ export const api = {
     activity: (page = 1) =>
       request<ActivityPage>("GET", `/users/me/security-activity?page=${String(page)}&pageSize=10`),
     mfaStatus: () =>
-      request<{ enabled: boolean; recoveryCodesLeft: number; required: boolean }>(
-        "GET",
-        "/users/me/mfa",
-      ),
+      request<{
+        enabled: boolean;
+        recoveryCodesLeft: number;
+        required: boolean;
+        methods: { id: "app" | "recovery" | "email"; label: string; available: boolean }[];
+      }>("GET", "/users/me/mfa"),
     mfaSetup: () =>
       request<{ secret: string; otpauthUri: string }>("POST", "/users/me/mfa/setup", {}),
     mfaEnable: (code: string) =>

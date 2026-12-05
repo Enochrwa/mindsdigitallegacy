@@ -233,11 +233,13 @@ function TwoStepCard({ user }: { user: Profile }) {
     setMessage({
       kind: "error",
       text:
-        r.reason === "rejected" && r.code === "INVALID_CODE"
-          ? "That code is not right. Use the newest one from your app, and check that your phone's clock is set automatically."
-          : r.reason === "rejected" && r.code === "MFA_REQUIRED_FOR_STAFF"
-            ? "Staff accounts must keep two-step verification on."
-            : failureText(r.reason),
+        r.reason === "rejected" && r.code === "CODE_ALREADY_USED"
+          ? "That code was already used. Wait for your app to show a new one (up to 30 seconds), then try again."
+          : r.reason === "rejected" && r.code === "INVALID_CODE"
+            ? "That code is not right. Use the newest one from your app, and check that your phone's clock is set automatically."
+            : r.reason === "rejected" && r.code === "MFA_REQUIRED_FOR_STAFF"
+              ? "Staff accounts must keep two-step verification on."
+              : failureText(r.reason),
     });
 
   const begin = async () => {
@@ -284,11 +286,37 @@ function TwoStepCard({ user }: { user: Profile }) {
     <Card title="Two-step verification" id="mfa-h">
       <p className="text-sm text-muted-foreground">
         {enabled
-          ? "On. After your password, you enter a code from your authenticator app."
+          ? "On. After your password, you confirm it's you in one of the three ways below."
           : "Add a code from an authenticator app (such as Google Authenticator or Authy) as a second step when you sign in."}
       </p>
       {enabled && status.data && (
-        <p className="mt-1 text-sm">Recovery codes left: {status.data.recoveryCodesLeft}</p>
+        <>
+          <ul className="mt-4 divide-y divide-border rounded-lg border border-border text-sm">
+            {status.data.methods.map((m) => (
+              <li key={m.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                <span>
+                  <span className="font-medium">{m.label}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {m.id === "app" && "A 6-digit code from your authenticator app."}
+                    {m.id === "recovery" &&
+                      `Single-use codes for a lost phone. ${String(status.data?.recoveryCodesLeft ?? 0)} left.`}
+                    {m.id === "email" &&
+                      (m.available
+                        ? "We email a code to your verified address."
+                        : "Not offered for staff accounts.")}
+                  </span>
+                </span>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
+                    m.available ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {m.available ? "Ready" : "Unavailable"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {!enabled && setup === null && (
