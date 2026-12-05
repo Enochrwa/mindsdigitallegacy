@@ -6,15 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { AuthShell, Field, Notice } from "@/components/auth/AuthShell";
 import { authHead, failureText, inputClass } from "@/components/auth/helpers";
+import { ShareKit } from "@/components/site/ShareKit";
 import { useSession } from "@/lib/session";
-import {
-  SHARE_MESSAGE,
-  inviteUrl,
-  normaliseCode,
-  progressPercent,
-  referralApi,
-  shareLinks,
-} from "@/lib/referrals";
+import { inviteUrl, normaliseCode, progressPercent, referralApi } from "@/lib/referrals";
 import type { ReferralStatus } from "@/lib/referrals";
 
 export const Route = createFileRoute("/invite")({
@@ -147,18 +141,9 @@ function Panel({ info }: { info: ReferralStatus }) {
             Your code: <span className="font-mono">{info.code}</span>. Friends count once they
             verify a real email address. Using several accounts for yourself does not count.
           </p>
-          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Share your link">
-            {shareLinks(url).map((s) => (
-              <li key={s.id}>
-                <Button asChild variant="outline" size="sm">
-                  <a href={s.href} target="_blank" rel="noopener noreferrer">
-                    {s.label}
-                  </a>
-                </Button>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-muted-foreground">{SHARE_MESSAGE}</p>
+          <div className="mt-4">
+            <ShareKit url={url} />
+          </div>
         </section>
 
         <section aria-labelledby="code-h" className="border-t border-border pt-6">
