@@ -11,6 +11,7 @@
 #   scripts/sync-deploy-repos.sh --check                 # exit 1 if either repo differs (changes nothing)
 #   scripts/sync-deploy-repos.sh --push [--branch NAME]  # commit and push the difference (default branch: main)
 #
+# SYNC_NOTE (optional) is appended to each commit message, e.g. "rollback: bad release". It is only text.
 # Needs a token that can write to both repositories in DEPLOY_SYNC_TOKEN (or GITHUB_TOKEN for read-only --check).
 set -euo pipefail
 
@@ -68,7 +69,7 @@ for pair in $PAIRS; do
   if [ "$MODE" = "check" ]; then
     STATUS=1
   else
-    git -C "$dest" commit -q -m "sync from monorepo ${SHA}: ${SUBJECT}"
+    git -C "$dest" commit -q -m "sync from monorepo ${SHA}: ${SUBJECT}${SYNC_NOTE:+ [${SYNC_NOTE}]}"
     git -C "$dest" push -q origin "$BRANCH"
     echo "   pushed ${BRANCH}"
   fi
