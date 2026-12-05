@@ -21,6 +21,7 @@ export type AuditAction =
   | "auth.mfa.recovery_codes"
   | "auth.mfa.login"
   | "auth.mfa.failure"
+  | "auth.mfa.email_code"
   | "auth.session.revoke"
   | "auth.session.revoke_all"
   | "user.profile.update"

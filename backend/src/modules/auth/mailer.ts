@@ -13,6 +13,8 @@ export interface Mailer {
   sendExistingAccountNotice(to: string): Promise<void>;
   /** One-time code that proves the person controls the mailbox, for sign-in providers that do not vouch for it. */
   sendSignInCode(to: string, name: string, code: string): Promise<void>;
+  /** One-time code for the second step of a sign-in, for people who cannot use their authenticator app. */
+  sendTwoStepCode(to: string, name: string, code: string): Promise<void>;
   /** Link sent to the NEW address when someone asks to change their email. */
   sendEmailChangeVerification(to: string, token: string): Promise<void>;
   /**
@@ -91,6 +93,7 @@ export function createLogMailer(logger: Logger, webBaseUrl: string, production: 
     sendSecurityNotice: (_to, _name, kind) => emit(`security_${kind}`),
     // Printed in development only, like the verification links, so the code step can be tried locally.
     sendSignInCode: (_to, _name, code) => emit("signin_code", undefined, code),
+    sendTwoStepCode: (_to, _name, code) => emit("twostep_code", undefined, code),
     sendInternshipAlert: (_to, _name, _title, slug) =>
       emit("internship_alert", `/internships/${slug}`),
     sendInternshipReminder: (_to, _name, _title, slug, _days, kind) =>

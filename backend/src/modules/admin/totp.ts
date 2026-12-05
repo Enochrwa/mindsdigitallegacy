@@ -72,12 +72,7 @@ export const stepOf = (at: Date): number => Math.floor(at.getTime() / 1000 / STE
  * Accepts the current step and one step either side (clock drift). Returns the matched step so the
  * caller can refuse a replay (a step at or before the last accepted one), or null when nothing matches.
  */
-export function verifyTotp(
-  secretBase32: string,
-  code: string,
-  at: Date,
-  lastStep?: number,
-): number | null {
+export function matchTotp(secretBase32: string, code: string, at: Date): number | null {
   if (!/^\d{6}$/.test(code)) return null;
   const secret = base32Decode(secretBase32);
   const current = stepOf(at);
@@ -87,6 +82,20 @@ export function verifyTotp(
     // Compare every candidate so timing does not reveal which one was close.
     if (timingSafeEqual(expected, Buffer.from(code)) && matched === null) matched = step;
   }
+  return matched;
+}
+
+/**
+ * Accepts the current step and one step either side (clock drift). Returns the matched step so the
+ * caller can refuse a replay (a step at or before the last accepted one), or null when nothing matches.
+ */
+export function verifyTotp(
+  secretBase32: string,
+  code: string,
+  at: Date,
+  lastStep?: number,
+): number | null {
+  const matched = matchTotp(secretBase32, code, at);
   if (matched === null) return null;
   if (lastStep !== undefined && matched <= lastStep) return null;
   return matched;
@@ -110,11 +119,19 @@ export type SecondFactorInput = { kind: "totp"; code: string } | { kind: "recove
  * that is accepted, so a harmless formatting difference is never counted as a wrong guess.
  */
 export function parseSecondFactorCode(raw: string): SecondFactorInput {
-  const compact = raw.replace(/[\s\u200b-\u200d\ufeff-]/g, "");
+  const compact = raw.replace(/[\s\u200b-\u200d\ufeff\u2010-\u2015-]/g, "");
   return /^\d{6}$/.test(compact)
     ? { kind: "totp", code: compact }
-    : { kind: "recovery", code: compact.toUpperCase() };
+    : { kind: "recovery", code: normalizeRecoveryCode(compact) };
 }
+
+/**
+ * Recovery codes use the letters A-Z and the digits 2-7 only, so 0, 1 and 8 can never be part of one. People
+ * copy them from a printout or a screenshot and read "O" as 0, "I" or "L" as 1 and "B" as 8, so those are read
+ * back as the letters. Codes made before this change are unaffected: they never contained such digits.
+ */
+export const normalizeRecoveryCode = (code: string): string =>
+  code.replace(/[\s-]/g, "").toUpperCase().replace(/0/g, "O").replace(/1/g, "I").replace(/8/g, "B");
 
 /** AES-256-GCM for the stored secret. Format: v1.<iv>.<tag>.<ciphertext>, all base64url. */
 /**
@@ -180,4 +197,4 @@ export function generateRecoveryCodes(count = 10): string[] {
 }
 
 export const hashRecoveryCode = (code: string): string =>
-  createHash("sha256").update(code.replace(/[\s-]/g, "").toUpperCase()).digest("hex");
+  createHash("sha256").update(normalizeRecoveryCode(code)).digest("hex");

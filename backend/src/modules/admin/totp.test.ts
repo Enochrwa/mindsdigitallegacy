@@ -73,7 +73,7 @@ describe("totp", () => {
     expect(parseSecondFactorCode("123 456")).toEqual({ kind: "totp", code: "123456" });
     expect(parseSecondFactorCode(" 123456 ")).toEqual({ kind: "totp", code: "123456" });
     expect(parseSecondFactorCode("123\u00a0456")).toEqual({ kind: "totp", code: "123456" });
-    expect(parseSecondFactorCode("12345")).toEqual({ kind: "recovery", code: "12345" });
+    expect(parseSecondFactorCode("12345")).toEqual({ kind: "recovery", code: "I2345" });
     expect(parseSecondFactorCode("abcde fghij")).toEqual({ kind: "recovery", code: "ABCDEFGHIJ" });
     expect(parseSecondFactorCode("abcde-fghij")).toEqual({ kind: "recovery", code: "ABCDEFGHIJ" });
   });

@@ -202,6 +202,13 @@ export const templates = {
       undefined,
       "If you did not try to sign up with this email address, ignore this message. Nobody can use the code without being on that page.",
     ),
+  twoStepCode: (name: string, code: string): Mail =>
+    build(
+      "Your MDL sign-in code",
+      `Hello ${name}. Someone entered your password and asked for a sign-in code by email. Your code is ${code}. Type it on the sign-in page. It works once, for 10 minutes.`,
+      undefined,
+      "If this was not you, do not share the code. Your password may be known to someone else: reset it as soon as you can.",
+    ),
   existingAccount: (): Mail =>
     build(
       "About your registration",
