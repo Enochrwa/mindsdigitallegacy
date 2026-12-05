@@ -304,6 +304,7 @@ export function createApp(deps: AppDeps): Express {
       account,
       cookie,
       limiter: sharedLimiter("auth", 15 * 60_000, env.RATE_LIMIT_AUTH_PER_15MIN),
+      emailCodeLimiter: sharedLimiter("mfa-email", 15 * 60_000, 5),
       registrationOpen,
     }),
   );

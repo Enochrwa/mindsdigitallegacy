@@ -1,6 +1,7 @@
 import { Schema, model } from "mongoose";
 
-export type TokenPurpose = "verify_email" | "reset_password" | "guardian_consent" | "login_mfa";
+export type TokenPurpose =
+  "verify_email" | "reset_password" | "guardian_consent" | "login_mfa" | "login_mfa_email";
 
 /** One-time tokens. Only hashes are stored. Consuming is atomic, so a token works exactly once. */
 export interface AuthTokenRepository {
@@ -21,7 +22,7 @@ export const authTokenSchema = new Schema(
     userId: { type: Schema.Types.ObjectId, required: true },
     purpose: {
       type: String,
-      enum: ["verify_email", "reset_password", "guardian_consent", "login_mfa"],
+      enum: ["verify_email", "reset_password", "guardian_consent", "login_mfa", "login_mfa_email"],
       required: true,
     },
     tokenHash: { type: String, required: true },
