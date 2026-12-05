@@ -96,6 +96,7 @@ describe("diffSettings", () => {
     },
     registration: { open: true },
     announcement: { enabled: false, message: "" },
+    pilot: { inviteOnly: false, capacity: 30 },
   };
 
   it("reports nothing when equal", () => {
@@ -257,5 +258,29 @@ describe("text parsing", () => {
     expect(formatDuration(3723)).toBe("1h 2m");
     expect(isOverdue("2020-01-01T00:00:00Z", Date.parse("2026-01-01"))).toBe(true);
     expect(isOverdue(undefined)).toBe(false);
+  });
+});
+
+describe("settingsIssues for the pilot group", () => {
+  const ok: PlatformSettings = {
+    referral: {
+      enabled: true,
+      threshold: 3,
+      experiment: { enabled: false, thresholds: [3, 5] },
+      maxQualifiedPerNetwork: 3,
+      maxNewPerCodePerDay: 20,
+      blockedEmailDomains: [],
+    },
+    registration: { open: true },
+    announcement: { enabled: false, message: "" },
+    pilot: { inviteOnly: true, capacity: 30 },
+  };
+
+  it("accepts a sensible capacity and refuses nonsense", () => {
+    expect(settingsIssues(ok)).toEqual({});
+    for (const capacity of [0, -1, 1.5, 5001, Number.NaN])
+      expect(
+        settingsIssues({ ...ok, pilot: { inviteOnly: true, capacity } })["capacity"],
+      ).toBeDefined();
   });
 });

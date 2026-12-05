@@ -50,6 +50,18 @@ describe("health endpoints", () => {
     expect(down.status).toBe(503);
     expect(down.body).toEqual({ status: "unavailable" });
   });
+
+  it("gives the public status page one word and nothing else about the system", async () => {
+    const up = await request(buildTestApp({ dbReady: true }).app).get("/api/v1/status");
+    expect(up.status).toBe(200);
+    expect(Object.keys(up.body as object).sort()).toEqual(["checkedAt", "status"]);
+    expect((up.body as { status: string }).status).toBe("operational");
+    expect(up.headers["cache-control"]).toContain("max-age=15");
+
+    const down = await request(buildTestApp({ dbReady: false }).app).get("/api/v1/status");
+    expect(down.status).toBe(200);
+    expect((down.body as { status: string }).status).toBe("degraded");
+  });
 });
 
 describe("request ids", () => {

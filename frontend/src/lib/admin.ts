@@ -383,6 +383,7 @@ export interface PlatformSettings {
   };
   registration: { open: boolean };
   announcement: { enabled: boolean; message: string };
+  pilot: { inviteOnly: boolean; capacity: number };
 }
 export interface StoredSettings {
   settings: PlatformSettings;
@@ -684,6 +685,11 @@ export const humanize = (key: string): string =>
 export const personLabel = (p: Person): string => p.displayName ?? p.email ?? p.id;
 
 export const AUDIT_ACTIONS = [
+  "pilot.admitted",
+  "pilot.invite.create",
+  "pilot.invite.send",
+  "pilot.invite.revoke",
+  "admin.feedback.update",
   "auth.login.success",
   "auth.login.failure",
   "auth.session.reuse_detected",
@@ -798,6 +804,7 @@ export function settingsIssues(s: PlatformSettings): Record<string, string> {
   if (r.blockedEmailDomains.some((d) => !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)))
     out["domains"] = "Each domain looks like example.com.";
   if (r.blockedEmailDomains.length > 500) out["domains"] = "At most 500 domains.";
+  if (!int(s.pilot.capacity, 1, 5000)) out["capacity"] = "Use a whole number from 1 to 5000.";
   if (s.announcement.message.length > 200) out["announcement"] = "At most 200 characters.";
   if (s.announcement.enabled && s.announcement.message.trim() === "")
     out["announcement"] = "Write the message, or switch the banner off.";
@@ -901,4 +908,120 @@ export function useAdminMeta() {
       return result.data;
     },
   });
+}
+
+// ---------------------------------------------------------------- pilot cohort (Sprint 7)
+
+export type InviteStatus = "active" | "claimed" | "used" | "revoked";
+export const INVITE_STATUS_FILTERS = ["active", "used", "revoked", "expired"] as const;
+
+export interface PilotSummary {
+  inviteOnly: boolean;
+  capacity: number;
+  admitted: number;
+  placesLeft: number;
+  counts: { active: number; claimed: number; used: number; revoked: number; expired: number };
+}
+export interface InviteRow {
+  id: string;
+  code: string;
+  label: string;
+  email?: string;
+  status: InviteStatus;
+  createdAt: string;
+  expiresAt?: string;
+  usedAt?: string;
+  mailedAt?: string;
+}
+export interface CreatedInvite {
+  id: string;
+  code: string;
+  label: string;
+  email?: string;
+}
+
+export const FEEDBACK_CATEGORIES = ["bug", "idea", "content", "praise", "other"] as const;
+export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number];
+export const FEEDBACK_STATUSES = ["new", "seen", "resolved"] as const;
+export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
+export interface FeedbackRow {
+  id: string;
+  category: FeedbackCategory;
+  rating?: number;
+  message: string;
+  path: string;
+  status: FeedbackStatus;
+  createdAt: string;
+  handledAt?: string;
+  staffNote?: string;
+  user: Person;
+}
+export interface FeedbackSummary {
+  total: number;
+  byStatus: Record<FeedbackStatus, number>;
+  byCategory: Record<FeedbackCategory, number>;
+  ratingCount: number;
+  ratingAverage: number | null;
+}
+export interface FeedbackList extends Page<FeedbackRow> {
+  summary: FeedbackSummary;
+}
+
+export interface VariantReadout {
+  key: string;
+  label: string;
+  threshold: number | null;
+  referrers: number;
+  sharers: number;
+  visits: number;
+  attributed: number;
+  qualified: number;
+  held: number;
+  rejected: number;
+  unlockedReferrers: number;
+  unlockRate: number | null;
+  unlockInterval: [number, number] | null;
+  signupsPerReferrer: number | null;
+}
+export interface HealthMetric {
+  key: string;
+  label: string;
+  value: string | null;
+  target: string;
+  status: "good" | "warn" | "unknown";
+  note: string;
+}
+export interface Readout {
+  generatedAt: string;
+  days: number;
+  accounts: { registered: number; verified: number; verifiedRate: number | null };
+  funnel: Record<string, number>;
+  referral: {
+    referrersWithInvites: number;
+    medianQualifiedPerReferrer: number | null;
+    heldOrRejectedShare: number | null;
+  };
+  variants: VariantReadout[];
+  comparison: {
+    verdict: "no_experiment" | "too_early" | "clear_difference" | "no_clear_difference";
+    a: string | null;
+    b: string | null;
+    difference: number | null;
+    pValue: number | null;
+    leader: string | null;
+    needMorePerGroup: number;
+    message: string;
+  };
+  courses: {
+    slug: string;
+    title: string;
+    withAccess: number;
+    started: number;
+    completed: number;
+    locked: number;
+    startRate: number | null;
+    completionRate: number | null;
+  }[];
+  feedback: FeedbackSummary;
+  health: HealthMetric[];
 }

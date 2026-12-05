@@ -37,7 +37,9 @@ import { Route as AccountInternshipsRouteImport } from './routes/account_.intern
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAuditRouteImport } from './routes/admin.audit'
 import { Route as AdminEnrolmentsRouteImport } from './routes/admin.enrolments'
+import { Route as AdminFeedbackRouteImport } from './routes/admin.feedback'
 import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
+import { Route as AdminPilotRouteImport } from './routes/admin.pilot'
 import { Route as AdminReferralsRouteImport } from './routes/admin.referrals'
 import { Route as AdminSecurityRouteImport } from './routes/admin.security'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
@@ -199,9 +201,19 @@ const AdminEnrolmentsRoute = AdminEnrolmentsRouteImport.update({
   path: '/enrolments',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminLeadsRoute = AdminLeadsRouteImport.update({
   id: '/leads',
   path: '/leads',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPilotRoute = AdminPilotRouteImport.update({
+  id: '/pilot',
+  path: '/pilot',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminReferralsRoute = AdminReferralsRouteImport.update({
@@ -336,7 +348,9 @@ export interface FileRoutesByFullPath {
   '/account/internships': typeof AccountInternshipsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
+  '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/admin/pilot': typeof AdminPilotRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -386,7 +400,9 @@ export interface FileRoutesByTo {
   '/account/internships': typeof AccountInternshipsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
+  '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/admin/pilot': typeof AdminPilotRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -438,7 +454,9 @@ export interface FileRoutesById {
   '/account_/internships': typeof AccountInternshipsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
+  '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/admin/pilot': typeof AdminPilotRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -491,7 +509,9 @@ export interface FileRouteTypes {
     | '/account/internships'
     | '/admin/audit'
     | '/admin/enrolments'
+    | '/admin/feedback'
     | '/admin/leads'
+    | '/admin/pilot'
     | '/admin/referrals'
     | '/admin/security'
     | '/admin/settings'
@@ -541,7 +561,9 @@ export interface FileRouteTypes {
     | '/account/internships'
     | '/admin/audit'
     | '/admin/enrolments'
+    | '/admin/feedback'
     | '/admin/leads'
+    | '/admin/pilot'
     | '/admin/referrals'
     | '/admin/security'
     | '/admin/settings'
@@ -592,7 +614,9 @@ export interface FileRouteTypes {
     | '/account_/internships'
     | '/admin/audit'
     | '/admin/enrolments'
+    | '/admin/feedback'
     | '/admin/leads'
+    | '/admin/pilot'
     | '/admin/referrals'
     | '/admin/security'
     | '/admin/settings'
@@ -851,11 +875,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminEnrolmentsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/feedback': {
+      id: '/admin/feedback'
+      path: '/feedback'
+      fullPath: '/admin/feedback'
+      preLoaderRoute: typeof AdminFeedbackRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/leads': {
       id: '/admin/leads'
       path: '/leads'
       fullPath: '/admin/leads'
       preLoaderRoute: typeof AdminLeadsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/pilot': {
+      id: '/admin/pilot'
+      path: '/pilot'
+      fullPath: '/admin/pilot'
+      preLoaderRoute: typeof AdminPilotRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/referrals': {
@@ -1004,7 +1042,9 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminAuditRoute: typeof AdminAuditRoute
   AdminEnrolmentsRoute: typeof AdminEnrolmentsRoute
+  AdminFeedbackRoute: typeof AdminFeedbackRoute
   AdminLeadsRoute: typeof AdminLeadsRoute
+  AdminPilotRoute: typeof AdminPilotRoute
   AdminReferralsRoute: typeof AdminReferralsRoute
   AdminSecurityRoute: typeof AdminSecurityRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
@@ -1022,7 +1062,9 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAuditRoute: AdminAuditRoute,
   AdminEnrolmentsRoute: AdminEnrolmentsRoute,
+  AdminFeedbackRoute: AdminFeedbackRoute,
   AdminLeadsRoute: AdminLeadsRoute,
+  AdminPilotRoute: AdminPilotRoute,
   AdminReferralsRoute: AdminReferralsRoute,
   AdminSecurityRoute: AdminSecurityRoute,
   AdminSettingsRoute: AdminSettingsRoute,
