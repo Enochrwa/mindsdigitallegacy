@@ -161,6 +161,7 @@ async function main(): Promise<void> {
     enrolments: createMongoEnrolmentRepository(),
     progress: createMongoProgressRepository(),
     mailer,
+    objectStore: store,
     breach: env.PASSWORD_BREACH_CHECK ? createHibpChecker(logger) : noBreachCheck,
     hasher: createPasswordHasher(),
     isDbReady,

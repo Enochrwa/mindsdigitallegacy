@@ -21,6 +21,7 @@ import type {
   Lesson,
   LessonProgress,
   Section,
+  UploadVideoType,
 } from "./courses.types.js";
 
 type Id = { toString(): string };
@@ -82,7 +83,14 @@ interface LessonDoc {
   status: Lesson["status"];
   required?: boolean;
   isPreview?: boolean;
-  video?: { provider?: string; videoId?: string; durationSec?: number } | null;
+  video?: {
+    provider?: string;
+    videoId?: string;
+    objectKey?: string;
+    contentType?: string;
+    sizeBytes?: number;
+    durationSec?: number;
+  } | null;
   body?: ContentBlock[];
   transcript?: { language?: Language; paragraphs?: string[] } | null;
   resources?: Lesson["resources"];
@@ -163,6 +171,20 @@ export const toSection = (d: SectionDoc): Section => ({
   summary: opt(d.summary),
 });
 
+function toVideo(v: LessonDoc["video"]): Lesson["video"] {
+  if (v?.provider === "upload" && v.objectKey)
+    return {
+      provider: "upload",
+      objectKey: v.objectKey,
+      contentType: (v.contentType as UploadVideoType | undefined) ?? "video/mp4",
+      sizeBytes: v.sizeBytes ?? 0,
+      durationSec: v.durationSec ?? 0,
+    };
+  return v?.videoId
+    ? { provider: "youtube", videoId: v.videoId, durationSec: v.durationSec ?? 0 }
+    : undefined;
+}
+
 export const toLesson = (d: LessonDoc): Lesson => ({
   id: s(d._id),
   courseId: s(d.courseId),
@@ -175,9 +197,7 @@ export const toLesson = (d: LessonDoc): Lesson => ({
   status: d.status,
   required: d.required ?? true,
   isPreview: d.isPreview ?? false,
-  video: d.video?.videoId
-    ? { provider: "youtube", videoId: d.video.videoId, durationSec: d.video.durationSec ?? 0 }
-    : undefined,
+  video: toVideo(d.video),
   body: d.body ?? [],
   transcript:
     d.transcript?.paragraphs && d.transcript.language

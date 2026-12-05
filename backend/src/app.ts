@@ -62,6 +62,9 @@ import type {
   PlacementRepository,
   PostingRepository,
 } from "./modules/internships/internships.repository.js";
+import type { ObjectStore } from "./core/storage/objectStore.js";
+import { createYoutubeResolver } from "./modules/media/youtube.resolve.js";
+import type { YoutubeResolver } from "./modules/media/youtube.resolve.js";
 import { createReferralsRouter } from "./modules/referrals/referrals.routes.js";
 import { createReferralService } from "./modules/referrals/referrals.service.js";
 import type { ReferralRepository } from "./modules/referrals/referrals.repository.js";
@@ -95,6 +98,10 @@ export interface AppDeps {
   unlockCodes: UnlockCodeRepository;
   settings: SettingsRepository;
   mailer: Mailer;
+  /** Private media bucket. Without it lesson videos cannot be uploaded (YouTube links still work). */
+  objectStore?: ObjectStore | undefined;
+  /** Reads details of pasted YouTube links. Defaults to the live resolver. */
+  youtube?: YoutubeResolver | undefined;
   /** Counters shared between instances. In memory when absent. */
   rateStore?: RateStore;
   hasher: PasswordHasher;
@@ -381,6 +388,9 @@ export function createApp(deps: AppDeps): Express {
       unlockCodes: deps.unlockCodes,
       settings: deps.settings,
       secretBox,
+      youtube: deps.youtube ?? createYoutubeResolver({ apiKey: env.YOUTUBE_API_KEY }),
+      store: deps.objectStore,
+      uploadMaxBytes: env.VIDEO_UPLOAD_MAX_MB * 1_048_576,
       strictLimiter,
       now,
     }),
@@ -391,6 +401,7 @@ export function createApp(deps: AppDeps): Express {
     progress: deps.progress,
     audit: deps.audit,
     resolveAccess: (userId, courseId) => access.resolve(userId, courseId),
+    ...(deps.objectStore === undefined ? {} : { videoStore: deps.objectStore }),
     ...(deps.now === undefined ? {} : { now: deps.now }),
   });
   app.use(

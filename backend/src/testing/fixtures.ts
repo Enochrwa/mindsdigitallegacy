@@ -7,6 +7,8 @@ import { noBreachCheck } from "../core/security/breach.js";
 import type { RateStore } from "../core/security/rateStore.js";
 import type { BreachChecker } from "../core/security/breach.js";
 import { createPasswordHasher } from "../core/security/password.js";
+import type { ObjectStore } from "../core/storage/objectStore.js";
+import type { YoutubeResolver } from "../modules/media/youtube.resolve.js";
 import { memoryGrowthDeps } from "./memory.growth.js";
 import { memoryInternshipDeps } from "./memory.internships.js";
 import { memoryOAuthIdentities } from "./memory.oauth.js";
@@ -27,6 +29,12 @@ import {
 
 /** Test-only helpers. Excluded from the production build (see tsconfig.build.json). */
 
+/** Never touches the network. */
+const offlineYoutube: YoutubeResolver = {
+  exact: false,
+  resolve: () => Promise.reject(new Error("tests must pass a fake `youtube` resolver")),
+};
+
 export const ALLOWED_ORIGIN = "https://app.example.rw";
 
 interface Options {
@@ -38,6 +46,10 @@ interface Options {
   now?: () => Date;
   breach?: BreachChecker;
   rateStore?: RateStore;
+  /** Private media bucket. Absent by default: video upload is then switched off. */
+  objectStore?: ObjectStore;
+  /** Fake for pasted YouTube links. Defaults to the live resolver, which tests must not use. */
+  youtube?: YoutubeResolver;
 }
 
 export function buildTestApp(options: Options = {}) {
@@ -90,6 +102,8 @@ export function buildTestApp(options: Options = {}) {
     enrolments: enrolmentRepo,
     progress: progressRepo,
     mailer,
+    ...(options.objectStore === undefined ? {} : { objectStore: options.objectStore }),
+    youtube: options.youtube ?? offlineYoutube,
     // Cheap parameters keep tests fast; production uses DEFAULT_ARGON2.
     hasher: createPasswordHasher({ memoryKiB: 64, passes: 1, parallelism: 1 }),
     breach: options.breach ?? noBreachCheck,

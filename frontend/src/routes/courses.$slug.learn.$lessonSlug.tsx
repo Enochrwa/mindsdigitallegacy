@@ -1,9 +1,10 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Blocks } from "@/components/academy/Blocks";
-import { YouTubeFacade } from "@/components/academy/YouTubeFacade";
+import { CourseOutline } from "@/components/academy/CourseOutline";
+import { LessonPlayer } from "@/components/academy/LessonPlayer";
 import { academyApi } from "@/lib/academy";
 import { failureText } from "@/components/auth/helpers";
 
@@ -31,6 +32,25 @@ function LessonPage() {
       return r.data.lesson;
     },
   });
+  const course = useQuery({
+    queryKey: ["course", slug],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const r = await academyApi.course(slug);
+      if (!r.ok) throw new Error(r.reason);
+      return r.data.course;
+    },
+  });
+  const enrolment = useQuery({
+    queryKey: ["enrolment", slug],
+    retry: false,
+    queryFn: async () => {
+      const r = await academyApi.enrolment(slug);
+      if (!r.ok) throw new Error(r.reason);
+      return r.data.enrolment;
+    },
+  });
+  const navigate = useNavigate();
   const complete = useMutation({
     mutationFn: async (completed: boolean) => {
       const r = await academyApi.saveProgress(slug, lessonSlug, { completed });
@@ -85,8 +105,20 @@ function LessonPage() {
   const l = lesson.data;
   const done = l.progress?.status === "completed";
   const canTrack = l.canTrackProgress;
+  const percent = enrolment.data?.progress.percent;
+  const goNext = () =>
+    l.next
+      ? void navigate({
+          to: "/courses/$slug/learn/$lessonSlug",
+          params: { slug, lessonSlug: l.next.slug },
+        })
+      : void navigate({ to: "/courses/$slug", params: { slug } });
+  /** Mark done, then move straight on: the two clicks people always make, as one. */
+  const completeAndContinue = () => complete.mutate(true, { onSuccess: () => goNext() });
+  const finished = enrolment.data?.status === "completed";
+
   return (
-    <div className="container-mdl max-w-3xl py-10">
+    <div className="container-mdl py-8">
       <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
         <Link to="/courses/$slug" params={{ slug }} className="hover:underline">
           {l.course.title}
@@ -96,94 +128,146 @@ function LessonPage() {
           Lesson {l.position.index} of {l.position.total}
         </span>
       </nav>
-      <h1 className="mt-2 text-3xl font-bold text-primary">{l.title}</h1>
-      <p className="mt-2 text-muted-foreground">{l.summary}</p>
+      <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <article className="min-w-0">
+          <h1 className="text-3xl font-bold leading-tight text-primary">{l.title}</h1>
+          <p className="mt-2 text-muted-foreground">{l.summary}</p>
 
-      {l.video ? (
-        <div className="mt-6">
-          <YouTubeFacade videoId={l.video.videoId} title={l.title} />
-        </div>
-      ) : null}
+          {l.video ? (
+            <div className="mt-6">
+              <LessonPlayer
+                video={l.video}
+                title={l.title}
+                onEnded={canTrack && !done ? () => complete.mutate(true) : undefined}
+              />
+            </div>
+          ) : null}
 
-      <div className="mt-8">
-        <Blocks blocks={l.body} />
-      </div>
+          {l.body.length > 0 ? (
+            <div className="mt-8">
+              <Blocks blocks={l.body} />
+            </div>
+          ) : null}
 
-      {l.transcript ? (
-        <details className="mt-8 rounded-lg border border-border p-4">
-          <summary className="cursor-pointer font-semibold">Transcript</summary>
-          <div className="mt-3 space-y-3 text-sm">
-            {l.transcript.paragraphs.map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
+          {l.transcript ? (
+            <details className="mt-8 rounded-xl border border-border p-4">
+              <summary className="cursor-pointer font-semibold">Transcript</summary>
+              <div className="mt-3 space-y-3 text-sm">
+                {l.transcript.paragraphs.map((p, i) => (
+                  <p key={i}>{p}</p>
+                ))}
+              </div>
+            </details>
+          ) : null}
+
+          {l.resources.length > 0 ? (
+            <section className="mt-8" aria-labelledby="res">
+              <h2 id="res" className="font-semibold">
+                Further reading
+              </h2>
+              <ul className="mt-2 list-disc pl-6 text-sm">
+                {l.resources.map((r) => (
+                  <li key={r.url}>
+                    <a className="underline" href={r.url} target="_blank" rel="noopener noreferrer">
+                      {r.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {finished ? (
+            <p className="mt-8 flex items-center gap-2 rounded-xl bg-accent/15 p-4 text-sm font-medium">
+              <PartyPopper className="h-5 w-5 text-accent" aria-hidden /> You have finished every
+              required lesson in this course. Well done!
+            </p>
+          ) : null}
+
+          <div className="sticky bottom-0 -mx-4 mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/95 px-4 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:static sm:mx-0 sm:px-0 sm:backdrop-blur-none">
+            {l.previous ? (
+              <Button asChild variant="outline">
+                <Link
+                  to="/courses/$slug/learn/$lessonSlug"
+                  params={{ slug, lessonSlug: l.previous.slug }}
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden />
+                  Previous
+                </Link>
+              </Button>
+            ) : (
+              <span />
+            )}
+            {canTrack ? (
+              <div className="flex flex-wrap gap-2">
+                {done ? (
+                  <Button
+                    variant="outline"
+                    disabled={complete.isPending}
+                    onClick={() => complete.mutate(false)}
+                  >
+                    <Check className="h-4 w-4" aria-hidden /> Completed (undo)
+                  </Button>
+                ) : (
+                  <Button
+                    variant="gold"
+                    size="lg"
+                    disabled={complete.isPending}
+                    onClick={completeAndContinue}
+                  >
+                    <Check className="h-4 w-4" aria-hidden />
+                    {l.next ? "Complete and continue" : "Complete lesson"}
+                  </Button>
+                )}
+                {done && l.next ? (
+                  <Button asChild variant="gold">
+                    <Link
+                      to="/courses/$slug/learn/$lessonSlug"
+                      params={{ slug, lessonSlug: l.next.slug }}
+                    >
+                      Next lesson <ChevronRight className="h-4 w-4" aria-hidden />
+                    </Link>
+                  </Button>
+                ) : null}
+              </div>
+            ) : (
+              <Button asChild variant="gold">
+                <Link to="/courses/$slug" params={{ slug }}>
+                  Enrol to track progress
+                </Link>
+              </Button>
+            )}
+            {!done && l.next ? (
+              <Button asChild variant="ghost">
+                <Link
+                  to="/courses/$slug/learn/$lessonSlug"
+                  params={{ slug, lessonSlug: l.next.slug }}
+                >
+                  Skip <ChevronRight className="h-4 w-4" aria-hidden />
+                </Link>
+              </Button>
+            ) : (
+              <span />
+            )}
           </div>
-        </details>
-      ) : null}
+          {complete.isError ? (
+            <p role="alert" className="mt-3 text-sm text-destructive">
+              {failureText(complete.error.message)}
+            </p>
+          ) : null}
+        </article>
 
-      {l.resources.length > 0 ? (
-        <section className="mt-8" aria-labelledby="res">
-          <h2 id="res" className="font-semibold">
-            Further reading
-          </h2>
-          <ul className="mt-2 list-disc pl-6 text-sm">
-            {l.resources.map((r) => (
-              <li key={r.url}>
-                <a className="underline" href={r.url} target="_blank" rel="noopener noreferrer">
-                  {r.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
-        {l.previous ? (
-          <Button asChild variant="outline">
-            <Link
-              to="/courses/$slug/learn/$lessonSlug"
-              params={{ slug, lessonSlug: l.previous.slug }}
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden />
-              Previous
-            </Link>
-          </Button>
-        ) : (
-          <span />
-        )}
-        {canTrack ? (
-          <Button
-            variant={done ? "outline" : "gold"}
-            disabled={complete.isPending}
-            aria-pressed={done}
-            onClick={() => complete.mutate(!done)}
-          >
-            <Check className="h-4 w-4" aria-hidden />
-            {done ? "Completed (undo)" : "Mark as complete"}
-          </Button>
-        ) : (
-          <Button asChild variant="gold">
-            <Link to="/courses/$slug" params={{ slug }}>
-              Enrol to track progress
-            </Link>
-          </Button>
-        )}
-        {l.next ? (
-          <Button asChild variant="outline">
-            <Link to="/courses/$slug/learn/$lessonSlug" params={{ slug, lessonSlug: l.next.slug }}>
-              Next
-              <ChevronRight className="h-4 w-4" aria-hidden />
-            </Link>
-          </Button>
-        ) : (
-          <span />
-        )}
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          {course.data ? (
+            <CourseOutline
+              slug={slug}
+              sections={course.data.sections}
+              currentSlug={lessonSlug}
+              percent={percent}
+            />
+          ) : null}
+        </aside>
       </div>
-      {complete.isError ? (
-        <p role="alert" className="mt-3 text-sm text-destructive">
-          {failureText(complete.error.message)}
-        </p>
-      ) : null}
     </div>
   );
 }

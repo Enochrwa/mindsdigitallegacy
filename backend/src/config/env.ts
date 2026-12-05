@@ -117,6 +117,14 @@ const envSchema = z
       .optional(),
     R2_ACCESS_KEY_ID: z.string().min(3).max(200).optional(),
     R2_SECRET_ACCESS_KEY: z.string().min(8).max(200).optional(),
+    /**
+     * Optional YouTube Data API v3 key. With it, pasting a YouTube link in the console reads exact lengths and can
+     * import whole playlists (up to 100 videos). Without it the console still works from public pages, best effort.
+     * Create one in Google Cloud > APIs > YouTube Data API v3 > Credentials; restrict it to that API.
+     */
+    YOUTUBE_API_KEY: z.string().min(20).max(200).optional(),
+    /** Largest lesson video file staff may upload, in megabytes. Needs R2 (docs/14-media-storage.md). */
+    VIDEO_UPLOAD_MAX_MB: z.coerce.number().int().min(10).max(5000).default(500),
     /** Per-client cap on browser CSP violation reports. */
     RATE_LIMIT_CSP_REPORTS_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(30),
     /** Where security and error alerts are emailed (docs/17-operations.md). Without it they are only logged. */
