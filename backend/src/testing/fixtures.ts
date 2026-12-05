@@ -10,6 +10,7 @@ import { createPasswordHasher } from "../core/security/password.js";
 import { memoryGrowthDeps } from "./memory.growth.js";
 import { memoryInternshipDeps } from "./memory.internships.js";
 import { memoryOAuthIdentities } from "./memory.oauth.js";
+import { memoryFeedback, memoryPilotInvites } from "./memory.pilot.js";
 import type { ProviderAdapter, ProviderId } from "../modules/oauth/oauth.types.js";
 import { loadAcademyContentSync } from "../modules/courses/content.load.js";
 import {
@@ -66,6 +67,8 @@ export function buildTestApp(options: Options = {}) {
   const sessions = memorySessions();
   const audit = memoryAudit();
   const mailer = memoryMailer();
+  const pilotInvites = memoryPilotInvites();
+  const feedback = memoryFeedback();
   const enrolmentRepo = memoryEnrolments();
   const progressRepo = memoryProgress();
   const app = createApp({
@@ -87,6 +90,8 @@ export function buildTestApp(options: Options = {}) {
     entitlements: growth.entitlements,
     unlockCodes: growth.unlockCodes,
     settings: growth.settings,
+    pilotInvites,
+    feedback,
     enrolments: enrolmentRepo,
     progress: progressRepo,
     mailer,
@@ -108,6 +113,8 @@ export function buildTestApp(options: Options = {}) {
     enrolments: enrolmentRepo,
     progress: progressRepo,
     growth,
+    pilotInvites,
+    feedback,
     internships: internshipDeps,
     oauthIdentities,
     avatars,

@@ -38,6 +38,11 @@ export const settingsSchema = z.strictObject({
     enabled: z.boolean(),
     message: z.string().trim().max(200),
   }),
+  /** Pilot cohort (ADR-0010): sign-up by invitation, with a cap on how many invitations can be used. */
+  pilot: z.strictObject({
+    inviteOnly: z.boolean(),
+    capacity: z.number().int().min(1).max(5000),
+  }),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -52,6 +57,8 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   registration: { open: true },
   announcement: { enabled: false, message: "" },
+  // Open by default so a fresh clone works; the founders switch it on for the pilot (doc 19).
+  pilot: { inviteOnly: false, capacity: 30 },
 };
 
 export interface StoredSettings {
@@ -78,5 +85,6 @@ export function withDefaults(raw: Partial<Settings> | undefined): Settings {
     },
     registration: { ...DEFAULT_SETTINGS.registration, ...raw?.registration },
     announcement: { ...DEFAULT_SETTINGS.announcement, ...raw?.announcement },
+    pilot: { ...DEFAULT_SETTINGS.pilot, ...raw?.pilot },
   };
 }

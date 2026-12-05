@@ -52,4 +52,8 @@ export interface ReferralRepository {
   appendEvent(event: ReferralEvent): Promise<void>;
   funnel(since: Date): Promise<FunnelCounts>;
   eventsByDay(since: Date, type: ReferralEventType): Promise<{ day: string; count: number }[]>;
+  /** Raw funnel events from `since`, oldest first, at most `limit`. For the pilot readout. */
+  listEvents(since: Date, limit: number): Promise<ReferralEvent[]>;
+  /** How many referral codes each experiment variant has (key "default" when no experiment was running). */
+  countCodesByVariant(): Promise<Record<string, number>>;
 }

@@ -246,6 +246,22 @@ export function memoryReferrals(): ReferralRepository & {
       }
       return Promise.resolve(out);
     },
+    listEvents(since, limit) {
+      return Promise.resolve(
+        events
+          .filter((e) => e.at >= since)
+          .sort((a, b) => a.at.getTime() - b.at.getTime())
+          .slice(0, limit),
+      );
+    },
+    countCodesByVariant() {
+      const out: Record<string, number> = {};
+      for (const c of codes) {
+        const key = c.assignedThreshold === undefined ? "default" : String(c.assignedThreshold);
+        out[key] = (out[key] ?? 0) + 1;
+      }
+      return Promise.resolve(out);
+    },
     eventsByDay(since, type) {
       const counts = new Map<string, number>();
       for (const e of events)

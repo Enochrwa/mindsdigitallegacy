@@ -376,6 +376,7 @@ export interface SentMail {
     | "ops_alert"
     | "reminder"
     | "email_change"
+    | "pilot_invite"
     | "security";
   /** For operations alerts: which rule. */
   detail?: string;
@@ -405,6 +406,10 @@ export function memoryMailer(): Mailer & { sent: SentMail[] } {
     },
     sendSignInCode(to, _name, code) {
       sent.push({ kind: "code", to, code });
+      return Promise.resolve();
+    },
+    sendPilotInvite(to, _name, code) {
+      sent.push({ kind: "pilot_invite", to, code });
       return Promise.resolve();
     },
     sendOpsAlert(to, rule) {
@@ -684,6 +689,15 @@ export function memoryProgress(): ProgressRepository & { all: LessonProgress[] }
     find: (u, l) => Promise.resolve(all.find((p) => p.userId === u && p.lessonId === l) ?? null),
     listForCourse: (u, c) => Promise.resolve(all.filter((p) => p.userId === u && p.courseId === c)),
     listForUser: (u) => Promise.resolve(all.filter((p) => p.userId === u)),
+    startedByCourse() {
+      const seen = new Map<string, Set<string>>();
+      for (const p of all) {
+        const users = seen.get(p.courseId) ?? new Set<string>();
+        users.add(p.userId);
+        seen.set(p.courseId, users);
+      }
+      return Promise.resolve(Object.fromEntries([...seen].map(([c, u]) => [c, u.size])));
+    },
     save({ userId, courseId, lessonId, completed, positionSec, now }) {
       let row = all.find((p) => p.userId === userId && p.lessonId === lessonId);
       if (row === undefined) {

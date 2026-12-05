@@ -62,6 +62,13 @@ import type {
   PlacementRepository,
   PostingRepository,
 } from "./modules/internships/internships.repository.js";
+import { createFeedbackRouter } from "./modules/feedback/feedback.routes.js";
+import { createFeedbackService } from "./modules/feedback/feedback.service.js";
+import type { FeedbackRepository } from "./modules/feedback/feedback.types.js";
+import { createPilotRouter } from "./modules/pilot/pilot.routes.js";
+import { createPilotService } from "./modules/pilot/pilot.service.js";
+import type { PilotInviteRepository } from "./modules/pilot/pilot.types.js";
+import { createReadoutService } from "./modules/pilot/readout.service.js";
 import { createReferralsRouter } from "./modules/referrals/referrals.routes.js";
 import { createReferralService } from "./modules/referrals/referrals.service.js";
 import type { ReferralRepository } from "./modules/referrals/referrals.repository.js";
@@ -94,6 +101,8 @@ export interface AppDeps {
   entitlements: EntitlementRepository;
   unlockCodes: UnlockCodeRepository;
   settings: SettingsRepository;
+  pilotInvites: PilotInviteRepository;
+  feedback: FeedbackRepository;
   mailer: Mailer;
   /** Counters shared between instances. In memory when absent. */
   rateStore?: RateStore;
@@ -235,6 +244,18 @@ export function createApp(deps: AppDeps): Express {
     audit: deps.audit,
     now,
   });
+  const pilot = createPilotService({
+    invites: deps.pilotInvites,
+    settings: deps.settings,
+    audit: deps.audit,
+    mailer: deps.mailer,
+    now,
+  });
+  const feedbackService = createFeedbackService({
+    feedback: deps.feedback,
+    audit: deps.audit,
+    now,
+  });
   const secretBox = createSecretBox(
     env.TOTP_ENCRYPTION_KEY ?? "dev-only-insecure-totp-key-change-me!",
     env.TOTP_ENCRYPTION_KEY_PREVIOUS,
@@ -244,6 +265,7 @@ export function createApp(deps: AppDeps): Express {
     hooks: {
       registered: (user, code, ctx) => referralService.onRegistered(user, code, ctx),
       activated: (userId) => referralService.onActivated(userId),
+      admit: (inviteCode) => pilot.admit(inviteCode),
     },
     users: deps.users,
     sessions: deps.sessions,
@@ -294,6 +316,7 @@ export function createApp(deps: AppDeps): Express {
       production,
       limiter: sharedLimiter("oauth", 15 * 60_000, env.RATE_LIMIT_AUTH_PER_15MIN * 3),
       registrationOpen,
+      pilotPrecheck: (code) => pilot.precheck(code),
       now,
     }),
   );
@@ -305,6 +328,23 @@ export function createApp(deps: AppDeps): Express {
       cookie,
       limiter: sharedLimiter("auth", 15 * 60_000, env.RATE_LIMIT_AUTH_PER_15MIN),
       registrationOpen,
+      pilotPrecheck: (code) => pilot.precheck(code),
+    }),
+  );
+  app.use(
+    "/api/v1/pilot",
+    createPilotRouter({
+      pilot,
+      checkLimiter: sharedLimiter("pilot-check", 15 * 60_000, 30),
+    }),
+  );
+  app.use(
+    "/api/v1/feedback",
+    createFeedbackRouter({
+      auth,
+      cookie,
+      feedback: feedbackService,
+      limiter: sharedLimiter("feedback", 60 * 60_000, 10),
     }),
   );
   app.use(
@@ -379,6 +419,19 @@ export function createApp(deps: AppDeps): Express {
       entitlements: deps.entitlements,
       unlockCodes: deps.unlockCodes,
       settings: deps.settings,
+      pilot,
+      feedback: deps.feedback,
+      feedbackService,
+      readout: createReadoutService({
+        users: deps.users,
+        referrals: deps.referrals,
+        enrolments: deps.enrolments,
+        progress: deps.progress,
+        catalogueAdmin: deps.catalogueAdmin,
+        settings: deps.settings,
+        feedback: deps.feedback,
+        now,
+      }),
       secretBox,
       strictLimiter,
       now,
@@ -467,6 +520,7 @@ export function createApp(deps: AppDeps): Express {
           email: i.email,
           connectedAt: i.createdAt.toISOString(),
         })),
+      exportFeedback: (userId) => deps.feedback.listForUser(userId),
       exportInternships: async (userId) => {
         const [apps, placed] = await Promise.all([
           internships.myApplications(userId),

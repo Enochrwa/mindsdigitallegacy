@@ -35,6 +35,8 @@ export const registerSchema = z
     privacyNoticeVersion: z.string().trim().min(1).max(20),
     /** From an invitation link. Unknown or invalid codes are ignored without telling the visitor. */
     referralCode: z.string().trim().max(20).optional(),
+    /** Pilot invitation (single use). Only looked at while sign-up is by invitation. */
+    inviteCode: z.string().trim().max(20).optional(),
   })
   .refine((v) => v.ageBracket !== "under_16" || v.guardianEmail !== undefined, {
     path: ["guardianEmail"],

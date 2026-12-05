@@ -15,7 +15,11 @@ import type {
   EnrolmentRepository,
   ProgressRepository,
 } from "../courses/courses.repository.js";
+import type { FeedbackRepository } from "../feedback/feedback.types.js";
+import type { FeedbackService } from "../feedback/feedback.service.js";
 import type { InternshipService } from "../internships/internships.service.js";
+import type { PilotService } from "../pilot/pilot.service.js";
+import type { Readout } from "../pilot/readout.js";
 import type { LeadAdminRepository } from "../leads/leads.admin.js";
 import type { ReferralRepository } from "../referrals/referrals.repository.js";
 import type { ReferralService } from "../referrals/referrals.service.js";
@@ -46,6 +50,11 @@ export interface AdminDeps {
   entitlements: EntitlementRepository;
   unlockCodes: UnlockCodeRepository;
   settings: SettingsRepository;
+  pilot: PilotService;
+  feedback: FeedbackRepository;
+  feedbackService: FeedbackService;
+  /** Builds the pilot readout for the last `days` days. */
+  readout: (days: number) => Promise<Readout>;
   secretBox: SecretBox;
   /** Tight limiter for second-factor and other brute-forceable staff endpoints. */
   strictLimiter: RequestHandler;

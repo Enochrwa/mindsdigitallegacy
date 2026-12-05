@@ -16,6 +16,7 @@ export const completeSchema = z
     consent: z.literal(true, "You must accept the Terms of Service and the Privacy Notice"),
     privacyNoticeVersion: z.string().trim().min(1).max(20),
     referralCode: z.string().trim().max(20).optional(),
+    inviteCode: z.string().trim().max(20).optional(),
   })
   .refine((v) => v.ageBracket !== "under_16" || v.guardianEmail !== undefined, {
     path: ["guardianEmail"],

@@ -198,6 +198,32 @@ export function createMongoReferralRepository(): ReferralRepository {
       }
       return out;
     },
+    async listEvents(since, limit) {
+      const docs = await ReferralEventModel.find({ at: trusted({ $gte: since }) })
+        .sort({ at: 1 })
+        .limit(limit)
+        .lean();
+      return docs.map((d) => ({
+        at: d.at,
+        type: d.type,
+        code: d.code ?? undefined,
+        referrerId: d.referrerId ? id(d.referrerId) : undefined,
+        inviteeId: d.inviteeId ? id(d.inviteeId) : undefined,
+        reason: d.reason ?? undefined,
+        variant: d.variant ?? undefined,
+      }));
+    },
+    async countCodesByVariant() {
+      const rows = await ReferralCodeModel.aggregate<{ _id: number | null; n: number }>([
+        { $group: { _id: "$assignedThreshold", n: { $sum: 1 } } },
+      ]);
+      const out: Record<string, number> = {};
+      for (const r of rows) {
+        const key = r._id === null || r._id === undefined ? "default" : String(r._id);
+        out[key] = (out[key] ?? 0) + r.n;
+      }
+      return out;
+    },
     async eventsByDay(since, type) {
       const rows = await ReferralEventModel.aggregate<{ _id: string; n: number }>([
         { $match: { at: { $gte: since }, type } },

@@ -5,6 +5,7 @@ import { createContentAdminRouter } from "./content.routes.js";
 import { createGrowthAdminRouter } from "./growth.routes.js";
 import { createInternshipsAdminRouter } from "./internships.routes.js";
 import { createMfaRouter } from "./mfa.routes.js";
+import { createPilotAdminRouter } from "./pilot.routes.js";
 import { createSystemAdminRouter } from "./system.routes.js";
 import { createUsersAdminRouter } from "./users.routes.js";
 
@@ -18,5 +19,6 @@ export function createAdminRouter(deps: AdminDeps): Router {
   router.use(createContentAdminRouter(deps, guards));
   router.use(createGrowthAdminRouter(deps, guards));
   router.use(createInternshipsAdminRouter(deps, guards));
+  router.use(createPilotAdminRouter(deps, guards));
   return router;
 }

@@ -39,6 +39,20 @@ export const ADMIN_MODULES: readonly {
     group: "Growth",
   },
   {
+    key: "pilot",
+    label: "Pilot",
+    path: "/admin/pilot",
+    permission: "pilot:read",
+    group: "Growth",
+  },
+  {
+    key: "feedback",
+    label: "Feedback",
+    path: "/admin/feedback",
+    permission: "feedback:read",
+    group: "Growth",
+  },
+  {
     key: "referrals",
     label: "Referrals",
     path: "/admin/referrals",

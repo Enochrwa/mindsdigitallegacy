@@ -14,6 +14,8 @@ import {
   createMongoEntitlementRepository,
   createMongoUnlockCodeRepository,
 } from "./modules/access/access.mongo.js";
+import { createMongoFeedbackRepository } from "./modules/feedback/feedback.mongo.js";
+import { createMongoPilotInviteRepository } from "./modules/pilot/pilot.mongo.js";
 import { createMongoSettingsRepository } from "./modules/settings/settings.mongo.js";
 import { createMongoLeadRepository } from "./modules/leads/leads.repository.js";
 import { objectStoreFrom } from "./core/storage/fromEnv.js";
@@ -158,6 +160,8 @@ async function main(): Promise<void> {
     entitlements: createMongoEntitlementRepository(),
     unlockCodes: createMongoUnlockCodeRepository(),
     settings: createMongoSettingsRepository(),
+    pilotInvites: createMongoPilotInviteRepository(),
+    feedback: createMongoFeedbackRepository(),
     enrolments: createMongoEnrolmentRepository(),
     progress: createMongoProgressRepository(),
     mailer,

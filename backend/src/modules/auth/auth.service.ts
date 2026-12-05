@@ -93,6 +93,13 @@ export interface AuthDeps {
   hooks?: {
     registered?: (user: User, referralCode: string, ctx: RequestContext) => Promise<void>;
     activated?: (userId: string) => Promise<void>;
+    /**
+     * Pilot: takes the invitation right before the account is created. Throws to refuse the sign-up (not
+     * swallowed). The returned admission is bound to the new account, or released if none was made.
+     */
+    admit?: (
+      inviteCode: string | undefined,
+    ) => Promise<{ bind(userId: string): Promise<void>; release(): Promise<void> } | undefined>;
   };
   /**
    * Says whether another message of this kind may go to this address. Anyone can ask for these mails for
@@ -249,6 +256,7 @@ export function createAuthService(deps: AuthDeps) {
         return;
       }
 
+      const admission = await deps.hooks?.admit?.(input.inviteCode);
       let user: User;
       try {
         user = await users.create({
@@ -270,6 +278,7 @@ export function createAuthService(deps: AuthDeps) {
           deletedAt: undefined,
         });
       } catch (err) {
+        await admission?.release();
         if (err instanceof DuplicateEmailError) {
           await noticeExisting(input.email);
           return;
@@ -277,6 +286,7 @@ export function createAuthService(deps: AuthDeps) {
         if (err instanceof DuplicateUsernameError) throw usernameTaken();
         throw err;
       }
+      await safely(() => admission?.bind(user.id));
 
       await mailer.sendVerification(user.email, await issueToken(user.id, "verify_email"));
       if (user.ageBracket === "under_16" && user.guardian !== undefined) {
@@ -399,10 +409,12 @@ export function createAuthService(deps: AuthDeps) {
         guardianEmail?: string | undefined;
         privacyNoticeVersion: string;
         referralCode?: string | undefined;
+        inviteCode?: string | undefined;
         method: string;
       },
       ctx: RequestContext,
     ): Promise<User> {
+      const admission = await deps.hooks?.admit?.(input.inviteCode);
       const at = now();
       let user: User;
       try {
@@ -423,12 +435,14 @@ export function createAuthService(deps: AuthDeps) {
           deletedAt: undefined,
         });
       } catch (err) {
+        await admission?.release();
         if (err instanceof DuplicateEmailError) {
           throw new AppError(409, "ACCOUNT_EXISTS", "An account with this email already exists.");
         }
         if (err instanceof DuplicateUsernameError) throw usernameTaken();
         throw err;
       }
+      await safely(() => admission?.bind(user.id));
       if (user.ageBracket === "under_16" && user.guardian !== undefined) {
         await mailer.sendGuardianConsent(
           user.guardian.email,

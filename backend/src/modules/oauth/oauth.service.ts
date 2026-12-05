@@ -61,6 +61,7 @@ export interface SignupInput {
   guardianEmail?: string | undefined;
   privacyNoticeVersion: string;
   referralCode?: string | undefined;
+  inviteCode?: string | undefined;
 }
 
 interface StatePayload extends Record<string, unknown> {
@@ -195,6 +196,7 @@ export function createOAuthService(deps: OAuthServiceDeps) {
         guardianEmail: input.guardianEmail,
         privacyNoticeVersion: input.privacyNoticeVersion,
         referralCode: input.referralCode,
+        inviteCode: input.inviteCode,
         method: pending.p,
       },
       ctx,
