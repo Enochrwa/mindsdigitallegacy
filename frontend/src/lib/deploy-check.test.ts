@@ -17,6 +17,7 @@ describe("build-time environment check", () => {
       VERCEL: "1",
       VERCEL_ENV: "production",
       API_PROXY_TARGET: "https://mindsdigitallegacyserver.onrender.com",
+      VITE_SITE_URL: "https://mdl.example",
     });
     expect(r.errors).toEqual([]);
     expect(r.warnings).toEqual([]);
@@ -84,5 +85,23 @@ describe("build-time environment check", () => {
     });
     expect(r.errors).toEqual([]);
     expect(r.warnings.join(" ")).toMatch(/cookie/);
+  });
+
+  it("asks for the public site address (link previews need it) and checks its shape", () => {
+    const prod = {
+      VERCEL: "1",
+      VERCEL_ENV: "production",
+      API_PROXY_TARGET: "https://api.example.com",
+    };
+    expect(run(prod).warnings.join(" ")).toContain("VITE_SITE_URL");
+    expect(run({ ...prod, VITE_SITE_URL: "https://mdl.example" }).warnings).toEqual([]);
+    expect(run({ ...prod, VITE_SITE_URL: "https://mdl.example/path" }).errors.join(" ")).toContain(
+      "VITE_SITE_URL",
+    );
+    expect(run({ ...prod, VITE_SITE_URL: "http://localhost:3000" }).errors.join(" ")).toContain(
+      "this computer",
+    );
+    // Development may point at the local site.
+    expect(run({ VITE_SITE_URL: "http://localhost:3000" }).errors).toEqual([]);
   });
 });

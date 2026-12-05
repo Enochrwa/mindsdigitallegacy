@@ -4,10 +4,21 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { authHead } from "@/components/auth/helpers";
+import { previewMeta } from "@/lib/seo";
 import { looksLikeCode, normaliseCode, referralApi, rememberCode } from "@/lib/referrals";
 
 export const Route = createFileRoute("/r/$code")({
-  head: authHead("You have been invited"),
+  head: () => ({
+    meta: [
+      ...authHead("You have been invited")().meta,
+      ...previewMeta({
+        title: "You have been invited to learn",
+        description:
+          "Create a free account at Minds Digital Legacy and start with practical digital skills.",
+        card: "invite",
+      }),
+    ],
+  }),
   component: InviteLanding,
 });
 
