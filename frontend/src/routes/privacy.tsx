@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHero } from "@/components/site/Layout";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/api";
+import { COMPLIANCE, LEGAL, isApproved, legalSubtitle } from "@/lib/legal";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -18,15 +19,20 @@ export const Route = createFileRoute("/privacy")({
       <PageHero
         eyebrow="Privacy"
         title="Privacy notice"
-        text={`Version ${PRIVACY_NOTICE_VERSION}. Draft pending legal review.`}
+        text={legalSubtitle(PRIVACY_NOTICE_VERSION, LEGAL.privacy)}
       />
       <section className="container-mdl prose max-w-3xl space-y-6 py-16 text-muted-foreground">
-        <p className="rounded-md border border-accent/40 bg-accent/10 p-4 text-sm text-foreground">
-          This notice is a working draft written to match Rwanda&apos;s Law No. 058/2021 on the
-          protection of personal data and privacy. It has not yet been reviewed by a Rwandan lawyer,
-          and MDL has not yet completed its registration with the National Cyber Security Authority.
-          Do not rely on it as final.
-        </p>
+        {!isApproved(LEGAL.privacy) && (
+          <p className="rounded-md border border-accent/40 bg-accent/10 p-4 text-sm text-foreground">
+            This notice is a working draft written to match Rwanda&apos;s Law No. 058/2021 on the
+            protection of personal data and privacy. It has not yet been reviewed by a Rwandan
+            lawyer
+            {COMPLIANCE.ncsaRegistered
+              ? "."
+              : ", and MDL has not yet completed its registration with the National Cyber Security Authority."}{" "}
+            Do not rely on it as final.
+          </p>
+        )}
         <div>
           <h2 className="text-xl font-bold text-primary">Who we are</h2>
           <p className="mt-2">
@@ -51,6 +57,16 @@ export const Route = createFileRoute("/privacy")({
               skills, interests, language, time zone and a profile photo. You decide who can see
               each one from your account&apos;s privacy settings; email and phone are private unless
               you say otherwise.
+            </li>
+            <li>
+              Pilot invitations: during our first small group, the name and email address a team
+              member typed so we could send you an invitation link. The link works once, and the
+              record keeps only that it was used, not who used it, after you delete your account.
+            </li>
+            <li>
+              Feedback you send from inside the product: your message, an optional rating, the page
+              you were on and your account, so we can reply. Our team can read it. We delete it when
+              you delete your account.
             </li>
             <li>
               Sign-in and device records: the devices signed in to your account (browser and

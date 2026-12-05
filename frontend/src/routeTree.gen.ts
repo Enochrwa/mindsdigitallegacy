@@ -30,7 +30,9 @@ import { Route as ResendVerificationRouteImport } from './routes/resend-verifica
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SectorsRouteImport } from './routes/sectors'
 import { Route as ServicesRouteImport } from './routes/services'
+import { Route as StatusRouteImport } from './routes/status'
 import { Route as SupervisorRouteImport } from './routes/supervisor'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AccountInternshipsRouteImport } from './routes/account_.internships'
@@ -166,9 +168,19 @@ const ServicesRoute = ServicesRouteImport.update({
   path: '/services',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StatusRoute = StatusRouteImport.update({
+  id: '/status',
+  path: '/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SupervisorRoute = SupervisorRouteImport.update({
   id: '/supervisor',
   path: '/supervisor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -342,7 +354,9 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/sectors': typeof SectorsRoute
   '/services': typeof ServicesRoute
+  '/status': typeof StatusRoute
   '/supervisor': typeof SupervisorRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account/internships': typeof AccountInternshipsRoute
@@ -394,7 +408,9 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sectors': typeof SectorsRoute
   '/services': typeof ServicesRoute
+  '/status': typeof StatusRoute
   '/supervisor': typeof SupervisorRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account/internships': typeof AccountInternshipsRoute
@@ -448,7 +464,9 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/sectors': typeof SectorsRoute
   '/services': typeof ServicesRoute
+  '/status': typeof StatusRoute
   '/supervisor': typeof SupervisorRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account_/internships': typeof AccountInternshipsRoute
@@ -503,7 +521,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sectors'
     | '/services'
+    | '/status'
     | '/supervisor'
+    | '/support'
     | '/terms'
     | '/verify-email'
     | '/account/internships'
@@ -555,7 +575,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sectors'
     | '/services'
+    | '/status'
     | '/supervisor'
+    | '/support'
     | '/terms'
     | '/verify-email'
     | '/account/internships'
@@ -608,7 +630,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sectors'
     | '/services'
+    | '/status'
     | '/supervisor'
+    | '/support'
     | '/terms'
     | '/verify-email'
     | '/account_/internships'
@@ -662,7 +686,9 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SectorsRoute: typeof SectorsRoute
   ServicesRoute: typeof ServicesRoute
+  StatusRoute: typeof StatusRoute
   SupervisorRoute: typeof SupervisorRoute
+  SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   AccountInternshipsRoute: typeof AccountInternshipsRoute
@@ -826,11 +852,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/status': {
+      id: '/status'
+      path: '/status'
+      fullPath: '/status'
+      preLoaderRoute: typeof StatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/supervisor': {
       id: '/supervisor'
       path: '/supervisor'
       fullPath: '/supervisor'
       preLoaderRoute: typeof SupervisorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -1103,7 +1143,9 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SectorsRoute: SectorsRoute,
   ServicesRoute: ServicesRoute,
+  StatusRoute: StatusRoute,
   SupervisorRoute: SupervisorRoute,
+  SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   AccountInternshipsRoute: AccountInternshipsRoute,

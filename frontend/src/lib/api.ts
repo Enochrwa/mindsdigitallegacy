@@ -17,7 +17,8 @@ if (typeof window !== "undefined") {
 }
 const TIMEOUT_MS = 15_000;
 
-export const PRIVACY_NOTICE_VERSION = "2026-11";
+/** Bumped when the notice gains a new kind of data (2026-12: pilot invitations and feedback messages). */
+export const PRIVACY_NOTICE_VERSION = "2026-12";
 
 export type FieldProblem = { path: string; message: string };
 

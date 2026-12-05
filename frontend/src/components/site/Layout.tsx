@@ -226,6 +226,14 @@ export function SiteFooter() {
           Terms of Service
         </Link>
         {" · "}
+        <Link to="/support" className="underline hover:text-accent">
+          Help
+        </Link>
+        {" · "}
+        <Link to="/status" className="underline hover:text-accent">
+          Status
+        </Link>
+        {" · "}
         <CookiePreferencesLink className="underline hover:text-accent" />
       </div>
     </footer>
