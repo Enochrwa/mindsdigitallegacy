@@ -170,7 +170,7 @@ function CoursesPage() {
                     header: "Unlock",
                     cell: (c) =>
                       c.unlockPolicy.type === "referral"
-                        ? `${c.unlockPolicy.threshold} friends`
+                        ? "Invite friends"
                         : humanize(c.unlockPolicy.type),
                   },
                   {
