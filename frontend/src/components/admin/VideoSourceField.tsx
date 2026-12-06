@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  adminApi,
   extractYouTubeId,
   failureMessage,
   formatDuration,
@@ -22,14 +21,15 @@ import {
   UPLOAD_TYPES,
   checkFile,
   formatBytes,
-  putFile,
-  readVideoDuration,
+  readVideoMeta,
   resolveYoutube,
   summaryFrom,
   tidyTitle,
+  uploadVideoFile,
 } from "@/lib/video";
-import type { MediaStatus, ResolvedVideo, UploadTicket } from "@/lib/video";
+import type { MediaStatus, ResolvedVideo } from "@/lib/video";
 import { thumbnailUrl } from "@/lib/youtube";
+import { UploadSetup } from "./MediaSetup";
 import { inputCls } from "./ui";
 
 type Mode = "youtube" | "upload";
@@ -109,6 +109,7 @@ export function VideoSourceField({
           enabled={uploadsOn}
           maxBytes={status.data?.uploads.maxBytes ?? 0}
           loading={status.isPending}
+          missing={status.data?.uploads.missing}
           {...(onProblem ? { onProblem } : {})}
         />
       )}
@@ -172,7 +173,7 @@ function YoutubeInput({
           setInfo(null);
           setState("failed");
           setMessage(
-            "That is a playlist. Use “Course from YouTube” on the Courses page to import every video at once, or paste a single video link here.",
+            "That is a playlist. Use “Course from videos” on the Courses page to import every video at once, or paste a single video link here.",
           );
           onProblem?.("Paste a single video link.");
           onChange(null);
@@ -297,8 +298,10 @@ function UploadInput({
   enabled,
   maxBytes,
   loading,
+  missing,
   onProblem,
 }: {
+  missing?: string[] | undefined;
   value: Extract<LessonVideo, { provider: "upload" }> | null;
   onChange: (video: LessonVideo | null) => void;
   enabled: boolean;
@@ -323,57 +326,30 @@ function UploadInput({
     }
     setProgress(0);
     onProblem?.("Wait for the upload to finish.");
-    const seconds = await readVideoDuration(file);
-    const ticket = await adminApi.post<UploadTicket>("/media/video-upload", {
-      contentType: file.type,
-      sizeBytes: file.size,
-    });
-    if (!ticket.ok) {
-      setProgress(null);
-      setError(failureMessage(ticket));
-      onProblem?.("Upload failed.");
-      return;
-    }
+    const meta = await readVideoMeta(file);
     abort.current = new AbortController();
-    const ok = await putFile(ticket.data, file, setProgress, abort.current.signal);
-    if (!ok) {
-      setProgress(null);
-      setError(
-        "The upload did not finish. Check your connection and try again. If it keeps failing, ask the technical owner to check the bucket's CORS rule (docs/14-media-storage.md).",
-      );
-      onProblem?.("Upload failed.");
-      return;
-    }
+    const outcome = await uploadVideoFile({
+      file,
+      maxBytes,
+      durationSec: meta.durationSec,
+      onProgress: setProgress,
+      signal: abort.current.signal,
+    });
     setProgress(null);
-    if (seconds === null) {
-      setError(
-        "The file uploaded, but its length could not be read in this browser. Try an MP4 (H.264).",
-      );
-      onProblem?.("Could not read the video length.");
+    if (!outcome.ok) {
+      if (outcome.cancelled !== true) {
+        setError(outcome.message);
+        onProblem?.("Upload failed.");
+      }
       return;
     }
     onProblem?.(null);
-    onChange({
-      provider: "upload",
-      objectKey: ticket.data.objectKey,
-      contentType: file.type as Extract<LessonVideo, { provider: "upload" }>["contentType"],
-      sizeBytes: file.size,
-      durationSec: Math.min(seconds, 14_400),
-    });
+    onChange(outcome.video);
   };
 
   if (loading)
     return <p className="text-sm text-muted-foreground">Checking what is switched on…</p>;
-  if (!enabled)
-    return (
-      <div className="rounded-lg border border-dashed border-border bg-muted/40 p-4 text-sm">
-        <p className="font-medium">File upload is not switched on yet</p>
-        <p className="mt-1 text-muted-foreground">
-          Paste a YouTube link instead (recommended). To enable uploads, the technical owner sets up
-          media storage as described in docs/14-media-storage.md.
-        </p>
-      </div>
-    );
+  if (!enabled) return <UploadSetup missing={missing} />;
 
   if (value !== null && progress === null)
     return (

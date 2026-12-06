@@ -20,11 +20,11 @@ import {
 import type { Category, CourseView, UnlockPolicy } from "@/lib/admin";
 import { isReady, toQuickLesson } from "@/lib/video";
 import type { DraftLesson } from "@/lib/video";
-import { LinkImporter } from "./LinkImporter";
+import { VideoImporter } from "./VideoImporter";
 import { Field, Notice, Toggle, inputCls, selectCls } from "./ui";
 
 /**
- * "Course from YouTube": paste a playlist (or several videos), pick a category, press one button.
+ * "Course from videos": paste a YouTube playlist or drop video files, pick a category, press one button.
  * The title, summaries, lengths, order and web address are all worked out; the person only reviews.
  */
 export function QuickCourseDialog({
@@ -83,18 +83,23 @@ export function QuickCourseDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-accent" aria-hidden /> Course from YouTube
-          </DialogTitle>
-          <DialogDescription>
-            Paste a playlist or video links. We read the titles, lengths and pictures and build the
-            whole course. You can review and change anything before saving.
-          </DialogDescription>
+          <div className="flex items-start gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary text-accent">
+              <Sparkles className="h-5 w-5" aria-hidden />
+            </span>
+            <div>
+              <DialogTitle>Course from videos</DialogTitle>
+              <DialogDescription>
+                Paste a YouTube playlist or drop video files. Titles, lengths and pictures are
+                filled in; you review everything before saving.
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
         <div className="space-y-5">
           {error && <Notice kind="error">{error}</Notice>}
-          <LinkImporter
+          <VideoImporter
             items={items}
             onItems={setItems}
             onSource={(s) => title === "" && setTitle(s.title.slice(0, 100))}
@@ -183,10 +188,10 @@ export function QuickCourseDialog({
           )}
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <div className="sticky bottom-0 -mx-6 mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/95 px-6 py-3 backdrop-blur">
           <p className="text-xs text-muted-foreground" aria-live="polite">
             {notReady.length > 0
-              ? `${String(notReady.length)} lesson${notReady.length === 1 ? " needs" : "s need"} attention (length missing or video unusable).`
+              ? `${String(notReady.length)} lesson${notReady.length === 1 ? " needs" : "s need"} attention (still sending, length missing or video unusable).`
               : items.length > 0 && categoryId === ""
                 ? "Choose a category."
                 : ""}

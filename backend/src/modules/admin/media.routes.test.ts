@@ -100,6 +100,44 @@ describe("paste a YouTube link", () => {
     ).toBe(400);
   });
 
+  it("answers an unreachable or unknown YouTube with a specific, safe message (never a 5xx)", async () => {
+    const failing = (code: "UNAVAILABLE" | "NOT_FOUND"): YoutubeResolver => ({
+      exact: false,
+      resolve: () => Promise.reject(new YoutubeResolveError(code, `Reason for ${code}.`)),
+    });
+    const a1 = await harness({ youtube: failing("UNAVAILABLE") }).staff("e@example.rw", ["editor"]);
+    const busy = await a1.post("/youtube/resolve", { url: "dQw4w9WgXcQ" });
+    expect(busy.status).toBe(424);
+    expect(body<{ error: { code: string; message: string } }>(busy).error).toMatchObject({
+      code: "YOUTUBE_UNAVAILABLE",
+      message: "Reason for UNAVAILABLE.",
+    });
+    const a2 = await harness({ youtube: failing("NOT_FOUND") }).staff("e@example.rw", ["editor"]);
+    const gone = await a2.post("/youtube/resolve", { url: "dQw4w9WgXcQ" });
+    expect(gone.status).toBe(404);
+    expect(JSON.stringify(gone.body)).toContain("YOUTUBE_NOT_FOUND");
+  });
+
+  it("reports whether the API key works, and why not", async () => {
+    const t = harness({
+      youtube: {
+        ...fakeYoutube,
+        exact: false,
+        health: () => ({ mode: "public", apiConfigured: true, apiProblem: "Key is restricted." }),
+      },
+    });
+    const a = await t.staff("e@example.rw", ["editor"]);
+    const status = body<{
+      youtube: { exact: boolean; mode: string; apiConfigured: boolean; apiProblem?: string };
+    }>(await a.get("/media/status")).youtube;
+    expect(status).toEqual({
+      exact: false,
+      mode: "public",
+      apiConfigured: true,
+      apiProblem: "Key is restricted.",
+    });
+  });
+
   it("needs a signed-in editor with two-step verification", async () => {
     const t = harness({ youtube: fakeYoutube });
     const res = await t.api
@@ -252,12 +290,48 @@ describe("uploaded video files", () => {
   it("is off, with a helpful message, until media storage is set up", async () => {
     const t = harness();
     const a = await t.staff("e@example.rw", ["editor"]);
-    expect(
-      body<{ uploads: { enabled: boolean } }>(await a.get("/media/status")).uploads.enabled,
-    ).toBe(false);
+    const uploads = body<{ uploads: { enabled: boolean; missing?: string[] } }>(
+      await a.get("/media/status"),
+    ).uploads;
+    expect(uploads.enabled).toBe(false);
+    expect(uploads.missing).toContain("R2_BUCKET");
     const res = await upload(a);
     expect(res.status).toBe(503);
     expect(JSON.stringify(res.body)).toContain("YouTube");
+    expect((await a.post("/media/check", {})).status).toBe(503);
+  });
+
+  it("tests the bucket in one click: write, read, remove, and no leftovers", async () => {
+    const store = memoryObjectStore();
+    const t = harness({ objectStore: store });
+    const a = await t.staff("e@example.rw", ["editor"]);
+    expect(
+      body<{ uploads: { enabled: boolean; missing?: string[] } }>(await a.get("/media/status"))
+        .uploads,
+    ).toMatchObject({ enabled: true });
+    const res = await a.post("/media/check", {});
+    expect(res.status).toBe(200);
+    expect(body<{ ok: boolean; steps: { step: string; ok: boolean }[] }>(res)).toEqual({
+      ok: true,
+      steps: [
+        { step: "write", ok: true },
+        { step: "read", ok: true },
+        { step: "remove", ok: true },
+      ],
+    });
+    expect(store.objects.size).toBe(0);
+  });
+
+  it("says which step of the bucket test failed", async () => {
+    const store = memoryObjectStore();
+    store.put = () => Promise.reject(new Error("denied"));
+    const t = harness({ objectStore: store });
+    const a = await t.staff("e@example.rw", ["editor"]);
+    const res = await a.post("/media/check", {});
+    expect(body<{ ok: boolean; steps: unknown[] }>(res)).toEqual({
+      ok: false,
+      steps: [{ step: "write", ok: false }],
+    });
   });
 
   it("hands out a one-object upload address and checks type and size", async () => {

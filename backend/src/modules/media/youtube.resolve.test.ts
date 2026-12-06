@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createYoutubeResolver,
+  explainApiFailure,
   isoDurationToSeconds,
   parseYoutubeLink,
   YoutubeResolveError,
@@ -196,12 +197,134 @@ describe("with an API key", () => {
     ]);
   });
 
-  it("reports an upstream failure plainly", async () => {
-    const { fn } = fakeFetch(() => new Response("quota", { status: 403 }));
-    const error = await createYoutubeResolver({ apiKey: "K".repeat(24), fetchFn: fn })
+  it("reports an unreachable YouTube plainly", async () => {
+    const down = (() => Promise.reject(new Error("offline"))) as unknown as typeof fetch;
+    const error = await createYoutubeResolver({ apiKey: "K".repeat(24), fetchFn: down })
       .resolve(ID)
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(YoutubeResolveError);
     expect((error as YoutubeResolveError).code).toBe("UNAVAILABLE");
+    expect((error as YoutubeResolveError).message).toMatch(/API key is also not working/);
+  });
+});
+
+describe("when Google refuses the API key", () => {
+  const refused =
+    (reason: string, message: string): Route =>
+    (u) =>
+      u.hostname === "www.googleapis.com"
+        ? json({ error: { code: 403, message, errors: [{ reason }] } }, 403)
+        : undefined;
+  const page = `..."videoDetails":{"videoId":"${ID}","title":"Git in 12 minutes","lengthSeconds":"754"...,"author":"MDL Academy"...`;
+  const publicSite: Route = (u) => {
+    if (u.pathname === "/oembed") return json({ title: "Git in 12 minutes", author_name: "MDL" });
+    if (u.pathname === "/watch") return new Response(page);
+    return undefined;
+  };
+
+  it("keeps working from the public pages and remembers why", async () => {
+    const problems: string[] = [];
+    const { fn, calls } = fakeFetch(
+      refused("ipRefererBlocked", "Requests from referer <empty> are blocked."),
+      publicSite,
+    );
+    const resolver = createYoutubeResolver({
+      apiKey: "K".repeat(24),
+      fetchFn: fn,
+      onApiProblem: (p) => problems.push(p),
+    });
+    expect(resolver.exact).toBe(true);
+
+    const r = await resolver.resolve(ID);
+    expect(r.kind === "video" && r.video.title).toBe("Git in 12 minutes");
+    expect(r.kind === "video" && r.video.durationSec).toBe(754);
+    expect(resolver.exact).toBe(false);
+    expect(resolver.health?.()).toMatchObject({ mode: "public", apiConfigured: true });
+    expect(resolver.health?.().apiProblem).toMatch(/restricted to websites/);
+    expect(problems).toHaveLength(1);
+
+    // The refused key is left alone for a while: no second doomed call, no second log line.
+    const before = calls.filter((c) => c.includes("googleapis")).length;
+    await resolver.resolve(ID);
+    expect(calls.filter((c) => c.includes("googleapis")).length).toBe(before);
+    expect(problems).toHaveLength(1);
+  });
+
+  it("reads a whole playlist from the public pages when the key is refused", async () => {
+    const html = [
+      `"playlistMetadataRenderer":{"title":"Git course"}`,
+      `"playlistVideoRenderer":{"videoId":"${ID}","title":{"runs":[{"text":"Intro"}]},"lengthSeconds":"60"}`,
+      `"playlistVideoRenderer":{"videoId":"aaaaaaaaaaa","title":{"runs":[{"text":"[Private video]"}]},"isPlayable":false}`,
+      `"playlistVideoRenderer":{"videoId":"bbbbbbbbbbb","title":{"simpleText":"Branches"},"lengthSeconds":"125"}`,
+    ].join(",");
+    const { fn } = fakeFetch(
+      refused(
+        "accessNotConfigured",
+        "YouTube Data API v3 has not been used in project 1 or it is disabled.",
+      ),
+      (u) => (u.pathname === "/playlist" ? new Response(html) : undefined),
+    );
+    const r = await createYoutubeResolver({ apiKey: "K".repeat(24), fetchFn: fn }).resolve(LIST);
+    expect(r.kind).toBe("playlist");
+    if (r.kind !== "playlist") return;
+    expect(r.source).toBe("public");
+    expect(r.title).toBe("Git course");
+    expect(r.videos.map((v) => [v.videoId, v.title, v.durationSec, v.embeddable])).toEqual([
+      [ID, "Intro", 60, true],
+      ["aaaaaaaaaaa", "", null, false],
+      ["bbbbbbbbbbb", "Branches", 125, true],
+    ]);
+  });
+
+  it("explains each kind of refusal in plain words", () => {
+    const body = (reason: string, message = "") =>
+      JSON.stringify({ error: { message, errors: [{ reason }] } });
+    expect(explainApiFailure(403, body("ipRefererBlocked"))).toMatch(/websites/);
+    expect(explainApiFailure(400, body("badRequest", "API key not valid."))).toMatch(/not valid/);
+    expect(explainApiFailure(403, body("accessNotConfigured"))).toMatch(/not switched on/);
+    expect(explainApiFailure(403, body("quotaExceeded"))).toMatch(/quota/);
+    expect(explainApiFailure(500, "<html>oops</html>")).toMatch(/HTTP 500/);
+  });
+
+  it("does not blame the key when a playlist is simply private", async () => {
+    const { fn } = fakeFetch((u) =>
+      u.hostname === "www.googleapis.com"
+        ? json({ error: { errors: [{ reason: "playlistNotFound" }] } }, 404)
+        : undefined,
+    );
+    const resolver = createYoutubeResolver({ apiKey: "K".repeat(24), fetchFn: fn });
+    await expect(resolver.resolve(LIST)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(resolver.exact).toBe(true);
+  });
+});
+
+describe("when YouTube is busy or blocks this server", () => {
+  it("does not hold it against the video: the person types the title and length", async () => {
+    const { fn } = fakeFetch(() => new Response("slow down", { status: 429 }));
+    const r = await createYoutubeResolver({ fetchFn: fn }).resolve(ID);
+    expect(r.kind === "video" && r.video).toMatchObject({
+      embeddable: true,
+      title: "",
+      durationSec: null,
+      unverified: true,
+    });
+  });
+
+  it("falls back to the video page when oEmbed is busy", async () => {
+    const page = `"videoDetails":{"videoId":"${ID}","title":"From the page","lengthSeconds":"90"},"author":"MDL"`;
+    const { fn } = fakeFetch((u) =>
+      u.pathname === "/oembed"
+        ? new Response("busy", { status: 503 })
+        : u.pathname === "/watch"
+          ? new Response(page)
+          : undefined,
+    );
+    const r = await createYoutubeResolver({ fetchFn: fn }).resolve(ID);
+    expect(r.kind === "video" && r.video).toMatchObject({
+      title: "From the page",
+      durationSec: 90,
+      channel: "MDL",
+      embeddable: true,
+    });
   });
 });

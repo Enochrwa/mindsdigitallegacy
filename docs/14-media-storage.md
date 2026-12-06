@@ -42,6 +42,25 @@ title, length and picture. Upload is the second choice and needs the settings be
 6. In the Render shell: `npm run media:check` (writes, reads and deletes a test object).
 7. Move photos uploaded earlier: `npm run media:migrate -- --dry`, then `npm run media:migrate`.
 
+## Checking it from the console
+
+Open **Admin → Courses**. Two cards show where videos can come from:
+
+- **YouTube links**: whether the Data API key works. If Google refuses it, the card says why (for example "the key
+  is restricted to websites"). Links keep working from public pages meanwhile.
+- **Upload video files**: ready or not. When ready, **Test storage** writes, reads and removes a small test object and
+  reports each step. It cannot see the bucket's CORS rule: if the test passes but a real upload fails in the
+  browser, fix the CORS rule (the allowed origin must be the website's address).
+
+Uploads are in **Course from videos** (Upload files tab, many files at once) and in each lesson (Video → Upload a
+file).
+
+## YouTube API key checklist
+
+In Google Cloud: enable *YouTube Data API v3* on the key's project; under the key's restrictions set
+*Application restrictions* to **None** (or to the server's IP, not websites) and *API restrictions* to YouTube Data
+API v3. From the Render shell, `npm run youtube:check` (optionally with your own links) shows what works and why not.
+
 ## Going back
 
 Removing the settings stops new uploads going to R2, but photos already there cannot be served or purged without

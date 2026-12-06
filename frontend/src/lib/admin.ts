@@ -494,6 +494,7 @@ export function failureMessage(failure: ApiFailure): string {
     case "rejected": {
       const text = CODE_TEXT[failure.code];
       if (text !== undefined) return text;
+      if (failure.message !== undefined) return failure.message;
       if (failure.status === 409) return CODE_TEXT["CONFLICT"] ?? "Conflict.";
       if (failure.status === 404) return CODE_TEXT["NOT_FOUND"] ?? "Not found.";
       return "The request was refused. Please check it and try again.";

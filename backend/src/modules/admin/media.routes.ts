@@ -21,6 +21,13 @@ import { makeVideoChecker, videoSchema } from "./video.shared.js";
 const text = (max: number) => z.string().trim().min(1).max(max);
 const UPLOAD_TTL_SEC = 3_600;
 
+/** How each way a lookup can fail is answered. The codes are specific so the console can word each one. */
+const YOUTUBE_ANSWERS = {
+  NOT_YOUTUBE: [422, "NOT_YOUTUBE"],
+  NOT_FOUND: [404, "YOUTUBE_NOT_FOUND"],
+  UNAVAILABLE: [424, "YOUTUBE_UNAVAILABLE"],
+} as const;
+
 /** "Intro to Git & GitHub!" -> "intro-to-git-github". Always a valid slug (falls back to `fallback`). */
 export function slugifyTitle(title: string, fallback: string): string {
   const slug = title
@@ -90,14 +97,62 @@ export function createMediaAdminRouter(deps: AdminDeps, guards: StaffGuards): Ro
 
   // ----------------------------------------------------------------- what is switched on
   router.get("/media/status", ...guards.with("courses:read"), (_req, res) => {
+    const health = deps.youtube.health?.() ?? {
+      mode: deps.youtube.exact ? "api" : "public",
+      apiConfigured: deps.youtube.exact,
+    };
     res.json({
-      youtube: { exact: deps.youtube.exact },
+      youtube: {
+        exact: deps.youtube.exact,
+        mode: health.mode,
+        apiConfigured: health.apiConfigured,
+        ...(health.apiProblem === undefined ? {} : { apiProblem: health.apiProblem }),
+      },
       uploads: {
         enabled: deps.store !== undefined,
         maxBytes: deps.uploadMaxBytes,
         types: Object.keys(UPLOAD_VIDEO_TYPES),
+        // What the technical owner has to set (on the API) when uploads are off.
+        ...(deps.store === undefined
+          ? { missing: ["R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] }
+          : {}),
       },
     });
+  });
+
+  /**
+   * "Does storage work?" in one click: writes, reads and removes a tiny test object, and says which step failed.
+   * It cannot see the browser-side CORS rule; that is the only thing left to check by trying one real upload.
+   */
+  router.post("/media/check", ...guards.with("courses:write"), async (req, res) => {
+    const store = deps.store;
+    if (store === undefined)
+      throw new AppError(
+        503,
+        "UPLOADS_NOT_CONFIGURED",
+        "Video upload is not switched on. Set the four R2 settings on the API first.",
+      );
+    const key = `lesson-videos/${randomBytes(16).toString("hex")}.mp4`;
+    const body = Buffer.from("mdl storage check");
+    const steps: { step: "write" | "read" | "remove"; ok: boolean }[] = [];
+    const attempt = async (step: "write" | "read" | "remove", fn: () => Promise<boolean>) => {
+      let ok = false;
+      try {
+        ok = await fn();
+      } catch (e) {
+        req.log.warn({ err: e, step }, "storage check failed");
+      }
+      steps.push({ step, ok });
+      return ok;
+    };
+    const wrote = await attempt("write", async () => {
+      await store.put(key, body, "video/mp4");
+      return true;
+    });
+    if (wrote) await attempt("read", async () => (await store.head(key))?.size === body.length);
+    // Always try to clean up, even after a failed read.
+    if (wrote) await attempt("remove", async () => (await store.delete(key), true));
+    res.json({ ok: steps.length === 3 && steps.every((s) => s.ok), steps });
   });
 
   // ----------------------------------------------------------------- paste a YouTube link
@@ -107,8 +162,11 @@ export function createMediaAdminRouter(deps: AdminDeps, guards: StaffGuards): Ro
       res.json(await deps.youtube.resolve(url));
     } catch (e) {
       if (e instanceof YoutubeResolveError) {
-        const status = e.code === "NOT_YOUTUBE" ? 422 : e.code === "NOT_FOUND" ? 404 : 502;
-        throw new AppError(status, e.code, e.message);
+        // A busy or unreachable YouTube is not a fault of this server: it answers 424 (not 5xx) so the
+        // "server errors" alert stays for real failures. The message is safe to show and says what to do.
+        const [status, code] = YOUTUBE_ANSWERS[e.code];
+        if (e.code === "UNAVAILABLE") req.log.warn({ reason: e.message }, "youtube lookup failed");
+        throw new AppError(status, code, e.message);
       }
       throw e;
     }

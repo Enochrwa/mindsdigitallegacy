@@ -28,15 +28,30 @@ export type ApiFailure =
   | { ok: false; reason: "invalid_credentials" | "account_not_active" }
   | { ok: false; reason: "network" | "unavailable" }
   /** Any other refusal the caller may want to react to (409 conflict, 404, 422, 503 …). `code` is the API's error code. */
-  | { ok: false; reason: "rejected"; status: number; code: string; problems: FieldProblem[] };
+  | {
+      ok: false;
+      reason: "rejected";
+      status: number;
+      code: string;
+      problems: FieldProblem[];
+      /** The API's own sentence, kept only for the codes in `SPEAKING_CODES` (it is written to be shown). */
+      message?: string;
+    };
 
 export type ApiResult<T> = { ok: true; data: T } | ApiFailure;
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 interface ErrorEnvelope {
-  error?: { code?: string; details?: unknown };
+  error?: { code?: string; message?: string; details?: unknown };
 }
+
+/**
+ * Errors whose message is written for the person looking at the screen and holds nothing private: what is wrong
+ * with a pasted video link, or with uploading a file, and what to do about it. Everything else gets our own wording.
+ */
+const SPEAKING_CODES =
+  /^(NOT_YOUTUBE|YOUTUBE_[A-Z_]+|UPLOADS?_[A-Z_]+|FILE_TOO_LARGE|STORAGE_UNAVAILABLE)$/;
 
 function problemsOf(details: unknown): FieldProblem[] {
   if (!Array.isArray(details)) return [];
@@ -49,6 +64,15 @@ function problemsOf(details: unknown): FieldProblem[] {
 
 export function failureFor(status: number, body: ErrorEnvelope): ApiFailure {
   const code = body.error?.code;
+  const message = body.error?.message;
+  if (
+    status >= 400 &&
+    code !== undefined &&
+    message !== undefined &&
+    message !== "" &&
+    SPEAKING_CODES.test(code)
+  )
+    return { ok: false, reason: "rejected", status, code, problems: [], message };
   if (status === 400 && code === "INVALID_TOKEN") return { ok: false, reason: "invalid_token" };
   if (status === 400 && (code === "INVALID_CODE" || code === "CODE_ALREADY_USED"))
     return { ok: false, reason: "rejected", status, code, problems: [] };

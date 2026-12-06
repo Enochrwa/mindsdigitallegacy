@@ -25,11 +25,16 @@ test.describe("learner journeys", () => {
     await page.getByRole("button", { name: "Enrol for free" }).click();
     await page.getByRole("link", { name: "Start learning" }).click();
     await expect(page).toHaveURL(/\/learn\//);
-    await expect(
-      page.getByRole("button", { name: /Mark as complete|Mark complete/i }),
-    ).toBeVisible();
+    // The button reads "Complete and continue" (or "Complete lesson" on the last one) and moves on by itself.
+    const complete = page.getByRole("button", { name: /Complete and continue|Complete lesson/i });
+    await expect(complete).toBeVisible();
     await expectAccessible(page);
-    await page.getByRole("button", { name: /Mark as complete|Mark complete/i }).click();
+    // Wait for the save: the page moves on straight after it, and leaving earlier would drop the result.
+    const saved = page.waitForResponse(
+      (r) => r.request().method() === "PUT" && /\/lessons\/[^/]+\/progress$/.test(r.url()),
+    );
+    await complete.click();
+    expect((await saved).ok()).toBe(true);
     await gotoReady(page, "/courses/introduction-to-computers");
     await expect(page.getByText(/% complete/)).toBeVisible();
     await expectAccessible(page);
@@ -152,7 +157,8 @@ test.describe("internship journey", () => {
     await form.getByLabel("Answer type").selectOption("yes_no");
     await form.getByRole("checkbox", { name: "Required" }).check();
     await form.getByRole("checkbox", { name: /Dev Supervisor/ }).check();
-    await form.getByRole("button", { name: "Save posting" }).click();
+    // A new posting is saved as a draft first; the table's Publish button below makes it live.
+    await form.getByRole("button", { name: "Save as draft" }).click();
     await expect(form).toBeHidden();
 
     const row = admin.getByRole("row", { name: new RegExp(title) });

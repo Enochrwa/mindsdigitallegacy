@@ -11,7 +11,7 @@ wants YouTube to stay the main method, with a way to just paste a link, plus an 
 ## Decision
 
 - A lesson video is either `youtube` (id, duration) or `upload` (R2 object key, content type, size, duration).
-- **Paste and go.** `POST /admin/media/youtube/resolve` accepts any YouTube address (watch, short, embed, live,
+- **Paste and go.** `POST /admin/youtube/resolve` accepts any YouTube address (watch, short, embed, live,
   playlist). It uses the Data API when `YOUTUBE_API_KEY` is set, otherwise oEmbed, the watch page and the public
   playlist feed (first 15 videos). Requests are SSRF-safe: only YouTube hosts, no redirects off them.
 - **Quick course.** `/courses/quick` builds a draft course from a link or playlist; the admin can also bulk-add
