@@ -16,4 +16,4 @@ limited to its folder with `paths:` filters and `working-directory`.
 
 **Try it on your computer:** [`docs/09-local-setup.md`](docs/09-local-setup.md) (clone to a working copy in about five minutes).
 
-Report security issues as described in [`SECURITY.md`](SECURITY.md). Start reading at [`docs/README.md`](docs/README.md).
+Report security issues as described in [`SECURITY.md`](SECURITY.md). Start reading at [`docs/README.md`](docs/README.md); picking up the work? Go to [`docs/23-developer-handoff.md`](docs/23-developer-handoff.md).

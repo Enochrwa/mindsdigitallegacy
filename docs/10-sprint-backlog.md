@@ -1,11 +1,42 @@
 # 10 — Sprint backlog (story level)
 
-> Status: **v0.1** · 2026-11-16. Companion to [`05-sprint-plan.md`](05-sprint-plan.md). Estimates are in
+> Status: **v0.2** · 2026-12-07 (v0.1 was 2026-11-16). Companion to [`05-sprint-plan.md`](05-sprint-plan.md). Estimates are in
 > **team-hours** (design, code, tests, docs, review). They are guesses from the size of the earlier sprints and
 > should be corrected after Sprint 4. A story is done only when it meets the Definition of Done in doc 05.
 
 Legend: **Own** = suggested owner (A = backend-leaning founder, B = frontend/content-leaning founder; swap freely).
 **P** = priority (M must, S should, C could). Stories marked *stretch* are the first to slip.
+
+## Status board (single place to see what is done and what is next)
+
+> Updated 2026-12-07. **Start with [`23-developer-handoff.md`](23-developer-handoff.md)**; task detail is in
+> [`24-work-cards.md`](24-work-cards.md); how the proposal maps to the code is in
+> [`22-proposal-traceability.md`](22-proposal-traceability.md). States: **Built** = code and tests exist, not yet
+> run on a hosted environment; **Tooling** = scripts exist, the real-world step is not done; **Founder** = needs
+> a person, not code; **Todo** = not started. Update this table when you finish a story.
+
+| Sprint | Story | State | Notes |
+| --- | --- | --- | --- |
+| 4 | I1 to I9 (internship pipeline) | Built | Lawyer-approved agreement text is a Founder item |
+| 5b | C1 live email | Tooling | `npm run mail:check`; Founder: sender domain, three mailboxes |
+| 5b | C2 purge, C3 Mongo integration, C4 CSP, C5 E2E, C6 axe, C7 budget, C8 lint and lockfile | Built | Need a green GitHub Actions run; 40 backend tests skip without MongoDB |
+| 5b | C9 real videos | Tooling | Founder: record videos, check embeds on the real domain |
+| 6 | H1 GitHub controls | Founder | Ruleset prepared, not applied; revoke any shared tokens |
+| 6 | H2 workflows, H3 dependencies, H5 rate limits, H8 observability | Built | |
+| 6 | H4 container | Built | Image never built here; first CI run pending |
+| 6 | H6 ASVS review | Built | Self-assessment; co-founder review pending |
+| 6 | H7 ZAP, H10 load test | Tooling | Need a staging site |
+| 6 | H9 backups | Tooling | Need a backup machine in Rwanda and a real restore |
+| 6 | H11 outside test | Founder | Brief in doc 18 |
+| 7 | P1 deploy and rollback, P2 pilot, P3 readout, P5 support, P7 share kit | Built | Switch on production approval; first real run |
+| 7 | P4 legal text, P9 go/no-go | Founder | Mechanisms built; lawyer approval and meeting pending |
+| 7 | P6 Kinyarwanda | Todo | Carried to M5 |
+| 7 | P8 bug bash | Todo | Needs the pilot |
+| 7 add | G1 to G7 honesty fixes | **Todo (next)** | Before public launch; cards G1 to G7 |
+| 8 | L1 launch course content | Founder | Needs recorded videos |
+| 8 | L2 quizzes, L3 completion, L4 certificates, L5 learner level, L6 instructors | Todo | |
+| 9 | B1 to B7 client pipeline | Todo | B5 needs real clients and consent (F14) |
+| 10 | M1 to M6 partners, impact, interns, Kinyarwanda, reserve | Todo | |
 
 ## Findings from the 2026-11-16 repository review
 
@@ -180,7 +211,7 @@ reads `content.ts` and fails if a non-open offer lacks a status label; the launc
 | L2 | Quiz and assignment lesson blocks: schema in `content.schema.ts`, scoring on the server (answers never sent to the browser), attempts limit, result stored per learner, editor in the admin console; tests for answer leakage and replay | M | A | 8 |
 | L3 | Completion and competency rule: a course completes when required lessons are done and quiz pass marks met; record which competencies were demonstrated; shown in My learning | M | A | 3 |
 | L4 | Certificates of completion with a public verification page (random id, name and course only, learner can switch it off); printable layout; revoke by staff; audit event | M | A+B | 6 |
-| L5 | Skill level and goal: self-assessed level on the profile; course `level` field; "start here" suggestion and a filter on the course list. Cohort grouping for pilots uses the same field | S | B | 2 |
+| L5 | Learner skill level and goal: self-assessed level on the profile and a "start here" suggestion (courses already have a `level` and the list already filters by it). Cohort grouping for pilots uses the same field | S | B | 2 |
 | L6 | Instructor ownership: `ownerId` on a course; `instructor_mentor` can edit only own courses; publishing requires a recorded instructor agreement (version, date, accepted by); admin sees who owns what | M | A | 5 |
 
 **Acceptance:** a learner cannot read correct answers before submitting (tested); a certificate id for a revoked or
@@ -279,65 +310,6 @@ Targets marked "to calibrate" are placeholders; set them after the first cohort 
 Secondary sources (law-firm blogs, vendor posts) are indicative. Confirm legal and fee details with the RDB, the
 NCSA data protection office and a Rwandan lawyer before relying on them.
 
-## Sprint 7 progress log
-
-Updated 2026-12-06 on branch `chore/sprint-audit-and-docs`. Checked by cloning `main` at `f51e781` and running the
-toolchain on Node 24.23 and Bun 1.4 (backend 600 tests passed, 40 skipped for lack of MongoDB; frontend 194 passed,
-build and bundle budget within limits). Nothing here has run on a hosted environment or with real learners.
-
-| Story | State | Evidence | Still needed |
-| --- | --- | --- | --- |
-| P1 Deploy pipeline | Done in code | `deploy.yml` (staging, then approved production), `rollback.yml`, `scripts/smoke.mjs`; runbook in doc 19 | Switch on required reviewers; first real run; try a rollback on staging |
-| P2 Pilot cohort | Done | Invite-only setting and capacity, invitations, waiting list, feedback widget and admin page | Founders choose cohort and send invitations |
-| P3 Funnel and A/B readout | Done | `readout.ts` with tests; refuses a verdict below 30 referrers per variant | A cohort large enough to decide |
-| P4 Legal text | Mechanism done | Draft text plus approval record in `legal.ts`; launch gate reads it | Lawyer-approved text, name and date |
-| P5 Support and status | Done | `/support`, `/status`, doc 20 | Founders confirm the reply target; write macros |
-| P6 Kinyarwanda (stretch) | Not started | | Cut-list item 1; intentionally after launch |
-| P7 Share assets | Done | Per-course Open Graph cards, share kit with editable messages | Check cards on the live domain |
-| P8 Bug bash | Not started | Process in doc 19 section 4 | Needs the pilot |
-| P9 Go / no-go | Mechanism done | `scripts/launch-check.mjs` plus tests; record template doc 21 | The meeting; 6 automatic checks currently fail by design |
-
-## Sprint 5b progress log
-
-Updated 2026-12-04 on branch `sprint-5b-6-completion`.
-
-| Story | State | Evidence | Still needed (not code) |
-| --- | --- | --- | --- |
-| C1 Live email | **Tooling done; not run** | `npm run mail:check`; checklist and results table in doc 12 | Founder: own sender domain, SPF/DKIM/DMARC, provider keys, three mailboxes |
-| C2 Purge job | Done | Unit tests; integration tests pass against a local MongoDB 8.3 | |
-| C3 Mongo integration | Done | Courses, enrolments, progress, entitlements, codes, referrals, sessions, purge, internships, users | Green run in GitHub |
-| C4 CSP | Done | Enforced in production builds with a per-request nonce; browser test finds no violations | Watch reports after deploy (`VITE_CSP_ENFORCE=false` reverts). Enforced without the planned week of reports |
-| C5 E2E | Done | Register, verify, sign-in, enrol, lesson, referral unlock, guardian, staff 2-step, internships; pass locally on the production build | Green run in GitHub |
-| C6 axe | Done | Public and signed-in pages checked in the browser tests | Green run in GitHub |
-| C7 Budget | Done | Bundle budget and Lighthouse CI (mobile) | Point Lighthouse at staging once it exists |
-| C8 Lint and lockfile | Done | | |
-| C9 Real videos | **Tooling done; no videos** | `npm run videos:check`; ADR-0005 note | Founder: record and add videos, press play on the live domain |
-
-## Sprint 6 progress log
-
-Updated 2026-12-04. Nothing in this table has run on GitHub or a hosted environment yet.
-
-| Story | State | Evidence | Still needed |
-| --- | --- | --- | --- |
-| H1 GitHub controls | **Prepared, not applied** | Ruleset file, CODEOWNERS, checklist (doc 16) | Admin: revoke shared credentials, add co-founder, import rules, switch on scanning, decide public or private |
-| H2 Workflows | Done | zizmor job (clean locally), least permissions, no release cache, SHA pins, 7-day release age | Green run in GitHub |
-| H3 Dependencies | Done | Vulnerable packages upgraded; unused UI removed; audit gates; frontend lockfile compared with the TanStack advisory (installed versions are outside the affected ones); SBOM per release. TypeScript 7: stay on current until the lint tooling supports it | |
-| H4 Container | Done, **image never built here** | Pinned digest, non-root, read-only, build-run-scan job, provenance on release | First CI run (the base image could not be downloaded in the build environment) |
-| H5 Rate limits | Done | Shared store; two-instance and concurrency tests; per-address mail cap; existing per-account lock-out | |
-| H6 ASVS review | Done as a **self-assessment** | Doc 15 (253 requirements); fixes made; threat model updated | Co-founder review of findings and owners |
-| H7 ZAP (stretch) | **Workflow ready, never run** | `zap.yml` | A staging site |
-| H8 Observability | Done | Scrubbed logs, alerts, uptime workflow (doc 17) | Set `ALERT_EMAIL` and repository variables |
-| H9 Backups | **Scripts and runbooks done** | Local drill with synthetic data (doc 17 section 3) | Backup machine in Rwanda, daily job, drill with production data, contacts |
-| H10 Load (stretch) | Script done | Thresholds met against the local in-memory server only | First staging run |
-| H11 Outside test | **Brief only** | Doc 18 | Founder: book, fix, re-test |
-
-Acceptance not yet met: a recorded restore of real data; required checks switched on; an SBOM attached to an actual
-release; an outside test.
-
-Found while testing: a course's own referral threshold is ignored; unlocking uses the platform setting or experiment
-value. **Decided (2026-12-06):** keep one platform-wide number for the pilot. The course editor already says so and
-no longer offers the field; the stored value is harmless. Revisit per-course thresholds after the A/B readout.
-
 ## Sprint 4 progress log
 
 Updated 2026-11-17 on branch `feat/sprint-4-internships`.
@@ -386,3 +358,62 @@ Updated 2026-11-18 on branch `feat/social-sign-in`.
 | Real provider keys | **Not done (needs you)** | Follow doc 11; nothing was tested against real Google, Microsoft, GitHub, Facebook or LinkedIn |
 | Browser E2E for the social screens | Written, unrun | `frontend/e2e/social.spec.ts` (uses the demo providers) |
 | Privacy notice update naming the providers | Open | Lawyer review (sprint plan F5) |
+
+## Sprint 5b progress log
+
+Updated 2026-12-04 on branch `sprint-5b-6-completion`.
+
+| Story | State | Evidence | Still needed (not code) |
+| --- | --- | --- | --- |
+| C1 Live email | **Tooling done; not run** | `npm run mail:check`; checklist and results table in doc 12 | Founder: own sender domain, SPF/DKIM/DMARC, provider keys, three mailboxes |
+| C2 Purge job | Done | Unit tests; integration tests pass against a local MongoDB 8.3 | |
+| C3 Mongo integration | Done | Courses, enrolments, progress, entitlements, codes, referrals, sessions, purge, internships, users | Green run in GitHub |
+| C4 CSP | Done | Enforced in production builds with a per-request nonce; browser test finds no violations | Watch reports after deploy (`VITE_CSP_ENFORCE=false` reverts). Enforced without the planned week of reports |
+| C5 E2E | Done | Register, verify, sign-in, enrol, lesson, referral unlock, guardian, staff 2-step, internships; pass locally on the production build | Green run in GitHub |
+| C6 axe | Done | Public and signed-in pages checked in the browser tests | Green run in GitHub |
+| C7 Budget | Done | Bundle budget and Lighthouse CI (mobile) | Point Lighthouse at staging once it exists |
+| C8 Lint and lockfile | Done | | |
+| C9 Real videos | **Tooling done; no videos** | `npm run videos:check`; ADR-0005 note | Founder: record and add videos, press play on the live domain |
+
+## Sprint 6 progress log
+
+Updated 2026-12-04. Nothing in this table has run on GitHub or a hosted environment yet.
+
+| Story | State | Evidence | Still needed |
+| --- | --- | --- | --- |
+| H1 GitHub controls | **Prepared, not applied** | Ruleset file, CODEOWNERS, checklist (doc 16) | Admin: revoke shared credentials, add co-founder, import rules, switch on scanning, decide public or private |
+| H2 Workflows | Done | zizmor job (clean locally), least permissions, no release cache, SHA pins, 7-day release age | Green run in GitHub |
+| H3 Dependencies | Done | Vulnerable packages upgraded; unused UI removed; audit gates; frontend lockfile compared with the TanStack advisory (installed versions are outside the affected ones); SBOM per release. TypeScript 7: stay on current until the lint tooling supports it | |
+| H4 Container | Done, **image never built here** | Pinned digest, non-root, read-only, build-run-scan job, provenance on release | First CI run (the base image could not be downloaded in the build environment) |
+| H5 Rate limits | Done | Shared store; two-instance and concurrency tests; per-address mail cap; existing per-account lock-out | |
+| H6 ASVS review | Done as a **self-assessment** | Doc 15 (253 requirements); fixes made; threat model updated | Co-founder review of findings and owners |
+| H7 ZAP (stretch) | **Workflow ready, never run** | `zap.yml` | A staging site |
+| H8 Observability | Done | Scrubbed logs, alerts, uptime workflow (doc 17) | Set `ALERT_EMAIL` and repository variables |
+| H9 Backups | **Scripts and runbooks done** | Local drill with synthetic data (doc 17 section 3) | Backup machine in Rwanda, daily job, drill with production data, contacts |
+| H10 Load (stretch) | Script done | Thresholds met against the local in-memory server only | First staging run |
+| H11 Outside test | **Brief only** | Doc 18 | Founder: book, fix, re-test |
+
+Acceptance not yet met: a recorded restore of real data; required checks switched on; an SBOM attached to an actual
+release; an outside test.
+
+Found while testing: a course's own referral threshold is ignored; unlocking uses the platform setting or experiment
+value. **Decided (2026-12-06):** keep one platform-wide number for the pilot. The course editor already says so and
+no longer offers the field; the stored value is harmless. Revisit per-course thresholds after the A/B readout.
+
+## Sprint 7 progress log
+
+Updated 2026-12-06 on branch `chore/sprint-audit-and-docs`. Checked by cloning `main` at `f51e781` and running the
+toolchain on Node 24.23 and Bun 1.4 (backend 600 tests passed, 40 skipped for lack of MongoDB; frontend 194 passed,
+build and bundle budget within limits). Nothing here has run on a hosted environment or with real learners.
+
+| Story | State | Evidence | Still needed |
+| --- | --- | --- | --- |
+| P1 Deploy pipeline | Done in code | `deploy.yml` (staging, then approved production), `rollback.yml`, `scripts/smoke.mjs`; runbook in doc 19 | Switch on required reviewers; first real run; try a rollback on staging |
+| P2 Pilot cohort | Done | Invite-only setting and capacity, invitations, waiting list, feedback widget and admin page | Founders choose cohort and send invitations |
+| P3 Funnel and A/B readout | Done | `readout.ts` with tests; refuses a verdict below 30 referrers per variant | A cohort large enough to decide |
+| P4 Legal text | Mechanism done | Draft text plus approval record in `legal.ts`; launch gate reads it | Lawyer-approved text, name and date |
+| P5 Support and status | Done | `/support`, `/status`, doc 20 | Founders confirm the reply target; write macros |
+| P6 Kinyarwanda (stretch) | Not started | | Cut-list item 1; intentionally after launch |
+| P7 Share assets | Done | Per-course Open Graph cards, share kit with editable messages | Check cards on the live domain |
+| P8 Bug bash | Not started | Process in doc 19 section 4 | Needs the pilot |
+| P9 Go / no-go | Mechanism done | `scripts/launch-check.mjs` plus tests; record template doc 21 | The meeting; 6 automatic checks currently fail by design |
