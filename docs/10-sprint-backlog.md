@@ -146,6 +146,94 @@ Proactive posture: assume a dependency, a workflow or a laptop can be compromise
 
 ---
 
+## Proposal reconciliation stories (added 2026-12-07)
+
+Source: [`22-proposal-traceability.md`](22-proposal-traceability.md). The proposal says MDL must not claim services,
+work or capacity it does not have; the stories in Sprint 7 (addendum) fix places where the site does. Sprints 8 to 10
+build what the proposal describes but the platform lacks. Estimates are guesses in team-hours.
+
+### Sprint 7 addendum: honesty fixes before public launch (adds about 9 h)
+
+These are launch-gate work. Capacity: take the hours from P6 (already cut-listed) and P8 slack; if still over, move
+G6 to Sprint 8 and keep G1 to G5.
+
+| ID | Story | P | Own | h |
+| --- | --- | - | --- | - |
+| G1 | Portfolio: retitle to "Examples of what we can build"; remove "delivers" and "Selected work"; mark each card "Illustrative example, not a delivered project"; also fix the page title and Open Graph text. Real case studies replace these in B5 | M | B | 1.5 |
+| G2 | Corporate page: remove or mark "Coming soon" for certificates (until L4) and progress reports (until B7); keep only what MDL can deliver on request | M | B | 1 |
+| G3 | One status per offer, shown on the site: Open now, Pilot, Coming soon, for each service, sector and course area. Source of truth is one constant in `content.ts`; the Academy page lists real published courses first and shows the rest as Coming soon | M | B | 2.5 |
+| G4 | Contact details: email, telephone, address, hours on the contact page, footer, privacy and terms; read from one constant; stays a labelled placeholder until F12 is done | M | B | 1.5 |
+| G5 | Registered legal name and number in footer and legal pages; about page shows values as commitments and shows only verified team and partners (F13) | M | B | 1 |
+| G6 | Services wording: replace "Security assessments" with "Cybersecurity awareness and safe-practice training"; add the proposal's statement that specialist work is done by qualified partners or declined | M | B | 1 |
+| G7 | Launch gate: add manual items for contact details, legal name and the Open-now statuses (`scripts/launch-check.mjs`) plus a test | S | A | 0.5 |
+
+**Acceptance:** no page claims delivered work, certificates, reports, courses or services that are not live; a test
+reads `content.ts` and fails if a non-open offer lacks a status label; the launch check lists the three new items.
+
+### Sprint 8: learning quality (25 Jan to 5 Feb) · committed 28 h
+
+**Goal:** the Academy can teach, check and recognise learning, as proposal section 4.2 describes.
+
+| ID | Story | P | Own | h |
+| --- | --- | - | --- | - |
+| L1 | Content for the three launch courses (Digital foundations, Office and productivity, Web development basics): 8 to 12 lessons each, real unlisted videos, one outline per course checked with `npm run check:academy`. Content work, not code (founder B); code time is import and fixes only | M | B | 4 |
+| L2 | Quiz and assignment lesson blocks: schema in `content.schema.ts`, scoring on the server (answers never sent to the browser), attempts limit, result stored per learner, editor in the admin console; tests for answer leakage and replay | M | A | 8 |
+| L3 | Completion and competency rule: a course completes when required lessons are done and quiz pass marks met; record which competencies were demonstrated; shown in My learning | M | A | 3 |
+| L4 | Certificates of completion with a public verification page (random id, name and course only, learner can switch it off); printable layout; revoke by staff; audit event | M | A+B | 6 |
+| L5 | Skill level and goal: self-assessed level on the profile; course `level` field; "start here" suggestion and a filter on the course list. Cohort grouping for pilots uses the same field | S | B | 2 |
+| L6 | Instructor ownership: `ownerId` on a course; `instructor_mentor` can edit only own courses; publishing requires a recorded instructor agreement (version, date, accepted by); admin sees who owns what | M | A | 5 |
+
+**Acceptance:** a learner cannot read correct answers before submitting (tested); a certificate id for a revoked or
+unknown certificate shows the same neutral message; an instructor cannot open another instructor's course
+(IDOR test); a course with no instructor agreement cannot publish unless an admin owns it.
+**Dependencies:** F9 and L1 need recorded videos; L4 text needs the lawyer's view of what a certificate may say (F5).
+**Cut order if over:** L5, then L3 detail, then L4 print layout.
+
+### Sprint 9: client delivery pipeline (8 Feb to 19 Feb) · committed 28 h
+
+**Goal:** a service request can be followed through the seven delivery steps in proposal section 11, with evidence.
+
+| ID | Story | P | Own | h |
+| --- | --- | - | --- | - |
+| B1 | ADR and data model: `clients` and `projects` linked to a lead; project stages intake, assessment, design, agreement, build, handover and training, support and review; links to a training group and interns; transitions audited | M | A | 5 |
+| B2 | Project record in the admin console: scope in and out, estimate (hours, cost), assigned people, payment milestones, expected profit or loss, status; permission `projects:manage`; CSV export that is formula-injection safe | M | A+B | 7 |
+| B3 | Agreement tracking: attach proposal and agreement documents (R2), status draft, sent, signed; a project cannot move to build without a signed agreement. Template text is founder and lawyer work | M | A | 3 |
+| B4 | Deeper service-request intake: sector, current process, budget band, timeline, and a staff field "beyond our competence" with a reason that sends the lead to closed with a polite reply | M | A | 3 |
+| B5 | Case studies: admin-managed entries (client consent recorded, evidence link, result), public portfolio reads only published entries; replaces the illustrative cards from G1 | M | B | 5 |
+| B6 | Post-delivery review: scheduled reminder to staff, short satisfaction form for the client, result stored on the project | S | A | 3 |
+| B7 | Institutional training: organisation record, group enrolment by invitation list, per-organisation progress report (completion, quiz results) and certificates for the group; makes the corporate page claims true | M | A+B | 6 |
+
+Over capacity by 4 h on purpose: **cut order B6, then B7 report layout, then B4 detail.**
+**Acceptance:** a project without a signed agreement cannot enter build; a client's data is visible only to staff with
+`projects:manage`; case studies need a recorded consent before they publish; an organisation report shows no
+individual learner data beyond what the organisation's own members consented to share.
+
+### Sprint 10: partners, impact and people (22 Feb to 5 Mar) · committed 28 h
+
+| ID | Story | P | Own | h |
+| --- | --- | - | --- | - |
+| M1 | Partner records: the nine partner profiles (section 7) and seven collaboration models (section 8), agreement status (none, drafted, signed), notes, linked leads; blocks any work or payment note until an agreement is signed; public partner page with an application form | M | A+B | 5 |
+| M2 | Impact dashboard (section 12): clients served and satisfaction, systems delivered and in use, learners trained with completion and competencies, interns accepted, completing and project output, time or cost saved (staff-entered, labelled as such), active partnerships, quality and delivery issues; CSV | M | A | 6 |
+| M3 | Intern completion record: learning outcomes, project work links, completion letter generated from the supervisor's feedback; intern can download their own | S | A | 4 |
+| M4 | Department alignment decision (doc 22 section 4): rename or add departments so postings match the proposal or the proposal is updated; migration of existing postings | S | B | 1 |
+| M5 | Kinyarwanda for core pages (was P6): home, courses, register, privacy; language switch; reviewed by a native speaker | S | B | 6 |
+| M6 | Bug and polish reserve from the pilot and from Sprints 8 and 9 | M | A+B | 6 |
+
+**Acceptance:** every figure on the dashboard names its source and says when a number is staff-entered; a partner
+without a signed agreement cannot be marked "working"; the completion letter contains no reviewer notes or scores.
+
+### Founder track additions (non-code, from proposal section 20 and section 13)
+
+| # | Task | Owner | Start | Lead time (to confirm) |
+| --- | --- | --- | --- | --- |
+| F11 | Choose the first two or three services to offer (section 13 stage 1) and the courses for launch; write the statuses used by G3 | Both | Now | One sitting |
+| F12 | Official email, telephone, address, opening hours, website and social handles for G4; partner contact and application path | Founder A | Week 1 | Days |
+| F13 | Names and roles of confirmed team and partners, with their written permission to be shown | Both | Week 2 | Days to weeks |
+| F14 | List services already delivered and activities completed; gather evidence and the client's written consent for any case study | Both | Week 2 | Ongoing |
+| F15 | Confirm which courses, internships and services are open now, and the instructor agreement and partner agreement templates (lawyer, with F5) | Founder B | Week 2 | 2 to 4 weeks with F5 |
+
+---
+
 ## Growth and content rules for the free, share-to-unlock model
 
 The referral loop is the growth engine, so its rules protect the brand as much as the code does.

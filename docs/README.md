@@ -21,6 +21,7 @@ Read in this order.
 | 19  | [Pilot and rollback runbook](19-pilot-and-rollback-runbook.md) | Running the invitation-only cohort, reading the A/B readout, releasing and rolling back |
 | 20  | [Support process](20-support-process.md) | Reply target, handling steps, the public status page |
 | 21  | [Go / no-go record](21-go-no-go.md) | The signed decision the launch gate reads |
+| 22  | [Proposal traceability](22-proposal-traceability.md) | The partnership proposal checked section by section against the code, with the gaps and the stories that close them |
 | 07  | [Data model](07-data-model.md)                                   | Data dictionary: collections, fields, lifecycles, invariants, data-quality rules                                                            |
 | 08  | [Admin console, access and referrals](08-admin-and-referrals.md) | Staff roles, two-step verification, access model, referral rules, admin API                                                                 |
 | 09  | [Run it locally](09-local-setup.md)                              | Clone, configure, run and click through the product on your computer                                                                        |
