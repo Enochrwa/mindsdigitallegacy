@@ -3,7 +3,8 @@ import { Check } from "lucide-react";
 import { PageHero, SectionTitle } from "@/components/site/Layout";
 import { LeadForm } from "@/components/site/LeadForm";
 import { contactBasics } from "@/components/site/leadFields";
-import { services } from "@/lib/content";
+import { StatusBadge } from "@/components/site/StatusBadge";
+import { SPECIALIST_NOTE, services } from "@/lib/content";
 export const Route = createFileRoute("/services")({
   head: () => ({
     meta: [
@@ -11,13 +12,13 @@ export const Route = createFileRoute("/services")({
       {
         name: "description",
         content:
-          "Software, websites, mobile apps, IT support, data, digital marketing and cybersecurity services by MDL.",
+          "Software, websites, mobile apps, IT support, data, digital marketing and cybersecurity awareness training from MDL. See what is open and what is coming soon.",
       },
       { property: "og:title", content: "Technology Services | Minds Digital Legacy" },
       {
         property: "og:description",
         content:
-          "Software, websites, mobile apps, IT support, data, digital marketing and cybersecurity services by MDL.",
+          "Software, websites, mobile apps, IT support, data, digital marketing and cybersecurity awareness training from MDL. See what is open and what is coming soon.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -28,12 +29,15 @@ export const Route = createFileRoute("/services")({
       <PageHero
         eyebrow="Technology services"
         title="Digital solutions for real-world work"
-        text="From custom software to IT support, we design, build and maintain technology that simplifies your daily operations."
+        text="Tell us what you need. Each service below shows whether it is open or coming soon, and a request does not commit either side."
       />
       <section className="container-mdl grid gap-5 py-16 md:grid-cols-2 lg:grid-cols-3">
         {services.map((s) => (
           <div key={s.title} className="rounded-xl border border-border bg-card p-6 shadow-card">
-            <s.icon className="h-8 w-8 text-accent" />
+            <div className="flex items-start justify-between gap-3">
+              <s.icon className="h-8 w-8 text-accent" />
+              <StatusBadge status={s.status} />
+            </div>
             <h2 className="mt-4 text-xl font-bold text-primary">{s.title}</h2>
             <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
               {s.items.map((i) => (
@@ -46,6 +50,7 @@ export const Route = createFileRoute("/services")({
           </div>
         ))}
       </section>
+      <p className="container-mdl -mt-8 pb-12 text-sm text-muted-foreground">{SPECIALIST_NOTE}</p>
       <section id="request" className="bg-muted py-16">
         <div className="container-mdl max-w-3xl">
           <SectionTitle eyebrow="Get started" title="Request a service" />

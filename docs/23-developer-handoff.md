@@ -14,7 +14,7 @@
 | Not run by us | Playwright E2E, MongoDB integration tests, Docker image build, any GitHub Actions run, live email |
 | Open work branch | `chore/sprint-audit-and-docs` (docs only; open a PR into `main`) |
 | Launch gate | `node scripts/launch-check.mjs` → 2 automatic checks pass, 6 fail, 9 need a person. Expected until founders finish their tasks |
-| Next engineering work | Sprint 7 addendum **G1 to G7** (honesty fixes, about 9 h), then Sprints 8, 9, 10 |
+| Next engineering work | Sprint 7 addendum G1 to G7 is **built** (branch `feat/sprint-7-honesty-fixes-g1-g7`, open a PR); then Sprints 8, 9, 10 starting at L1 |
 
 ## 2. Get a working copy (about 10 minutes)
 
@@ -88,13 +88,13 @@ Pick the first row that is not Done and not blocked. Sizes are team-hours (guess
 
 | Order | ID | Task | Size | Needs from founders first |
 | --- | --- | --- | --- | --- |
-| 1 | G1 | Portfolio: say "examples", not delivered work | 1.5 | none |
-| 2 | G2 | Corporate page: stop promising certificates and reports | 1 | none |
-| 3 | G3 | One "Open now / Pilot / Coming soon" status per offer, with a test | 2.5 | F11 (which offers are open) for the final labels; start with all "Coming soon" except the 2 real courses and open internships |
-| 4 | G6 | Replace "Security assessments" wording | 1 | none |
-| 5 | G4 | Contact details from one constant | 1.5 | F12 (real details); ship a labelled placeholder meanwhile |
-| 6 | G5 | Registered name in footer and legal pages; verified team only | 1 | F2 (registration), F13 |
-| 7 | G7 | Launch gate: three new manual items, fix stale comment | 0.5 | none |
+| 1 | G1 | **Done** Portfolio: say "examples", not delivered work | 1.5 | none |
+| 2 | G2 | **Done** Corporate page: stop promising certificates and reports | 1 | none |
+| 3 | G3 | **Done** One "Open now / Pilot / Coming soon" status per offer, with a test | 2.5 | F11 (which offers are open) for the final labels; start with all "Coming soon" except the 2 real courses and open internships |
+| 4 | G6 | **Done** Replace "Security assessments" wording | 1 | none |
+| 5 | G4 | **Done** Contact details from one constant (`lib/company.ts`) | 1.5 | F12 (real details); only the location is shown until then |
+| 6 | G5 | **Done** Registered name in footer and legal pages; verified team only | 1 | F2 (registration), F13 to fill `COMPANY` and `TEAM` |
+| 7 | G7 | **Done** Launch gate: three new manual items, fix stale comment | 0.5 | none |
 | 8 | L1 | Launch course content and videos | 4 | Founder B records videos (F9) |
 | 9 | L2 | Quiz and assignment lessons | 8 | none |
 | 10 | L3 | Course completion and competency rule | 3 | L2 |

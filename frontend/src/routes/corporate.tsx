@@ -3,7 +3,8 @@ import { Check } from "lucide-react";
 import { PageHero, SectionTitle } from "@/components/site/Layout";
 import { LeadForm } from "@/components/site/LeadForm";
 import { contactBasics } from "@/components/site/leadFields";
-import { courseCategories } from "@/lib/content";
+import { StatusBadge } from "@/components/site/StatusBadge";
+import { corporateOffers, courseCategories } from "@/lib/content";
 export const Route = createFileRoute("/corporate")({
   head: () => ({
     meta: [
@@ -31,20 +32,22 @@ export const Route = createFileRoute("/corporate")({
       <PageHero
         eyebrow="Corporate & institutional"
         title="Upskill your team, transform your organization"
-        text="Customized training programs and technology solutions delivered at your premises, online or at MDL."
+        text="Tell us what your team needs and we will say what we can provide, at your premises, online or at MDL."
       />
       <section className="container-mdl grid gap-4 py-16 md:grid-cols-3">
-        {[
-          "Needs assessment before training",
-          "Programs tailored to your sector",
-          "On-site, online or hybrid delivery",
-          "Certificates of completion",
-          "Post-training support",
-          "Progress reports for management",
-        ].map((t) => (
-          <div key={t} className="flex gap-3 rounded-lg border border-border p-5">
+        {corporateOffers.map((o) => (
+          <div key={o.text} className="flex gap-3 rounded-lg border border-border p-5">
             <Check className="h-5 w-5 shrink-0 text-accent" />
-            <span className="font-medium">{t}</span>
+            <span className="font-medium">
+              {o.text}
+              {o.availability === "soon" ? (
+                <StatusBadge status="soon" className="ml-2 align-middle" />
+              ) : (
+                <span className="ml-2 align-middle text-xs font-normal text-muted-foreground">
+                  On request
+                </span>
+              )}
+            </span>
           </div>
         ))}
       </section>

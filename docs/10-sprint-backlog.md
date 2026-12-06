@@ -32,7 +32,7 @@ Legend: **Own** = suggested owner (A = backend-leaning founder, B = frontend/con
 | 7 | P4 legal text, P9 go/no-go | Founder | Mechanisms built; lawyer approval and meeting pending |
 | 7 | P6 Kinyarwanda | Todo | Carried to M5 |
 | 7 | P8 bug bash | Todo | Needs the pilot |
-| 7 add | G1 to G7 honesty fixes | **Todo (next)** | Before public launch; cards G1 to G7 |
+| 7 add | G1 to G7 honesty fixes | **Built (2026-12-07)** | Branch `feat/sprint-7-honesty-fixes-g1-g7`; real contact details, legal name and final status labels are Founder items (F11 to F13) |
 | 8 | L1 launch course content | Founder | Needs recorded videos |
 | 8 | L2 quizzes, L3 completion, L4 certificates, L5 learner level, L6 instructors | Todo | |
 | 9 | B1 to B7 client pipeline | Todo | B5 needs real clients and consent (F14) |
@@ -417,3 +417,18 @@ build and bundle budget within limits). Nothing here has run on a hosted environ
 | P7 Share assets | Done | Per-course Open Graph cards, share kit with editable messages | Check cards on the live domain |
 | P8 Bug bash | Not started | Process in doc 19 section 4 | Needs the pilot |
 | P9 Go / no-go | Mechanism done | `scripts/launch-check.mjs` plus tests; record template doc 21 | The meeting; 6 automatic checks currently fail by design |
+
+### Sprint 7 addendum progress (G1 to G7), 2026-12-07
+
+Branch `feat/sprint-7-honesty-fixes-g1-g7`. Frontend: typecheck, lint and format clean; 212 tests pass (194 before);
+production build and bundle budget pass (507.7 of 520 KB gzip).
+
+| Story | State | Evidence | Still needed |
+| --- | --- | --- | --- |
+| G1 Portfolio | Done | `portfolioCopy`, `ExampleCard`; every card shows "Illustrative example, not a delivered project"; tests ban "deliver", "completed", "selected work" in the page copy | B5 replaces the cards with real cases |
+| G2 Corporate | Done | `corporateOffers`: certificates and reports carry Coming soon; the other four say "On request" | Founders confirm the four (F15); restore the two after L4 and B7 |
+| G3 Status per offer | Done | `OfferStatus` on every service, sector and course in `content.ts`; `StatusBadge`; Academy lists published courses from the API, then planned courses under Coming soon; the form is now "Tell us what you want to learn" with "Notify me" and no mode choice; test checks that only courses in `backend/content/academy.json` are Open now | Final labels from F11 |
+| G4 Contact | Done | `lib/company.ts` `CONTACT`; contact page, footer, privacy, terms and support read it; unset fields are never shown | Real email, phone, address, hours (F12) |
+| G5 Legal name, team | Done | `COMPANY` in `legal.ts`, `TEAM` in `company.ts`; about page shows people only when confirmed with permission on record; values now read as commitments | Registration (F2), permissions (F13) |
+| G6 Security wording | Done | "Cybersecurity awareness and safe-practice training"; specialist-work line on the services page | Founder A reads the wording |
+| G7 Launch gate | Done | Three new manual items (contact details, legal name, offer status); stale comment in `legal.ts` fixed; test updated | |

@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHero } from "@/components/site/Layout";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/api";
-import { LEGAL, isApproved, legalSubtitle } from "@/lib/legal";
+import { ContactDetails } from "@/components/site/ContactDetails";
+import { LEGAL, companyName, isApproved, legalSubtitle, registrationLine } from "@/lib/legal";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
@@ -82,6 +83,11 @@ export const Route = createFileRoute("/terms")({
             If these terms change in a way that matters, we will tell you before the change applies.
             Questions can go through the contact page.
           </p>
+          <p className="mt-4">
+            {companyName()}
+            {registrationLine() ? `. ${registrationLine()}` : ""}
+          </p>
+          <ContactDetails className="mt-2" />
         </div>
       </section>
     </>

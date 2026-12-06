@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Eye, Target, Award, Users, Lightbulb, Shield } from "lucide-react";
 import { PageHero, SectionTitle } from "@/components/site/Layout";
 import { pillars } from "@/lib/content";
+import { visibleTeam } from "@/lib/company";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
@@ -62,7 +63,11 @@ export const Route = createFileRoute("/about")({
         </div>
       </section>
       <section className="container-mdl py-16">
-        <SectionTitle eyebrow="Values" title="What guides us" />
+        <SectionTitle
+          eyebrow="Our commitments"
+          title="What we commit to"
+          text="These are the standards we hold ourselves to. They are commitments, not claims about work already done."
+        />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[
             [Lightbulb, "Innovation"],
@@ -83,6 +88,21 @@ export const Route = createFileRoute("/about")({
           })}
         </div>
       </section>
+      {visibleTeam().length > 0 && (
+        <section className="bg-muted py-16">
+          <div className="container-mdl">
+            <SectionTitle eyebrow="People" title="Who is behind MDL" />
+            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {visibleTeam().map((m) => (
+                <li key={m.name} className="rounded-xl bg-card p-6 shadow-card">
+                  <p className="font-bold text-primary">{m.name}</p>
+                  <p className="text-sm text-muted-foreground">{m.role}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
     </>
   ),
 });

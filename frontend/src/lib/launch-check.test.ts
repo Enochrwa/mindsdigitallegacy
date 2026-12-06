@@ -36,7 +36,18 @@ describe("launch gate", () => {
   it("never lets a manual item pass by itself", () => {
     const manual = gate(everythingDone).filter((i) => i.kind === "manual");
     expect(manual.length).toBeGreaterThan(5);
+    expect(manual.map((i) => i.id)).toEqual(
+      expect.arrayContaining(["contact_details", "legal_name", "offer_status"]),
+    );
     expect(manual.every((i) => i.ok === null && i.owner)).toBe(true);
+  });
+
+  it("lists the three honesty items from Sprint 7 G4, G5 and G3 as manual, with owners", () => {
+    const items = gate(everythingDone).filter((i) =>
+      ["contact_details", "legal_name", "offer_status"].includes(i.id),
+    );
+    expect(items).toHaveLength(3);
+    expect(items.every((i) => i.kind === "manual" && i.ok === null && i.owner)).toBe(true);
   });
 
   it("fails on an empty repository rather than passing on missing files", () => {

@@ -19,6 +19,11 @@ have. The public site breaks that rule in five places. These are small to fix an
 | X-4 | Contact page shows only "Kigali, Rwanda": no email, telephone or registered name | `routes/contact.tsx`, `Layout.tsx` | s20 |
 | X-5 | "Security assessments" is listed as a service; the proposal says specialist security work needs qualified people and must be declined otherwise | `lib/content.ts` services | s4.1B |
 
+**Update 2026-12-07 (branch `feat/sprint-7-honesty-fixes-g1-g7`): X-1 to X-5 are closed in code** by G1 to G6, each with a test
+(`frontend/src/lib/honesty.test.ts`, `frontend/src/components/site/honesty.test.tsx`). Two things remain for people, not code:
+the real contact details and legal name (F12, F2, F13) and the founders' final status labels (F11). The launch gate lists
+both as manual items.
+
 ## 2. Section-by-section status
 
 | Proposal section | Built | Not built or partial | Story |

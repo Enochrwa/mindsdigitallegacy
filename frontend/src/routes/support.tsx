@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Clock, LifeBuoy, MessageSquareText } from "lucide-react";
 import { PageHero } from "@/components/site/Layout";
 import { SUPPORT } from "@/lib/support";
+import { ContactDetails } from "@/components/site/ContactDetails";
 
 export const Route = createFileRoute("/support")({
   head: () => ({
@@ -107,6 +108,10 @@ function SupportPage() {
               We aim to reply within {SUPPORT.firstReplyWorkingDays} working days. We answer{" "}
               {SUPPORT.hours}.
             </p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
+            <h2 className="mb-2 text-lg font-bold text-primary">Where we are</h2>
+            <ContactDetails />
           </div>
           <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
             <LifeBuoy className="h-6 w-6 text-accent" aria-hidden />
