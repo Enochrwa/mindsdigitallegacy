@@ -1,6 +1,6 @@
 # MDL documentation
 
-Read in this order.
+**New developer? Start at [23 — Developer handoff](23-developer-handoff.md)**, then read the rest in this order.
 
 | #   | Document                                                         | What it answers                                                                                                                             |
 | --- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -18,6 +18,12 @@ Read in this order.
 | 16  | [GitHub controls](16-github-controls.md) | Branch rules, repository security settings, credential rotation checklist |
 | 17  | [Operations](17-operations.md) | Logs, alerts, backups and restore drill, keys, runbooks, load test, scan |
 | 18  | [Penetration test brief](18-pentest-brief.md) | Scope, rules and triage for the outside test |
+| 19  | [Pilot and rollback runbook](19-pilot-and-rollback-runbook.md) | Running the invitation-only cohort, reading the A/B readout, releasing and rolling back |
+| 20  | [Support process](20-support-process.md) | Reply target, handling steps, the public status page |
+| 21  | [Go / no-go record](21-go-no-go.md) | The signed decision the launch gate reads |
+| 22  | [Proposal traceability](22-proposal-traceability.md) | The partnership proposal checked section by section against the code, with the gaps and the stories that close them |
+| 23  | [Developer handoff: start here](23-developer-handoff.md) | Where we stopped, set-up, code map, the ordered work queue, what is blocked on people, known traps |
+| 24  | [Work cards](24-work-cards.md) | One card per queued task: why, where to start, what to do, done when |
 | 07  | [Data model](07-data-model.md)                                   | Data dictionary: collections, fields, lifecycles, invariants, data-quality rules                                                            |
 | 08  | [Admin console, access and referrals](08-admin-and-referrals.md) | Staff roles, two-step verification, access model, referral rules, admin API                                                                 |
 | 09  | [Run it locally](09-local-setup.md)                              | Clone, configure, run and click through the product on your computer                                                                        |

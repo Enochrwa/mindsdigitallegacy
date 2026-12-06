@@ -33,6 +33,15 @@ Note: the backend needs Node 24 or newer (`engine-strict=true`). On Node 22, 83 
 | 5      | Admin console and polish       | About 80% done       | Internship review (depends on Sprint 4); CI performance budget; axe in CI; Playwright E2E; Kinyarwanda; motion pass; format-only commit                            |
 | 6      | Hardening and launch           | Not started          | Whole sprint                                                                                                                                                      |
 
+### Status update (2026-12-06)
+
+The table above is the 2026-11-16 reconciliation and is kept for history. Since then Sprints 4, 5b, 6 and 7 are
+**built in code**; the per-story evidence is in the progress logs at the end of `10-sprint-backlog.md`. What remains
+is almost entirely founder-side or needs a hosted environment: lawyer-approved legal text, NCSA registration,
+a real email delivery test, a restore from a real backup, switching on the GitHub controls and production approval,
+the outside penetration test, a pilot week, and the signed go/no-go record (`21-go-no-go.md`).
+`node scripts/launch-check.mjs` lists the gate's current state; it is expected to fail until those are done.
+
 ## 2. Calendar
 
 Assumes Rwandan public holidays on 25 and 26 December and 1 and 2 January (confirm), and reduced capacity over the
@@ -45,6 +54,10 @@ holiday weeks. Dates are targets, not promises; the launch gate decides the real
 | 6      | 14 Dec to 8 Jan        | Security hardening (3 weeks, holidays)| 45 h (31 committed)      |
 | 7      | 11 Jan to 22 Jan       | Pilot cohort and launch readiness     | 40 h (28 committed)      |
 | Launch | Target week of 25 Jan  | Public launch after one clean pilot week and a passed launch gate | n/a |
+| 7 (add) | 11 Jan to 22 Jan  | Honesty fixes G1 to G7 from the proposal review (about 9 h, inside Sprint 7) | taken from P6 and P8 slack |
+| 8      | 25 Jan to 5 Feb        | Learning quality: quizzes, completion, certificates, instructors | 40 h (28 committed)      |
+| 9      | 8 Feb to 19 Feb        | Client delivery pipeline and case studies; institutional training | 40 h (28 committed, 4 h over by design) |
+| 10     | 22 Feb to 5 Mar        | Partners, impact dashboard, intern completion, Kinyarwanda       | 40 h (28 committed)      |
 
 ## 3. Two tracks, run in parallel
 
@@ -83,6 +96,9 @@ See section 4 and `10-sprint-backlog.md`.
 | 5b     | Everything promised in Sprints 1 to 3 and 5 is actually finished, tested in a browser and gated in CI.         | Green pipeline with E2E, accessibility and performance gates; live test email    |
 | 6      | A hostile reviewer cannot find a high-severity issue, and we can restore from backup and respond to an incident. | Restore drill, incident drill, scan and review reports with findings closed      |
 | 7      | A small real cohort uses the product under the launch gate; we decide the referral threshold from data.         | Pilot funnel dashboard; go or no-go meeting                                      |
+| 8      | Learners are taught, checked and recognised: quizzes, completion rules, certificates, instructor ownership.     | A learner passes a quiz, completes a course and shares a verifiable certificate  |
+| 9      | A service request can be followed through the seven delivery steps with a signed agreement and evidence.        | Lead to client, project, handover, review and a published case study            |
+| 10     | Partners, impact figures and intern completion are tracked and honest about their sources.                      | Impact dashboard with sourced figures; partner with a signed agreement           |
 
 ## 5. Launch gate (blocks real registrations; does not block building)
 
