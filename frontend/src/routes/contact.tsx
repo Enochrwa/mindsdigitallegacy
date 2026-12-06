@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MapPin } from "lucide-react";
 import { PageHero } from "@/components/site/Layout";
 import { LeadForm } from "@/components/site/LeadForm";
 import { contactBasics } from "@/components/site/leadFields";
+import { ContactDetails } from "@/components/site/ContactDetails";
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
@@ -31,13 +31,7 @@ export const Route = createFileRoute("/contact")({
       />
       <section className="container-mdl grid gap-10 py-16 lg:grid-cols-3">
         <div>
-          <div className="flex gap-3">
-            <MapPin className="h-6 w-6 text-accent" />
-            <div>
-              <p className="font-bold text-primary">Location</p>
-              <p className="text-muted-foreground">Kigali, Rwanda</p>
-            </div>
-          </div>
+          <ContactDetails />
         </div>
         <div className="lg:col-span-2">
           <LeadForm

@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Check, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionTitle } from "@/components/site/Layout";
+import { StatusBadge } from "@/components/site/StatusBadge";
 import { pillars, services, sectors } from "@/lib/content";
 import { Pattern } from "@/components/brand/Pattern";
 import { previewMeta } from "@/lib/seo";
@@ -161,7 +162,9 @@ function Home() {
               <li key={s.title} className="grid gap-1 py-5 sm:grid-cols-[auto_1fr] sm:gap-x-5">
                 <s.icon className="h-6 w-6 text-primary sm:mt-1" />
                 <div>
-                  <h3 className="text-lg">{s.title}</h3>
+                  <h3 className="text-lg">
+                    {s.title} <StatusBadge status={s.status} className="ml-1 align-middle" />
+                  </h3>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {s.items.slice(0, 3).join(", ")}
                   </p>

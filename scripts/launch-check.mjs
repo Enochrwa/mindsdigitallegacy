@@ -80,6 +80,9 @@ export function evaluateGate(read) {
   manual("csp_clean", "CSP enforced with a clean production run and reports collected", "Founder A", "doc 12");
   manual("videos", "Unlisted-video embeds verified on the production domain (npm run videos:check)", "Founder B", "C9");
   manual("support_target", "Support reply target on the Help page confirmed by the founders", "Founder B", "doc 20");
+  manual("contact_details", "Official contact details (email, telephone, address, hours) published from the one constant in frontend/src/lib/company.ts", "Founder A", "G4, F12");
+  manual("legal_name", "Registered legal name and number published in the footer and legal pages (COMPANY in frontend/src/lib/legal.ts); only verified team shown", "Founder A", "G5, F2, F13");
+  manual("offer_status", "Every service, sector and course shows its true status (Open now, Pilot or Coming soon) in frontend/src/lib/content.ts", "Founder B", "G3, F11");
   manual("pilot_week", "One clean pilot week: no Sev-1 or Sev-2 incident, funnel and email delivery healthy", "Both", "doc 19");
   return items;
 }

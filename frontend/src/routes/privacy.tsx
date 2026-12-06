@@ -1,7 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHero } from "@/components/site/Layout";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/api";
-import { COMPLIANCE, LEGAL, isApproved, legalSubtitle } from "@/lib/legal";
+import { ContactDetails } from "@/components/site/ContactDetails";
+import { CONTACT } from "@/lib/company";
+import {
+  COMPLIANCE,
+  LEGAL,
+  companyName,
+  isApproved,
+  legalSubtitle,
+  registrationLine,
+} from "@/lib/legal";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -36,8 +45,8 @@ export const Route = createFileRoute("/privacy")({
         <div>
           <h2 className="text-xl font-bold text-primary">Who we are</h2>
           <p className="mt-2">
-            Minds Digital Legacy (MDL), Kigali, Rwanda, decides why and how your data is used (the
-            data controller). A named data protection officer will be published here before launch.
+            {companyName()}, {CONTACT.location}, decides why and how your data is used (the data
+            controller). A named data protection officer will be published here before launch.
           </p>
         </div>
         <div>
@@ -116,6 +125,11 @@ export const Route = createFileRoute("/privacy")({
             You can ask to see, correct, export or delete your data, and to object to its use.
             Signed-in users can export or delete their account themselves. Others can contact us.
           </p>
+          <p className="mt-4">
+            {companyName()}
+            {registrationLine() ? `. ${registrationLine()}` : ""}
+          </p>
+          <ContactDetails className="mt-2" />
         </div>
       </section>
     </>

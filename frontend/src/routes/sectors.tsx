@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHero } from "@/components/site/Layout";
+import { StatusBadge } from "@/components/site/StatusBadge";
 import { sectors } from "@/lib/content";
 export const Route = createFileRoute("/sectors")({
   head: () => ({
@@ -25,12 +26,15 @@ export const Route = createFileRoute("/sectors")({
       <PageHero
         eyebrow="Industries"
         title="Multi-sector solutions"
-        text="Every sector works differently. We tailor systems, training and support to each one."
+        text="Every sector works differently. Here are the sectors we want to serve, with what is open and what is coming soon."
       />
       <section className="container-mdl grid gap-5 py-16 md:grid-cols-2 lg:grid-cols-3">
         {sectors.map((s) => (
           <div key={s.title} className="rounded-xl border border-border bg-card p-7 shadow-card">
-            <s.icon className="h-9 w-9 text-accent" />
+            <div className="flex items-start justify-between gap-3">
+              <s.icon className="h-9 w-9 text-accent" />
+              <StatusBadge status={s.status} />
+            </div>
             <h2 className="mt-4 text-xl font-bold text-primary">{s.title}</h2>
             <p className="mt-2 text-muted-foreground">{s.text}</p>
           </div>

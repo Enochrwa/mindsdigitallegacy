@@ -5,7 +5,9 @@ import { LogOut, Menu, X } from "lucide-react";
 import wordmark from "@/assets/mdl-wordmark.png";
 import { Pattern } from "@/components/brand/Pattern";
 import { Button } from "@/components/ui/button";
+import { footerContact } from "@/lib/company";
 import { nav } from "@/lib/content";
+import { companyName, registrationLine } from "@/lib/legal";
 import { useSession, useSignOut } from "@/lib/session";
 
 export function Logo({ onDark = false }: { onDark?: boolean }) {
@@ -217,7 +219,9 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-primary-foreground/10 py-5 text-center text-xs text-primary-foreground/60">
-        © {new Date().getFullYear()} Minds Digital Legacy (MDL). Kigali, Rwanda.{" "}
+        © {new Date().getFullYear()} {companyName()}.{" "}
+        {registrationLine() ? `${registrationLine()}. ` : ""}
+        {footerContact()}.{" "}
         <Link to="/privacy" className="underline hover:text-accent">
           Privacy notice
         </Link>
