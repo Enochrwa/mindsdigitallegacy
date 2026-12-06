@@ -72,7 +72,10 @@ export function createMongoPilotInviteRepository(): PilotInviteRepository {
         filter["expiresAt"] = trusted({ $lte: now });
       } else if (status === "active") {
         filter["status"] = "active";
-        filter["$or"] = [{ expiresAt: { $exists: false } }, { expiresAt: trusted({ $gt: now }) }];
+        filter["$or"] = [
+          { expiresAt: trusted({ $exists: false }) },
+          { expiresAt: trusted({ $gt: now }) },
+        ];
       } else if (status !== undefined) {
         filter["status"] = status;
       }
@@ -106,7 +109,12 @@ export function createMongoPilotInviteRepository(): PilotInviteRepository {
                 { status: "claimed", claimedAt: trusted({ $lt: staleBefore }) },
               ],
             },
-            { $or: [{ expiresAt: { $exists: false } }, { expiresAt: trusted({ $gt: now }) }] },
+            {
+              $or: [
+                { expiresAt: trusted({ $exists: false }) },
+                { expiresAt: trusted({ $gt: now }) },
+              ],
+            },
           ],
         },
         { $set: { status: "claimed", claimedAt: now } },
