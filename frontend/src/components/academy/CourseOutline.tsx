@@ -27,6 +27,7 @@ export function CourseOutline({
           <div
             className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
             role="progressbar"
+            aria-label="Your progress in this course"
             aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
