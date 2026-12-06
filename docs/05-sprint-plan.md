@@ -33,6 +33,15 @@ Note: the backend needs Node 24 or newer (`engine-strict=true`). On Node 22, 83 
 | 5      | Admin console and polish       | About 80% done       | Internship review (depends on Sprint 4); CI performance budget; axe in CI; Playwright E2E; Kinyarwanda; motion pass; format-only commit                            |
 | 6      | Hardening and launch           | Not started          | Whole sprint                                                                                                                                                      |
 
+### Status update (2026-12-06)
+
+The table above is the 2026-11-16 reconciliation and is kept for history. Since then Sprints 4, 5b, 6 and 7 are
+**built in code**; the per-story evidence is in the progress logs at the end of `10-sprint-backlog.md`. What remains
+is almost entirely founder-side or needs a hosted environment: lawyer-approved legal text, NCSA registration,
+a real email delivery test, a restore from a real backup, switching on the GitHub controls and production approval,
+the outside penetration test, a pilot week, and the signed go/no-go record (`21-go-no-go.md`).
+`node scripts/launch-check.mjs` lists the gate's current state; it is expected to fail until those are done.
+
 ## 2. Calendar
 
 Assumes Rwandan public holidays on 25 and 26 December and 1 and 2 January (confirm), and reduced capacity over the

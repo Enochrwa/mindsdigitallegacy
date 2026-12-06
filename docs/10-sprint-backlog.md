@@ -191,6 +191,24 @@ Targets marked "to calibrate" are placeholders; set them after the first cohort 
 Secondary sources (law-firm blogs, vendor posts) are indicative. Confirm legal and fee details with the RDB, the
 NCSA data protection office and a Rwandan lawyer before relying on them.
 
+## Sprint 7 progress log
+
+Updated 2026-12-06 on branch `chore/sprint-audit-and-docs`. Checked by cloning `main` at `f51e781` and running the
+toolchain on Node 24.23 and Bun 1.4 (backend 600 tests passed, 40 skipped for lack of MongoDB; frontend 194 passed,
+build and bundle budget within limits). Nothing here has run on a hosted environment or with real learners.
+
+| Story | State | Evidence | Still needed |
+| --- | --- | --- | --- |
+| P1 Deploy pipeline | Done in code | `deploy.yml` (staging, then approved production), `rollback.yml`, `scripts/smoke.mjs`; runbook in doc 19 | Switch on required reviewers; first real run; try a rollback on staging |
+| P2 Pilot cohort | Done | Invite-only setting and capacity, invitations, waiting list, feedback widget and admin page | Founders choose cohort and send invitations |
+| P3 Funnel and A/B readout | Done | `readout.ts` with tests; refuses a verdict below 30 referrers per variant | A cohort large enough to decide |
+| P4 Legal text | Mechanism done | Draft text plus approval record in `legal.ts`; launch gate reads it | Lawyer-approved text, name and date |
+| P5 Support and status | Done | `/support`, `/status`, doc 20 | Founders confirm the reply target; write macros |
+| P6 Kinyarwanda (stretch) | Not started | | Cut-list item 1; intentionally after launch |
+| P7 Share assets | Done | Per-course Open Graph cards, share kit with editable messages | Check cards on the live domain |
+| P8 Bug bash | Not started | Process in doc 19 section 4 | Needs the pilot |
+| P9 Go / no-go | Mechanism done | `scripts/launch-check.mjs` plus tests; record template doc 21 | The meeting; 6 automatic checks currently fail by design |
+
 ## Sprint 5b progress log
 
 Updated 2026-12-04 on branch `sprint-5b-6-completion`.
@@ -229,7 +247,8 @@ Acceptance not yet met: a recorded restore of real data; required checks switche
 release; an outside test.
 
 Found while testing: a course's own referral threshold is ignored; unlocking uses the platform setting or experiment
-value. Decide whether the per-course field should work or be removed.
+value. **Decided (2026-12-06):** keep one platform-wide number for the pilot. The course editor already says so and
+no longer offers the field; the stored value is harmless. Revisit per-course thresholds after the A/B readout.
 
 ## Sprint 4 progress log
 
