@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   checkFile,
+  draftFromLink,
   draftFromVideo,
   formatBytes,
+  formatTotal,
   isReady,
   splitLinks,
   summaryFrom,
   tidyTitle,
+  titleFromFileName,
 } from "./video";
 import type { ResolvedVideo } from "./video";
 
@@ -80,5 +83,41 @@ describe("upload checks", () => {
     expect(formatBytes(5 * MB)).toBe("5.0 MB");
     expect(formatBytes(120 * MB)).toBe("120 MB");
     expect(formatBytes(3 * 1024 * MB)).toBe("3.0 GB");
+  });
+});
+
+describe("uploaded and manually added lessons", () => {
+  it("makes a readable title from a file name", () => {
+    expect(titleFromFileName("03_Intro-to-Git_final.mp4")).toBe("Intro to Git final");
+    expect(titleFromFileName("lesson 12 - Branches.webm")).toBe("Branches");
+    expect(titleFromFileName("2024 recap.mov")).toBe("2024 recap");
+    expect(titleFromFileName(".mp4")).toBe("");
+  });
+
+  it("formats totals for a glance", () => {
+    expect(formatTotal(45)).toBe("45 s");
+    expect(formatTotal(480)).toBe("8 min");
+    expect(formatTotal(4320)).toBe("1 h 12 min");
+    expect(formatTotal(7200)).toBe("2 h");
+  });
+
+  it("keeps a recognised link when YouTube cannot be read, until title and length are typed", () => {
+    const d = draftFromLink("https://youtu.be/dQw4w9WgXcQ", "k1");
+    expect(d?.video).toEqual({ provider: "youtube", videoId: "dQw4w9WgXcQ", durationSec: 0 });
+    expect(d && isReady(d)).toBe(false);
+    expect(draftFromLink("https://example.com/x", "k2")).toBeNull();
+  });
+
+  it("is not ready while a file is still being sent", () => {
+    const base = draftFromLink("dQw4w9WgXcQ", "k") as NonNullable<ReturnType<typeof draftFromLink>>;
+    const done = {
+      ...base,
+      title: "Intro",
+      video: { provider: "youtube", videoId: "dQw4w9WgXcQ", durationSec: 60 } as const,
+    };
+    expect(isReady(done)).toBe(true);
+    expect(
+      isReady({ ...done, upload: { state: "uploading", progress: 0.4, fileName: "a.mp4" } }),
+    ).toBe(false);
   });
 });

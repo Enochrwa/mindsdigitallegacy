@@ -12,10 +12,10 @@ import { adminApi, failureMessage, useAdminAction } from "@/lib/admin";
 import type { CourseView } from "@/lib/admin";
 import { isReady, toQuickLesson } from "@/lib/video";
 import type { DraftLesson } from "@/lib/video";
-import { LinkImporter } from "./LinkImporter";
+import { VideoImporter } from "./VideoImporter";
 import { Notice } from "./ui";
 
-/** Add many lessons to an existing section in one go, from pasted YouTube links or a playlist. */
+/** Add many lessons to an existing section in one go, from pasted YouTube links, a playlist, or uploaded files. */
 export function AddFromLinksDialog({
   courseId,
   sectionId,
@@ -51,7 +51,7 @@ export function AddFromLinksDialog({
       <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-accent" aria-hidden /> Add from YouTube
+            <Sparkles className="h-5 w-5 text-accent" aria-hidden /> Add videos
           </DialogTitle>
           <DialogDescription>
             Lessons are added to “{sectionTitle}” as drafts. Use “Publish everything” when you are
@@ -59,7 +59,7 @@ export function AddFromLinksDialog({
           </DialogDescription>
         </DialogHeader>
         {error && <Notice kind="error">{error}</Notice>}
-        <LinkImporter items={items} onItems={setItems} />
+        <VideoImporter items={items} onItems={setItems} />
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>
             Cancel

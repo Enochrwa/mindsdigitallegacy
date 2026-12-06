@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MediaStatusStrip } from "@/components/admin/MediaSetup";
 import { QuickCourseDialog } from "@/components/admin/QuickCourseDialog";
 import {
   Dialog,
@@ -77,7 +78,7 @@ function CoursesPage() {
           canWrite && (
             <>
               <Button size="sm" variant="gold" onClick={() => setQuick(true)}>
-                <Sparkles aria-hidden /> Course from YouTube
+                <Sparkles aria-hidden /> Course from videos
               </Button>
               <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
                 <Plus aria-hidden /> Blank course
@@ -93,6 +94,7 @@ function CoursesPage() {
         </TabsList>
 
         <TabsContent value="courses" className="mt-4">
+          <MediaStatusStrip canWrite={canWrite} />
           <div className="mb-4 grid gap-3 sm:grid-cols-3">
             {COURSE_STATUSES.map((s) => (
               <Stat key={s} label={humanize(s)} value={counts?.[s] ?? "-"} />

@@ -441,7 +441,13 @@ export function createApp(deps: AppDeps): Express {
         now,
       }),
       secretBox,
-      youtube: deps.youtube ?? createYoutubeResolver({ apiKey: env.YOUTUBE_API_KEY }),
+      youtube:
+        deps.youtube ??
+        createYoutubeResolver({
+          apiKey: env.YOUTUBE_API_KEY,
+          onApiProblem: (problem) =>
+            logger.warn({ problem }, "YouTube API key refused: reading public pages instead"),
+        }),
       store: deps.objectStore,
       uploadMaxBytes: env.VIDEO_UPLOAD_MAX_MB * 1_048_576,
       strictLimiter,

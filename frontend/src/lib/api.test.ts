@@ -32,6 +32,23 @@ describe("api client", () => {
     expect(String(fn.mock.calls[0]?.[0])).not.toContain("secret");
   });
 
+  it("keeps the API's own sentence for video link and upload problems only", async () => {
+    mockFetch(424, {
+      error: { code: "YOUTUBE_UNAVAILABLE", message: "Could not reach YouTube. Try again." },
+    });
+    expect(await api.users.me()).toMatchObject({
+      ok: false,
+      reason: "rejected",
+      code: "YOUTUBE_UNAVAILABLE",
+      message: "Could not reach YouTube. Try again.",
+    });
+    // Any other code keeps our own wording: the API's message is not passed on.
+    mockFetch(409, { error: { code: "CONFLICT", message: "internal detail" } });
+    const other = await api.users.me();
+    expect(other).toMatchObject({ reason: "rejected" });
+    expect(other).not.toHaveProperty("message");
+  });
+
   it("maps error responses to a closed set of reasons", async () => {
     mockFetch(401, { error: { code: "INVALID_CREDENTIALS" } });
     expect(await api.auth.login("a", "b")).toEqual({ ok: false, reason: "invalid_credentials" });
