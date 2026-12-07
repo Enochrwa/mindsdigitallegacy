@@ -13,10 +13,10 @@
 
 ## Roles
 
-| Role | Can |
-| --- | --- |
-| admin | everything, including roles, settings, exports |
-| editor | courses, lessons, categories, analytics |
+| Role    | Can                                                          |
+| ------- | ------------------------------------------------------------ |
+| admin   | everything, including roles, settings, exports               |
+| editor  | courses, lessons, categories, analytics                      |
 | support | leads, referral review, read users and enrolments, analytics |
 
 Guards: you cannot change your own roles or suspend yourself; the last admin cannot be removed; role changes and suspension sign the person out everywhere.

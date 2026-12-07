@@ -53,7 +53,9 @@ describe("offer statuses (G3)", () => {
 
   it("lists planned courses without the open ones", () => {
     expect(plannedCourses).not.toContain("Introduction to Computers");
-    expect(plannedCourses.length).toBe(allCourses.length - 2);
+    expect(plannedCourses).not.toContain("Office and productivity");
+    expect(plannedCourses).not.toContain("Web development basics");
+    expect(plannedCourses.length).toBe(allCourses.length - 4);
     expect(courseCategories.flatMap((c) => c.courses)).toHaveLength(allCourses.length);
   });
 });

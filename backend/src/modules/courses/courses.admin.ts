@@ -5,6 +5,7 @@ import { CategoryModel, CourseModel, LessonModel, SectionModel } from "./courses
 import { toCategory, toCourse, toLesson, toSection } from "./courses.mongo.js";
 import { computeCourseStats } from "./courses.types.js";
 import type {
+  AssignmentSpec,
   Category,
   ContentBlock,
   Course,
@@ -17,6 +18,7 @@ import type {
   LessonKind,
   LessonResource,
   LessonStatus,
+  QuizSpec,
   Section,
   UnlockPolicy,
 } from "./courses.types.js";
@@ -54,11 +56,19 @@ export interface LessonFields {
   isPreview: boolean;
   video?: Lesson["video"] | undefined;
   body: ContentBlock[];
+  quiz?: QuizSpec | undefined;
+  assignment?: AssignmentSpec | undefined;
+  competencies: string[];
   transcript?: Lesson["transcript"] | undefined;
   resources: LessonResource[];
 }
 
+/** Who a new course belongs to is set when it is created and changed only through `setCourseOwner`. */
+export type NewCourse = CourseFields & { ownerId?: string | undefined };
+
 export interface CourseListQuery extends PageRequest {
+  /** Only courses owned by this user. Used to scope an instructor to their own work. */
+  ownerId?: string | undefined;
   q?: string | undefined;
   status?: CourseStatus | undefined;
   categoryId?: string | undefined;
@@ -81,7 +91,13 @@ export interface CatalogueAdminRepository {
   }): Promise<Category | null>;
   listCourses(query: CourseListQuery): Promise<Page<Course>>;
   findCourseById(id: string): Promise<Course | null>;
-  createCourse(input: CourseFields, now: Date): Promise<Course>;
+  /** The course a section belongs to, or null. Used to check ownership before a section is changed. */
+  findSectionById(id: string): Promise<Section | null>;
+  createCourse(input: NewCourse, now: Date): Promise<Course>;
+  /** Reassigns (or clears) the owner. Only staff with full course rights reach this. */
+  setCourseOwner(id: string, ownerId: string | undefined, now: Date): Promise<Course | null>;
+  /** Ids of every course owned by the user, for scoping queues and lists. */
+  courseIdsByOwner(ownerId: string): Promise<string[]>;
   updateCourse(id: string, patch: Partial<CourseFields>, now: Date): Promise<Course | null>;
   setCourseStatus(id: string, status: CourseStatus, now: Date): Promise<Course | null>;
   listAllLessons(courseId: string): Promise<Lesson[]>;
@@ -132,6 +148,8 @@ export function createMongoCatalogueAdminRepository(): CatalogueAdminRepository 
     const out: Record<string, unknown> = { ...f };
     delete out["video"];
     delete out["transcript"];
+    delete out["quiz"];
+    delete out["assignment"];
     return out;
   };
 
@@ -165,9 +183,10 @@ export function createMongoCatalogueAdminRepository(): CatalogueAdminRepository 
         throw e;
       }
     },
-    async listCourses({ q, status, categoryId, page, pageSize }) {
+    async listCourses({ q, status, categoryId, ownerId, page, pageSize }) {
       const f: Record<string, unknown> = {};
       if (status) f["status"] = status;
+      if (ownerId) f["ownerId"] = oid(ownerId) ? ownerId : null;
       if (categoryId) f["categoryId"] = categoryId;
       if (q?.trim()) {
         const safe = escapeRegex(q.trim());
@@ -192,6 +211,11 @@ export function createMongoCatalogueAdminRepository(): CatalogueAdminRepository 
       const d = await CourseModel.findById(id).lean();
       return d === null ? null : toCourse(d as never);
     },
+    async findSectionById(id) {
+      if (!oid(id)) return null;
+      const d = await SectionModel.findById(id).lean();
+      return d === null ? null : toSection(d);
+    },
     async createCourse(input, now) {
       try {
         const d = await CourseModel.create({
@@ -212,6 +236,21 @@ export function createMongoCatalogueAdminRepository(): CatalogueAdminRepository 
         if (dup(e)) throw new SlugTakenError();
         throw e;
       }
+    },
+    async setCourseOwner(id, ownerId, now) {
+      if (!oid(id) || (ownerId !== undefined && !oid(ownerId))) return null;
+      const d = await CourseModel.findOneAndUpdate(
+        { _id: id },
+        ownerId === undefined
+          ? { $unset: { ownerId: 1 }, $set: { updatedAt: now } }
+          : { $set: { ownerId, updatedAt: now } },
+        { returnDocument: "after" },
+      ).lean();
+      return d === null ? null : toCourse(d as never);
+    },
+    async courseIdsByOwner(ownerId) {
+      if (!oid(ownerId)) return [];
+      return (await CourseModel.find({ ownerId }, { _id: 1 }).lean()).map((d) => String(d._id));
     },
     async updateCourse(id, patch, now) {
       if (!oid(id)) return null;
@@ -318,6 +357,8 @@ export function createMongoCatalogueAdminRepository(): CatalogueAdminRepository 
           status: "draft",
           ...(input.video ? { video: input.video } : {}),
           ...(input.transcript ? { transcript: input.transcript } : {}),
+          ...(input.quiz ? { quiz: input.quiz } : {}),
+          ...(input.assignment ? { assignment: input.assignment } : {}),
         });
         await touch(courseId, now);
         return toLesson(d.toObject() as never);
@@ -331,10 +372,14 @@ export function createMongoCatalogueAdminRepository(): CatalogueAdminRepository 
       const unset: Record<string, 1> = {};
       if ("video" in patch && patch.video === undefined) unset["video"] = 1;
       if ("transcript" in patch && patch.transcript === undefined) unset["transcript"] = 1;
+      if ("quiz" in patch && patch.quiz === undefined) unset["quiz"] = 1;
+      if ("assignment" in patch && patch.assignment === undefined) unset["assignment"] = 1;
       const set = {
         ...lessonDoc(patch),
         ...(patch.video ? { video: patch.video } : {}),
         ...(patch.transcript ? { transcript: patch.transcript } : {}),
+        ...(patch.quiz ? { quiz: patch.quiz } : {}),
+        ...(patch.assignment ? { assignment: patch.assignment } : {}),
       };
       try {
         const d = await LessonModel.findOneAndUpdate(

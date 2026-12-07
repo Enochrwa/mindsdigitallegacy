@@ -9,6 +9,9 @@ import { authLocals, contextOf, requireAuth } from "../auth/auth.middleware.js";
 import type { AuthService, RequestContext } from "../auth/auth.service.js";
 import { can } from "../auth/permissions.js";
 import type { Permission } from "../auth/permissions.js";
+import type { AssessmentsService } from "../assessments/assessments.service.js";
+import type { CertificatesService } from "../certificates/certificates.service.js";
+import type { InstructorAgreementRepository } from "../instructors/instructors.types.js";
 import type { CatalogueAdminRepository } from "../courses/courses.admin.js";
 import type {
   CatalogueRepository,
@@ -44,6 +47,11 @@ export interface AdminDeps {
   catalogueAdmin: CatalogueAdminRepository;
   enrolments: EnrolmentRepository;
   progress: ProgressRepository;
+  /** Quiz and assignment results; the staff queue for assignment review. */
+  assessments: AssessmentsService;
+  /** Written instructor agreements, required before an instructor's course can be published. */
+  agreements: InstructorAgreementRepository;
+  certificates: CertificatesService;
   leads: LeadAdminRepository;
   referrals: ReferralRepository;
   referralService: ReferralService;

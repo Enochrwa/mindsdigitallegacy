@@ -3,7 +3,7 @@
 > Status: **v1.0** · 2026-11-18 · Applies to branch `feat/social-sign-in`.
 > Providers: **Google, Microsoft, GitHub, Facebook, LinkedIn**. Email and password sign-in keeps working next to them.
 > Console screens change often. Where a button name below no longer matches, look for the closest one and trust the
-> *values* (redirect addresses, scopes), not the menu names. Items marked **verify** are the ones most likely to move.
+> _values_ (redirect addresses, scopes), not the menu names. Items marked **verify** are the ones most likely to move.
 
 ## 1. How it works (60 seconds)
 
@@ -20,26 +20,26 @@ no contacts, files or pages are read.
 
 ### Rules the code enforces (so you do not have to remember them)
 
-| Rule | Why it matters |
-| --- | --- |
-| A provider account is **never merged automatically** into an existing MDL account because the emails match | Stops account takeover by someone who controls a look-alike provider account |
-| Linking is done only by a **signed-in** person, from their account page | Another website cannot attach its account to your visitor |
-| Google, GitHub and LinkedIn emails count as verified; **Microsoft and Facebook emails do not**, so those sign-ups confirm the mailbox with an 8-digit code | Those two providers do not promise the email is verified |
-| New social sign-ups still choose an **age group** and accept the privacy notice; under-16s still need a guardian | Same child-safety rule as email sign-up |
-| A person can never remove their **last** way to sign in | Prevents locking oneself out |
-| Provider error text is never shown or stored; people only see fixed messages | Prevents leaking details and injecting content |
+| Rule                                                                                                                                                       | Why it matters                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| A provider account is **never merged automatically** into an existing MDL account because the emails match                                                 | Stops account takeover by someone who controls a look-alike provider account |
+| Linking is done only by a **signed-in** person, from their account page                                                                                    | Another website cannot attach its account to your visitor                    |
+| Google, GitHub and LinkedIn emails count as verified; **Microsoft and Facebook emails do not**, so those sign-ups confirm the mailbox with an 8-digit code | Those two providers do not promise the email is verified                     |
+| New social sign-ups still choose an **age group** and accept the privacy notice; under-16s still need a guardian                                           | Same child-safety rule as email sign-up                                      |
+| A person can never remove their **last** way to sign in                                                                                                    | Prevents locking oneself out                                                 |
+| Provider error text is never shown or stored; people only see fixed messages                                                                               | Prevents leaking details and injecting content                               |
 
 ## 2. What you need before starting
 
-| Item | Detail |
-| --- | --- |
-| Public web address of the site | For example `https://mindsdigitallegacy.com` (called **WEB** below) |
-| Public address of the API | For example `https://api.mindsdigitallegacy.com` (called **API** below). Set it as `API_PUBLIC_URL` |
-| A live **privacy policy** page and **terms** page | Google, Facebook and LinkedIn ask for these. MDL already has `/privacy`; add `/terms` before going live |
-| A support email on your own domain | For example `support@mindsdigitallegacy.com`. Providers show it to people |
-| A square **logo** (at least 120 x 120 px; 512 x 512 is safest) | Used on every consent screen |
-| The company (Organisation) account, not a personal one | Create every app under a shared organisation or a shared mailbox so it survives if one founder leaves |
-| A password manager or secret store | Client secrets are shown **once**. Never paste them into chat, email, tickets or git |
+| Item                                                           | Detail                                                                                                  |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Public web address of the site                                 | For example `https://mindsdigitallegacy.com` (called **WEB** below)                                     |
+| Public address of the API                                      | For example `https://api.mindsdigitallegacy.com` (called **API** below). Set it as `API_PUBLIC_URL`     |
+| A live **privacy policy** page and **terms** page              | Google, Facebook and LinkedIn ask for these. MDL already has `/privacy`; add `/terms` before going live |
+| A support email on your own domain                             | For example `support@mindsdigitallegacy.com`. Providers show it to people                               |
+| A square **logo** (at least 120 x 120 px; 512 x 512 is safest) | Used on every consent screen                                                                            |
+| The company (Organisation) account, not a personal one         | Create every app under a shared organisation or a shared mailbox so it survives if one founder leaves   |
+| A password manager or secret store                             | Client secrets are shown **once**. Never paste them into chat, email, tickets or git                    |
 
 ### The redirect addresses (the most common cause of problems)
 
@@ -49,11 +49,11 @@ Every provider must be told exactly where to send people back. The address is al
 <API_PUBLIC_URL>/api/v1/auth/oauth/<provider>/callback
 ```
 
-| Environment | `API_PUBLIC_URL` | Google | Microsoft | GitHub | Facebook | LinkedIn |
-| --- | --- | --- | --- | --- | --- | --- |
-| Local | `http://localhost:4000` | `.../google/callback` | `.../microsoft/callback` | `.../github/callback` | `.../facebook/callback` | `.../linkedin/callback` |
-| Staging | `https://api-staging.example.rw` | same, with this host | same | same | same | same |
-| Production | `https://api.mindsdigitallegacy.com` | same, with this host | same | same | same | same |
+| Environment | `API_PUBLIC_URL`                     | Google                | Microsoft                | GitHub                | Facebook                | LinkedIn                |
+| ----------- | ------------------------------------ | --------------------- | ------------------------ | --------------------- | ----------------------- | ----------------------- |
+| Local       | `http://localhost:4000`              | `.../google/callback` | `.../microsoft/callback` | `.../github/callback` | `.../facebook/callback` | `.../linkedin/callback` |
+| Staging     | `https://api-staging.example.rw`     | same, with this host  | same                     | same                  | same                    | same                    |
+| Production  | `https://api.mindsdigitallegacy.com` | same, with this host  | same                     | same                  | same                    | same                    |
 
 Example for Google in production: `https://api.mindsdigitallegacy.com/api/v1/auth/oauth/google/callback`
 
@@ -64,23 +64,23 @@ production (see section 5).
 > The session cookie belongs to the API address, so the website and the API must share the same site (for example
 > `mindsdigitallegacy.com` and `api.mindsdigitallegacy.com`). This is already how MDL is designed.
 
-> **When the website forwards `/api` to the API (the Vercel + Render setup in docs/12), use the *website's* address as `API_PUBLIC_URL`** and in every provider's redirect address, for example `https://mindsdigitallegacy-sigma.vercel.app/api/v1/auth/oauth/google/callback`. The sign-in cookie then belongs to the website.
+> **When the website forwards `/api` to the API (the Vercel + Render setup in docs/12), use the _website's_ address as `API_PUBLIC_URL`** and in every provider's redirect address, for example `https://mindsdigitallegacy-sigma.vercel.app/api/v1/auth/oauth/google/callback`. The sign-in cookie then belongs to the website.
 
 ## 3. Switch it on: the settings
 
 Set these on the **API** (never in the website). A provider appears on the site only when **both** its id and secret are set.
 
-| Setting | Meaning | Example |
-| --- | --- | --- |
-| `API_PUBLIC_URL` | Public address of the API (https in production) | `https://api.mindsdigitallegacy.com` |
-| `OAUTH_STATE_KEY` | Random 32+ characters. Seals the sign-in state. **Required in production** | output of `openssl rand -base64 32` |
-| `OAUTH_GOOGLE_CLIENT_ID` / `_SECRET` | From section 4 | |
-| `OAUTH_MICROSOFT_CLIENT_ID` / `_SECRET` | From section 6 | |
-| `OAUTH_MICROSOFT_TENANT` | `common` (work, school and personal), `organizations`, `consumers`, or one tenant id | `common` |
-| `OAUTH_GITHUB_CLIENT_ID` / `_SECRET` | From section 5 | |
-| `OAUTH_FACEBOOK_CLIENT_ID` / `_SECRET` | The **App ID** and **App secret**, from section 7 | |
-| `OAUTH_FACEBOOK_GRAPH_VERSION` | Facebook API version. Default `v25.0` | `v25.0` |
-| `OAUTH_LINKEDIN_CLIENT_ID` / `_SECRET` | From section 8 | |
+| Setting                                 | Meaning                                                                              | Example                              |
+| --------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------ |
+| `API_PUBLIC_URL`                        | Public address of the API (https in production)                                      | `https://api.mindsdigitallegacy.com` |
+| `OAUTH_STATE_KEY`                       | Random 32+ characters. Seals the sign-in state. **Required in production**           | output of `openssl rand -base64 32`  |
+| `OAUTH_GOOGLE_CLIENT_ID` / `_SECRET`    | From section 4                                                                       |                                      |
+| `OAUTH_MICROSOFT_CLIENT_ID` / `_SECRET` | From section 6                                                                       |                                      |
+| `OAUTH_MICROSOFT_TENANT`                | `common` (work, school and personal), `organizations`, `consumers`, or one tenant id | `common`                             |
+| `OAUTH_GITHUB_CLIENT_ID` / `_SECRET`    | From section 5                                                                       |                                      |
+| `OAUTH_FACEBOOK_CLIENT_ID` / `_SECRET`  | The **App ID** and **App secret**, from section 7                                    |                                      |
+| `OAUTH_FACEBOOK_GRAPH_VERSION`          | Facebook API version. Default `v25.0`                                                | `v25.0`                              |
+| `OAUTH_LINKEDIN_CLIENT_ID` / `_SECRET`  | From section 8                                                                       |                                      |
 
 Rules the API checks when it starts (it refuses to start rather than run half-configured):
 
@@ -104,7 +104,7 @@ character; see section 13.1 if a provider says the address does not match.
 
 1. Open <https://console.cloud.google.com> and sign in with the **organisation** Google account.
 2. Top bar > project picker > **New project**. Name it `MDL Sign-in`. Choose your organisation or "No organisation". **Create**, then select it.
-3. Open the menu > **Google Auth Platform** (older name: *APIs & Services > OAuth consent screen*). Click **Get started**.
+3. Open the menu > **Google Auth Platform** (older name: _APIs & Services > OAuth consent screen_). Click **Get started**.
 4. **App Information:** App name `Minds Digital Legacy`, User support email = your support address. **Next**.
 5. **Audience:** choose **External** (anyone with a Google account). **Next**.
 6. **Contact information:** your developer email. **Next**, accept the policy, **Create**.
@@ -112,14 +112,14 @@ character; see section 13.1 if a provider says the address does not match.
    **Terms of service link**, and add your domain under **Authorized domains** (for example `mindsdigitallegacy.com`). **Save**.
 8. **Data Access** (left menu) > **Add or remove scopes**. Tick only: `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`. **Update**, **Save**. Do **not** add any other scope.
 9. **Clients** (left menu) > **Create client**:
-   - **Application type:** *Web application*. **Name:** `MDL web sign-in (production)`.
+   - **Application type:** _Web application_. **Name:** `MDL web sign-in (production)`.
    - **Authorized JavaScript origins:** leave empty (not used).
    - **Authorized redirect URIs:** **Add URI** and paste `https://<API>/api/v1/auth/oauth/google/callback`. Add the staging and `http://localhost:4000/...` versions too if you use them.
    - **Create**.
 10. A dialog shows the **Client ID** and **Client secret**. Copy both into your secret store now.
     - `OAUTH_GOOGLE_CLIENT_ID` = Client ID (ends in `.apps.googleusercontent.com`)
     - `OAUTH_GOOGLE_CLIENT_SECRET` = Client secret
-11. **Go live for everyone:** Google Auth Platform > **Audience** > **Publish app** (status becomes *In production*). While the app is in **Testing**, only people you add under **Test users** (up to 100) can sign in.
+11. **Go live for everyone:** Google Auth Platform > **Audience** > **Publish app** (status becomes _In production_). While the app is in **Testing**, only people you add under **Test users** (up to 100) can sign in.
 
 Good to know:
 
@@ -158,7 +158,7 @@ Good to know:
 **Time:** about 10 minutes. **Cost:** free.
 
 1. Open <https://entra.microsoft.com> and sign in with an Azure/Microsoft 365 admin account for your organisation. No tenant yet? Create a free Azure account at <https://azure.microsoft.com/free> first; that gives you one.
-2. **Entra ID** (or *Identity*) > **App registrations** > **New registration**.
+2. **Entra ID** (or _Identity_) > **App registrations** > **New registration**.
 3. Fill in:
    - **Name:** `Minds Digital Legacy sign-in`
    - **Supported account types:** choose **Accounts in any organizational directory (Any Microsoft Entra ID tenant - Multitenant) and personal Microsoft accounts (e.g. Skype, Xbox)**. This is what lets school, work **and** personal (Outlook, Hotmail) users sign in.
@@ -166,7 +166,7 @@ Good to know:
 4. **Register**. On the **Overview** page copy **Application (client) ID** = `OAUTH_MICROSOFT_CLIENT_ID`.
 5. **Certificates & secrets** > **Client secrets** > **New client secret**. Description `production`, expiry **12 months** (the maximum is 24; shorter is safer). **Add**.
    Copy the **Value** column immediately = `OAUTH_MICROSOFT_CLIENT_SECRET`.
-   Do **not** copy the *Secret ID*; that is a different thing.
+   Do **not** copy the _Secret ID_; that is a different thing.
 6. **Authentication** (left menu): confirm the **Web** redirect URI is listed (add staging and `http://localhost:4000/...` versions here too). Leave the "Implicit grant" tick boxes **unticked**.
 7. **API permissions** > **Add a permission** > **Microsoft Graph** > **Delegated permissions** > tick `openid`, `profile`, `email` (and keep `User.Read`) > **Add**. No admin consent is needed for these.
 8. Leave `OAUTH_MICROSOFT_TENANT=common`. To allow **only** your own organisation, set it to your **Directory (tenant) ID** (shown on the Overview page) instead.
@@ -236,10 +236,10 @@ Good to know:
 
 The in-memory development API (`cd backend && npm run dev:memory`) switches on **demo** versions of all five buttons. Clicking one skips the provider's page and signs in a fixed demo person (for example `google.demo@example.rw`).
 
-| Demo provider | Email trusted? | What you will see |
-| --- | --- | --- |
-| Google, GitHub, LinkedIn | Yes | Finish page (age group, privacy notice), then signed in |
-| Microsoft, Facebook | No | Finish page, then an 8-digit code. The code is **printed in the API console** (like verification links) |
+| Demo provider            | Email trusted? | What you will see                                                                                       |
+| ------------------------ | -------------- | ------------------------------------------------------------------------------------------------------- |
+| Google, GitHub, LinkedIn | Yes            | Finish page (age group, privacy notice), then signed in                                                 |
+| Microsoft, Facebook      | No             | Finish page, then an 8-digit code. The code is **printed in the API console** (like verification links) |
 
 Start the website with `bun run dev` in `frontend` (it talks to the API on port 4000), open **/login** or **/register**, and click a button. This is for development only; a real server never contains the demo providers.
 
@@ -259,23 +259,23 @@ Run this once per provider, per environment, in a **private browser window**:
 
 ## 11. Secrets: handling and rotation
 
-| Do | Do not |
-| --- | --- |
-| Keep secrets in the hosting platform's secret manager | Put them in git, chat, email, tickets or screenshots |
-| Use a **separate app and secret** for local, staging and production | Reuse the production secret on a laptop |
-| Give each secret an owner and a **calendar reminder** (Microsoft expiry; all others yearly) | Wait for sign-in to break |
-| Replace a secret straight away if it was ever pasted somewhere public | "Just keep an eye on it" |
+| Do                                                                                          | Do not                                               |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Keep secrets in the hosting platform's secret manager                                       | Put them in git, chat, email, tickets or screenshots |
+| Use a **separate app and secret** for local, staging and production                         | Reuse the production secret on a laptop              |
+| Give each secret an owner and a **calendar reminder** (Microsoft expiry; all others yearly) | Wait for sign-in to break                            |
+| Replace a secret straight away if it was ever pasted somewhere public                       | "Just keep an eye on it"                             |
 
 If a secret leaks: (1) generate a new one in the provider console, (2) deploy it, (3) delete the old one, (4) check the audit log for `auth.oauth.*` events you do not recognise. Rotating `OAUTH_STATE_KEY` is harmless: people in the middle of signing in simply start again.
 
-| Secret | Where it expires or rotates |
-| --- | --- |
-| Google client secret | No expiry; rotate yearly (add new, then disable old) |
+| Secret                  | Where it expires or rotates                            |
+| ----------------------- | ------------------------------------------------------ |
+| Google client secret    | No expiry; rotate yearly (add new, then disable old)   |
 | Microsoft client secret | **Expires** (12 or 24 months, your choice at creation) |
-| GitHub client secret | No expiry; rotate yearly |
-| Facebook app secret | No expiry; reset yearly or on suspicion |
-| LinkedIn client secret | No expiry; rotate yearly |
-| `OAUTH_STATE_KEY` | Rotate yearly |
+| GitHub client secret    | No expiry; rotate yearly                               |
+| Facebook app secret     | No expiry; reset yearly or on suspicion                |
+| LinkedIn client secret  | No expiry; rotate yearly                               |
+| `OAUTH_STATE_KEY`       | Rotate yearly                                          |
 
 ## 12. Privacy and legal checklist (before going live)
 
@@ -303,11 +303,11 @@ differ. Nothing is wrong with the keys; the two places simply disagree. Fix it i
 
 Which address is right depends on how the site reaches the API:
 
-| Setup | `API_PUBLIC_URL` on the API | Register with the provider |
-| --- | --- | --- |
-| Website forwards `/api` to the API (Vercel + Render, docs/12) | the **website** address, e.g. `https://mindsdigitallegacy-sigma.vercel.app` | `https://mindsdigitallegacy-sigma.vercel.app/api/v1/auth/oauth/<provider>/callback` |
-| Browser calls the API directly (own domain, e.g. `api.example.rw`) | the **API** address | `https://api.example.rw/api/v1/auth/oauth/<provider>/callback` |
-| Your laptop (`npm run dev`) | unset (defaults to `http://localhost:4000`) | `http://localhost:4000/api/v1/auth/oauth/<provider>/callback` |
+| Setup                                                              | `API_PUBLIC_URL` on the API                                                 | Register with the provider                                                          |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Website forwards `/api` to the API (Vercel + Render, docs/12)      | the **website** address, e.g. `https://mindsdigitallegacy-sigma.vercel.app` | `https://mindsdigitallegacy-sigma.vercel.app/api/v1/auth/oauth/<provider>/callback` |
+| Browser calls the API directly (own domain, e.g. `api.example.rw`) | the **API** address                                                         | `https://api.example.rw/api/v1/auth/oauth/<provider>/callback`                      |
+| Your laptop (`npm run dev`)                                        | unset (defaults to `http://localhost:4000`)                                 | `http://localhost:4000/api/v1/auth/oauth/<provider>/callback`                       |
 
 Use the **website** address when the site forwards `/api`: the sign-in cookies belong to the address the browser used, so
 the provider must send people back to that same address. Pointing `API_PUBLIC_URL` at the Render address in that setup
@@ -318,21 +318,21 @@ start-up when it sees this combination. Register each environment you use; the p
 If it is still blocked afterwards: a Google app left in **Testing** only admits the accounts listed under **Test users**
 (add the address you are signing in with, or **Publish app**).
 
-| Symptom | Usual cause | Fix |
-| --- | --- | --- |
-| Button does not appear | Only one of id/secret set, a typo in the setting name, API not restarted | Set both, restart, open `GET <API>/api/v1/auth/oauth/providers` to see what is on (it also shows each `redirectUri`) |
-| Google: `redirect_uri_mismatch` | Registered address differs from the real one | See **13.1**. Compare character by character: `https`, host, path, no trailing slash. Wait a few minutes after editing |
-| Google: "Access blocked: app not verified" or only some people can sign in | App still in **Testing** | Audience > **Publish app** |
-| Microsoft: `AADSTS50011` | Redirect URI not registered as platform **Web** | Add it under **Authentication** |
-| Microsoft: `AADSTS7000215` / "invalid client secret" | Used the *Secret ID* instead of the *Value*, or the secret expired | Create a new secret and copy the **Value** |
-| GitHub: "The redirect_uri is not associated with this application" | Callback differs, or you used the production app locally | See **13.1**. One app per environment |
-| Facebook: "URL Blocked: This redirect failed..." | Redirect URI not in **Valid OAuth Redirect URIs**, or Strict Mode with a mismatch | Add the exact address and save |
-| Facebook: only some people can sign in | App is in **Development** mode | Switch **App mode** to **Live** |
-| LinkedIn: `unauthorized_scope_error` | The OpenID Connect product was not added | **Products** tab > request **Sign In with LinkedIn using OpenID Connect** |
-| After the provider, "The sign-in took too long or was interrupted" (`oauth_expired`) | The browser blocked or lost the sign-in cookie; took over 10 minutes; API and website not on the same site | Retry in one go; check the site/API domains share a registrable domain |
-| "We could not complete the sign-in" (`oauth_failed`) | Wrong secret, a mismatch, or the provider rejected the request | Check the API log for `auth.oauth.failure` (no secrets are logged) and re-check the keys |
-| "That account did not share an email address" | Provider has no email for that person | Use another sign-in method |
-| "An account with that email already exists" | Same email already registered | Sign in by password, then **Connect** the provider from My account |
+| Symptom                                                                              | Usual cause                                                                                                | Fix                                                                                                                    |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Button does not appear                                                               | Only one of id/secret set, a typo in the setting name, API not restarted                                   | Set both, restart, open `GET <API>/api/v1/auth/oauth/providers` to see what is on (it also shows each `redirectUri`)   |
+| Google: `redirect_uri_mismatch`                                                      | Registered address differs from the real one                                                               | See **13.1**. Compare character by character: `https`, host, path, no trailing slash. Wait a few minutes after editing |
+| Google: "Access blocked: app not verified" or only some people can sign in           | App still in **Testing**                                                                                   | Audience > **Publish app**                                                                                             |
+| Microsoft: `AADSTS50011`                                                             | Redirect URI not registered as platform **Web**                                                            | Add it under **Authentication**                                                                                        |
+| Microsoft: `AADSTS7000215` / "invalid client secret"                                 | Used the _Secret ID_ instead of the _Value_, or the secret expired                                         | Create a new secret and copy the **Value**                                                                             |
+| GitHub: "The redirect_uri is not associated with this application"                   | Callback differs, or you used the production app locally                                                   | See **13.1**. One app per environment                                                                                  |
+| Facebook: "URL Blocked: This redirect failed..."                                     | Redirect URI not in **Valid OAuth Redirect URIs**, or Strict Mode with a mismatch                          | Add the exact address and save                                                                                         |
+| Facebook: only some people can sign in                                               | App is in **Development** mode                                                                             | Switch **App mode** to **Live**                                                                                        |
+| LinkedIn: `unauthorized_scope_error`                                                 | The OpenID Connect product was not added                                                                   | **Products** tab > request **Sign In with LinkedIn using OpenID Connect**                                              |
+| After the provider, "The sign-in took too long or was interrupted" (`oauth_expired`) | The browser blocked or lost the sign-in cookie; took over 10 minutes; API and website not on the same site | Retry in one go; check the site/API domains share a registrable domain                                                 |
+| "We could not complete the sign-in" (`oauth_failed`)                                 | Wrong secret, a mismatch, or the provider rejected the request                                             | Check the API log for `auth.oauth.failure` (no secrets are logged) and re-check the keys                               |
+| "That account did not share an email address"                                        | Provider has no email for that person                                                                      | Use another sign-in method                                                                                             |
+| "An account with that email already exists"                                          | Same email already registered                                                                              | Sign in by password, then **Connect** the provider from My account                                                     |
 
 The address bar after a failed trip shows a short code, for example `/login?error=oauth_failed&provider=google`.
 The API records each failure as an `auth.oauth.failure` audit event with the reason code and provider, never any
@@ -349,9 +349,9 @@ five here are live and measured.
 
 ## Sources
 
-- Google Cloud documentation, *Setting up OAuth 2.0* and the Google Auth Platform console (Branding, Audience, Data Access, Clients).
-- Microsoft Learn, *Register an application with the Microsoft identity platform* and the Entra admin center app registration flow.
-- GitHub Docs, *Creating an OAuth app* and *Scopes for OAuth apps*.
-- Meta for Developers, *Facebook Login* and the Graph API changelog (version list).
-- LinkedIn Developer documentation, *Sign In with LinkedIn using OpenID Connect*.
+- Google Cloud documentation, _Setting up OAuth 2.0_ and the Google Auth Platform console (Branding, Audience, Data Access, Clients).
+- Microsoft Learn, _Register an application with the Microsoft identity platform_ and the Entra admin center app registration flow.
+- GitHub Docs, _Creating an OAuth app_ and _Scopes for OAuth apps_.
+- Meta for Developers, _Facebook Login_ and the Graph API changelog (version list).
+- LinkedIn Developer documentation, _Sign In with LinkedIn using OpenID Connect_.
 - OpenID Connect Core 1.0 and RFC 6749 / RFC 7636 (authorization code flow, PKCE) for the protocol rules the code follows.

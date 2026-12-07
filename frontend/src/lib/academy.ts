@@ -27,7 +27,7 @@ export interface OutlineLesson {
   slug: string;
   title: string;
   summary: string;
-  kind: "video" | "reading";
+  kind: "video" | "reading" | "quiz" | "assignment";
   required: boolean;
   isPreview: boolean;
   durationSec?: number;
@@ -52,7 +52,54 @@ export type LessonVideo =
       expiresAt: string;
     };
 
+/** The quiz as a learner sees it: questions and options, never the answers (backend assessments.dto.ts). */
+export interface LearnerQuiz {
+  passMarkPercent: number;
+  maxAttempts: number;
+  questions: {
+    id: string;
+    prompt: string;
+    /** More than one option is correct: "select all that apply". */
+    multiple: boolean;
+    options: { id: string; text: string }[];
+  }[];
+}
+
+export interface AttemptResult {
+  attemptNumber: number;
+  scorePercent: number;
+  passed: boolean;
+  submittedAt: string;
+  /** Questions to revisit. Not the answers. */
+  incorrectQuestionIds: string[];
+}
+
+export interface QuizState {
+  attemptsUsed: number;
+  attemptsLeft: number;
+  passed: boolean;
+  bestScorePercent?: number;
+  last?: AttemptResult;
+  /** Only present after a pass or the final attempt. */
+  review?: { questionId: string; correctOptionIds: string[]; explanation?: string }[];
+}
+
+export interface Submission {
+  status: "submitted" | "accepted" | "needs_revision";
+  text?: string;
+  link?: string;
+  feedback?: string;
+  revision: number;
+  submittedAt: string;
+  reviewedAt?: string;
+}
+
 export interface Lesson extends OutlineLesson {
+  competencies: string[];
+  quiz?: LearnerQuiz;
+  quizState?: QuizState;
+  assignment?: { instructions: string; submission: "text" | "link" | "either" };
+  submission?: Submission;
   body: ContentBlock[];
   transcript?: { language: string; paragraphs: string[] };
   resources: { title: string; url: string }[];
@@ -71,6 +118,8 @@ export interface EnrolmentView {
   enrolledAt: string;
   completedAt?: string;
   progress: { completedRequired: number; requiredTotal: number; percent: number };
+  /** Skills shown so far; the final record once the course is complete. */
+  competencies: string[];
   continueLesson?: { slug: string; title: string };
 }
 
@@ -99,6 +148,22 @@ export const academyApi = {
       `/courses/${slug}/lessons/${lessonSlug}/progress`,
       body,
     ),
+  submitQuiz: (
+    slug: string,
+    lessonSlug: string,
+    body: { idempotencyKey: string; answers: Record<string, string[]> },
+  ) =>
+    request<{ result: AttemptResult; quizState: QuizState; replayed: boolean }>(
+      "POST",
+      `/courses/${slug}/lessons/${lessonSlug}/quiz-attempts`,
+      body,
+    ),
+  submitAssignment: (slug: string, lessonSlug: string, body: { text?: string; link?: string }) =>
+    request<{ submission: Submission }>(
+      "PUT",
+      `/courses/${slug}/lessons/${lessonSlug}/submission`,
+      body,
+    ),
   learning: () =>
     request<{ items: { course: CourseCard; enrolment: EnrolmentView }[] }>("GET", "/learning"),
 };
@@ -117,3 +182,63 @@ export const LEVEL_LABEL: Record<Level, string> = {
   intermediate: "Intermediate",
   advanced: "Advanced",
 };
+
+/** Certificates of completion (backend certificates.service.ts). */
+export interface OwnCertificate {
+  id: string;
+  publicId: string;
+  course: { slug: string; title: string };
+  name: string;
+  issuedAt: string;
+  competencies: string[];
+  hidden: boolean;
+  revoked: boolean;
+}
+
+export interface PublicCertificate {
+  valid: true;
+  name: string;
+  course: string;
+  issuedOn: string;
+  competencies: string[];
+}
+
+export const certificatesApi = {
+  mine: () => request<{ items: OwnCertificate[] }>("GET", "/certificates"),
+  claim: (slug: string) =>
+    request<{ certificate: OwnCertificate }>("POST", `/courses/${slug}/certificate`, {}),
+  setHidden: (id: string, hidden: boolean) =>
+    request<{ certificate: OwnCertificate }>("PUT", `/certificates/${id}/visibility`, { hidden }),
+  verify: (publicId: string) =>
+    request<{ certificate: PublicCertificate }>(
+      "GET",
+      `/certificates/${encodeURIComponent(publicId)}`,
+    ),
+};
+
+/** A random value made once per quiz submit, so a retry after a dropped connection is not a second attempt. */
+export const newAttemptKey = (): string =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `k${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+
+const LEVEL_ORDER = ["beginner", "intermediate", "advanced"] as const;
+
+/**
+ * The course to point someone at first (L5): the first one at their own level that they have not started, else the
+ * nearest level below, else the nearest above. Pure, so the rule is tested without a browser.
+ */
+export function suggestStart<T extends { slug: string; level: Level }>(
+  courses: readonly T[],
+  level: Level | null,
+  started: ReadonlySet<string>,
+): T | undefined {
+  if (level === null) return undefined;
+  const at = LEVEL_ORDER.indexOf(level);
+  const order = [level, ...LEVEL_ORDER.slice(0, at).reverse(), ...LEVEL_ORDER.slice(at + 1)];
+  for (const l of order) {
+    const found = courses.find((c) => c.level === l && !started.has(c.slug));
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}

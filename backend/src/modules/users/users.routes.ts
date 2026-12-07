@@ -89,6 +89,8 @@ export function profileOf(user: User) {
     bio: user.bio ?? null,
     skills: user.skills,
     interests: user.interests,
+    skillLevel: user.skillLevel ?? null,
+    learningGoal: user.learningGoal ?? null,
     categories: user.categories,
     privacy: user.privacy,
     notifications: user.notifications,

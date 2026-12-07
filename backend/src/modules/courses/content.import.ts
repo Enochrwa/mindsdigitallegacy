@@ -159,15 +159,23 @@ export async function importAcademyContent(
               required: lesson.required,
               isPreview: lesson.isPreview,
               body: lesson.body,
+              competencies: lesson.competencies,
               resources: lesson.resources,
               ...(lesson.video === undefined ? {} : { video: lesson.video }),
               ...(lesson.transcript === undefined ? {} : { transcript: lesson.transcript }),
+              ...(lesson.quiz === undefined ? {} : { quiz: lesson.quiz }),
+              ...(lesson.assignment === undefined ? {} : { assignment: lesson.assignment }),
             },
-            ...(lesson.video === undefined || lesson.transcript === undefined
+            ...(lesson.video === undefined ||
+            lesson.transcript === undefined ||
+            lesson.quiz === undefined ||
+            lesson.assignment === undefined
               ? {
                   $unset: {
                     ...(lesson.video === undefined ? { video: 1 } : {}),
                     ...(lesson.transcript === undefined ? { transcript: 1 } : {}),
+                    ...(lesson.quiz === undefined ? { quiz: 1 } : {}),
+                    ...(lesson.assignment === undefined ? { assignment: 1 } : {}),
                   },
                 }
               : {}),

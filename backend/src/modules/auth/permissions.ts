@@ -13,6 +13,14 @@ export const PERMISSIONS = [
   "roles:manage",
   "courses:read",
   "courses:write",
+  /** Open, edit and publish every course, whoever owns it. Without it a person reaches only courses they own (L6). */
+  "courses:manage_all",
+  /** Review learners' assignment submissions. Scoped to own courses unless the holder also has `courses:manage_all`. */
+  "assignments:review",
+  /** Record instructor agreements. */
+  "instructors:manage",
+  "certificates:read",
+  "certificates:manage",
   "leads:read",
   "leads:write",
   "referrals:read",
@@ -38,7 +46,17 @@ export type Permission = (typeof PERMISSIONS)[number];
 
 const BY_ROLE: Partial<Record<Role, readonly Permission[]>> = {
   admin: PERMISSIONS,
-  editor: ["admin:access", "analytics:read", "courses:read", "courses:write"],
+  editor: [
+    "admin:access",
+    "analytics:read",
+    "courses:read",
+    "courses:write",
+    "courses:manage_all",
+    "assignments:review",
+    "certificates:read",
+  ],
+  // Guest instructors: the console, but only their own courses and learners' work on them.
+  instructor: ["admin:access", "courses:read", "courses:write", "assignments:review"],
   support: [
     "admin:access",
     "analytics:read",
@@ -48,6 +66,7 @@ const BY_ROLE: Partial<Record<Role, readonly Permission[]>> = {
     "referrals:read",
     "referrals:review",
     "enrolments:read",
+    "certificates:read",
     "internships:read",
     "internships:review",
     "pilot:read",

@@ -8,6 +8,9 @@ import { createMongoPilotInviteRepository } from "../pilot/pilot.mongo.js";
 import { createMongoExtras } from "../internships/internships.extras.mongo.js";
 import { OAuthIdentityModel } from "../oauth/oauth.model.js";
 import { ApplicationModel, PlacementModel } from "../internships/internships.model.js";
+import { QuizAttemptModel, SubmissionModel } from "../assessments/assessments.model.js";
+import { CertificateModel } from "../certificates/certificates.model.js";
+import { AgreementModel } from "../instructors/instructors.model.js";
 import { EnrolmentModel, ProgressModel } from "../courses/courses.model.js";
 import {
   ReferralCodeModel,
@@ -21,6 +24,8 @@ import type { PurgeCounts, PurgeStore } from "./purge.js";
 /**
  * What happens to each collection when an account is purged (keep in step with docs/07-data-model.md):
  *
+ *  - quiz attempts, assignment submissions, certificates and instructor agreements (Sprint 8): deleted. A deleted
+ *    certificate then answers the public verification page exactly like an unknown id.
  *  - internship applications and placements (the person's own, including reviewer notes about them), sessions, auth tokens, enrolments, lesson progress, entitlements, code redemptions, the user's
  *    own referral code and the referral row where they were the invitee: deleted.
  *  - referral events: the funnel log stays for statistics, but the person's id is removed.
@@ -64,6 +69,14 @@ export function createMongoPurgeStore(
       counts["authTokens"] = (await AuthTokenModel.deleteMany({ userId: id })).deletedCount;
       counts["enrolments"] = (await EnrolmentModel.deleteMany({ userId: id })).deletedCount;
       counts["lessonProgress"] = (await ProgressModel.deleteMany({ userId: id })).deletedCount;
+      counts["quizAttempts"] = (await QuizAttemptModel.deleteMany({ userId: id })).deletedCount;
+      counts["assignmentSubmissions"] = (
+        await SubmissionModel.deleteMany({ userId: id })
+      ).deletedCount;
+      counts["certificates"] = (await CertificateModel.deleteMany({ userId: id })).deletedCount;
+      counts["instructorAgreements"] = (
+        await AgreementModel.deleteMany({ userId: id })
+      ).deletedCount;
       counts["entitlements"] = (await EntitlementModel.deleteMany({ userId: id })).deletedCount;
       counts["codeRedemptions"] = (await RedemptionModel.deleteMany({ userId: id })).deletedCount;
       counts["internshipApplications"] = (

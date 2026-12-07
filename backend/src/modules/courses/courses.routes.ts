@@ -9,13 +9,18 @@ import type { User } from "../users/users.types.js";
 import { getRequestId } from "../../core/errors.js";
 import { catalogueQuerySchema, progressBodySchema, slugParam } from "./courses.schema.js";
 import type { CoursesService } from "./courses.service.js";
+import type { AssessmentsService } from "../assessments/assessments.service.js";
+import { submitAssignmentBody, submitQuizBody } from "../assessments/assessments.schema.js";
 
 interface Deps {
   auth: AuthService;
   courses: CoursesService;
   cookie: SessionCookieConfig;
+  assessments: AssessmentsService;
   /** Applied to write routes (enrol, progress). */
   writeLimiter: RequestHandler;
+  /** Tighter limit for quiz and assignment submits, which are graded work. */
+  submitLimiter: RequestHandler;
 }
 
 /** The catalogue is identical for everyone, so browsers and a CDN may cache it briefly. */
@@ -24,7 +29,14 @@ const publicCache: RequestHandler = (_req, res, next) => {
   next();
 };
 
-export function createCoursesRouter({ auth, courses, cookie, writeLimiter }: Deps): Router {
+export function createCoursesRouter({
+  auth,
+  courses,
+  assessments,
+  cookie,
+  writeLimiter,
+  submitLimiter,
+}: Deps): Router {
   const router = Router();
   const required = requireAuth(auth, cookie);
   const optional = optionalAuth(auth)(cookie);
@@ -114,6 +126,46 @@ export function createCoursesRouter({ auth, courses, cookie, writeLimiter }: Dep
         contextOf(req, getRequestId(res)),
       );
       res.json({ enrolment });
+    },
+  );
+
+  // ----- Graded work (Sprint 8). The server grades; answers are never sent to the browser. -----------
+  router.post(
+    "/courses/:slug/lessons/:lessonSlug/quiz-attempts",
+    required,
+    submitLimiter,
+    async (req, res) => {
+      const { user } = authLocals(res);
+      guard(user, "learning:write");
+      const body = submitQuizBody.parse(req.body);
+      const out = await assessments.submitQuiz(
+        user.id,
+        slugParam.parse(req.params["slug"]),
+        slugParam.parse(req.params["lessonSlug"]),
+        body,
+        contextOf(req, getRequestId(res)),
+      );
+      // A replay is not a new attempt: 200 instead of 201, same body.
+      res.status(out.replayed ? 200 : 201).json(out);
+    },
+  );
+
+  router.put(
+    "/courses/:slug/lessons/:lessonSlug/submission",
+    required,
+    submitLimiter,
+    async (req, res) => {
+      const { user } = authLocals(res);
+      guard(user, "learning:write");
+      const body = submitAssignmentBody.parse(req.body);
+      res.json({
+        submission: await assessments.submitAssignment(
+          user.id,
+          slugParam.parse(req.params["slug"]),
+          slugParam.parse(req.params["lessonSlug"]),
+          body,
+        ),
+      });
     },
   );
 

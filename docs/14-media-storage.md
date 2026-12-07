@@ -21,17 +21,24 @@ title, length and picture. Upload is the second choice and needs the settings be
    signed link. R2 > bucket > Settings > CORS policy:
 
 ```json
-[{ "AllowedOrigins": ["https://<your website>"], "AllowedMethods": ["PUT", "GET", "HEAD"],
-   "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
+[
+  {
+    "AllowedOrigins": ["https://<your website>"],
+    "AllowedMethods": ["PUT", "GET", "HEAD"],
+    "AllowedHeaders": ["content-type"],
+    "MaxAgeSeconds": 3600
+  }
+]
 ```
+
 3. Set on the API (Render > Environment), never in git or the website:
 
-| Setting | Value |
-| --- | --- |
-| `R2_ENDPOINT` | `https://<account id>.r2.cloudflarestorage.com` (no bucket name, no trailing slash) |
-| `R2_BUCKET` | `mdl-media` |
-| `R2_ACCESS_KEY_ID` | secret |
-| `R2_SECRET_ACCESS_KEY` | secret |
+| Setting                | Value                                                                               |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| `R2_ENDPOINT`          | `https://<account id>.r2.cloudflarestorage.com` (no bucket name, no trailing slash) |
+| `R2_BUCKET`            | `mdl-media`                                                                         |
+| `R2_ACCESS_KEY_ID`     | secret                                                                              |
+| `R2_SECRET_ACCESS_KEY` | secret                                                                              |
 
 4. For video playback and upload, set on the **website build** `VITE_MEDIA_ORIGIN=https://<account id>.r2.cloudflarestorage.com`
    (it adds that origin to `media-src` and `connect-src` in the Content-Security-Policy). Optional on the API:
@@ -57,8 +64,8 @@ file).
 
 ## YouTube API key checklist
 
-In Google Cloud: enable *YouTube Data API v3* on the key's project; under the key's restrictions set
-*Application restrictions* to **None** (or to the server's IP, not websites) and *API restrictions* to YouTube Data
+In Google Cloud: enable _YouTube Data API v3_ on the key's project; under the key's restrictions set
+_Application restrictions_ to **None** (or to the server's IP, not websites) and _API restrictions_ to YouTube Data
 API v3. From the Render shell, `npm run youtube:check` (optionally with your own links) shows what works and why not.
 
 ## Going back

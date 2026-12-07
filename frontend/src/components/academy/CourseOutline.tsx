@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CirclePlay, FileText } from "lucide-react";
+import { CirclePlay, ClipboardCheck, FileText, ListChecks } from "lucide-react";
 import { formatDuration } from "@/lib/academy";
 import type { CourseDetail } from "@/lib/academy";
 
@@ -49,7 +49,14 @@ export function CourseOutline({
               {s.lessons.map((l) => {
                 n += 1;
                 const current = l.slug === currentSlug;
-                const Icon = l.kind === "video" ? CirclePlay : FileText;
+                const Icon =
+                  l.kind === "video"
+                    ? CirclePlay
+                    : l.kind === "quiz"
+                      ? ListChecks
+                      : l.kind === "assignment"
+                        ? ClipboardCheck
+                        : FileText;
                 return (
                   <li key={l.slug}>
                     <Link

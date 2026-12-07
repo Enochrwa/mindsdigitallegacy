@@ -2,11 +2,20 @@
  * Roles are coarse job titles; what each may do is decided in modules/auth/permissions.ts.
  *  - learner, intern: self-service only
  *  - supervisor: reserved for the internship programme (Sprint 4)
+ *  - instructor: guest instructors and mentors; may open the console but only edit courses they own (Sprint 8)
  *  - support: reads users, leads and referrals, handles the review queue
  *  - editor: manages academy content
  *  - admin: everything, including roles and settings
  */
-export const ROLES = ["learner", "intern", "supervisor", "support", "editor", "admin"] as const;
+export const ROLES = [
+  "learner",
+  "intern",
+  "supervisor",
+  "instructor",
+  "support",
+  "editor",
+  "admin",
+] as const;
 export type Role = (typeof ROLES)[number];
 
 export type ConsentType = "service" | "marketing";
@@ -42,6 +51,10 @@ export const ACCOUNT_CATEGORIES = [
   "other",
 ] as const;
 export type AccountCategory = (typeof ACCOUNT_CATEGORIES)[number];
+
+/** Self-assessed starting point for learning (L5). Never a permission and never shown to other people. */
+export const SKILL_LEVELS = ["beginner", "intermediate", "advanced"] as const;
+export type SkillLevel = (typeof SKILL_LEVELS)[number];
 
 export const LANGUAGES = ["en", "rw", "fr"] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -122,6 +135,10 @@ export interface User {
   bio?: string | undefined;
   skills: string[];
   interests: string[];
+  /** What the person says they can already do with computers. Optional: not needed to register. */
+  skillLevel?: SkillLevel | undefined;
+  /** What they want to learn, in their own words (up to 200 characters). Optional. */
+  learningGoal?: string | undefined;
   categories: AccountCategory[];
   privacy: PrivacySettings;
   notifications: NotificationPrefs;

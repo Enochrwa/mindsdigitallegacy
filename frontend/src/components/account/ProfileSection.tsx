@@ -3,8 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Field, Notice } from "@/components/auth/AuthShell";
 import { failureText, inputClass, problemMap } from "@/components/auth/helpers";
-import { api, avatarUrl } from "@/lib/api";
-import type { Profile, ProfilePatch } from "@/lib/api";
+import { SKILL_LEVELS, SKILL_LEVEL_LABEL, api, avatarUrl } from "@/lib/api";
+import type { Profile, ProfilePatch, SkillLevel } from "@/lib/api";
 import { LANGUAGE_LABEL, parseTags, timeZoneOptions, usernameProblem } from "@/lib/profile";
 import { isCountryCode } from "@/lib/countries";
 import { useRefreshSession } from "@/lib/session";
@@ -153,6 +153,8 @@ function DetailsForm({ user }: { user: Profile }) {
   const [bio, setBio] = useState(user.bio ?? "");
   const [skills, setSkills] = useState(user.skills.join(", "));
   const [interests, setInterests] = useState(user.interests.join(", "));
+  const [skillLevel, setSkillLevel] = useState<SkillLevel | "">(user.skillLevel ?? "");
+  const [learningGoal, setLearningGoal] = useState(user.learningGoal ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
@@ -180,6 +182,11 @@ function DetailsForm({ user }: { user: Profile }) {
     }
     if (JSON.stringify(parseTags(interests)) !== JSON.stringify(user.interests)) {
       out.interests = parseTags(interests);
+    }
+    if (skillLevel !== (user.skillLevel ?? ""))
+      out.skillLevel = skillLevel === "" ? null : skillLevel;
+    if (learningGoal.trim() !== (user.learningGoal ?? "")) {
+      out.learningGoal = learningGoal.trim() === "" ? null : learningGoal.trim();
     }
     return out;
   };
@@ -344,6 +351,35 @@ function DetailsForm({ user }: { user: Profile }) {
             value={interests}
             placeholder="Robotics, farming tech"
             onChange={(e) => setInterests(e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Where are you starting from? (optional)">
+          <select
+            value={skillLevel}
+            onChange={(e) => setSkillLevel(e.target.value as SkillLevel | "")}
+            className={inputClass}
+          >
+            <option value="">Prefer not to say</option>
+            {SKILL_LEVELS.map((l) => (
+              <option key={l} value={l}>
+                {SKILL_LEVEL_LABEL[l]}
+              </option>
+            ))}
+          </select>
+          <span className="mt-1 block text-xs font-normal text-muted-foreground">
+            We use this only to suggest where to start. Nobody else can see it.
+          </span>
+        </Field>
+        <Field label="What do you want to learn? (optional)">
+          <input
+            value={learningGoal}
+            maxLength={200}
+            placeholder="Build a website for my shop"
+            onChange={(e) => setLearningGoal(e.target.value)}
             className={inputClass}
           />
         </Field>

@@ -37,7 +37,9 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AccountInternshipsRouteImport } from './routes/account_.internships'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAssignmentsRouteImport } from './routes/admin.assignments'
 import { Route as AdminAuditRouteImport } from './routes/admin.audit'
+import { Route as AdminCertificatesRouteImport } from './routes/admin.certificates'
 import { Route as AdminEnrolmentsRouteImport } from './routes/admin.enrolments'
 import { Route as AdminFeedbackRouteImport } from './routes/admin.feedback'
 import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
@@ -47,6 +49,7 @@ import { Route as AdminSecurityRouteImport } from './routes/admin.security'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminUnlockCodesRouteImport } from './routes/admin.unlock-codes'
 import { Route as AuthCompleteRouteImport } from './routes/auth.complete'
+import { Route as CertificateIdRouteImport } from './routes/certificate.$id'
 import { Route as CoursesIndexRouteImport } from './routes/courses.index'
 import { Route as InternshipsIndexRouteImport } from './routes/internships.index'
 import { Route as InternshipsSlugRouteImport } from './routes/internships.$slug'
@@ -203,9 +206,19 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAssignmentsRoute = AdminAssignmentsRouteImport.update({
+  id: '/assignments',
+  path: '/assignments',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminAuditRoute = AdminAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCertificatesRoute = AdminCertificatesRouteImport.update({
+  id: '/certificates',
+  path: '/certificates',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminEnrolmentsRoute = AdminEnrolmentsRouteImport.update({
@@ -251,6 +264,11 @@ const AdminUnlockCodesRoute = AdminUnlockCodesRouteImport.update({
 const AuthCompleteRoute = AuthCompleteRouteImport.update({
   id: '/auth/complete',
   path: '/auth/complete',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CertificateIdRoute = CertificateIdRouteImport.update({
+  id: '/certificate/$id',
+  path: '/certificate/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CoursesIndexRoute = CoursesIndexRouteImport.update({
@@ -360,7 +378,9 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account/internships': typeof AccountInternshipsRoute
+  '/admin/assignments': typeof AdminAssignmentsRoute
   '/admin/audit': typeof AdminAuditRoute
+  '/admin/certificates': typeof AdminCertificatesRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/leads': typeof AdminLeadsRoute
@@ -370,6 +390,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/unlock-codes': typeof AdminUnlockCodesRoute
   '/auth/complete': typeof AuthCompleteRoute
+  '/certificate/$id': typeof CertificateIdRoute
   '/internships/$slug': typeof InternshipsSlugRoute
   '/members/$username': typeof MembersUsernameRoute
   '/r/$code': typeof RCodeRoute
@@ -414,7 +435,9 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account/internships': typeof AccountInternshipsRoute
+  '/admin/assignments': typeof AdminAssignmentsRoute
   '/admin/audit': typeof AdminAuditRoute
+  '/admin/certificates': typeof AdminCertificatesRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/leads': typeof AdminLeadsRoute
@@ -424,6 +447,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/unlock-codes': typeof AdminUnlockCodesRoute
   '/auth/complete': typeof AuthCompleteRoute
+  '/certificate/$id': typeof CertificateIdRoute
   '/internships/$slug': typeof InternshipsSlugRoute
   '/members/$username': typeof MembersUsernameRoute
   '/r/$code': typeof RCodeRoute
@@ -470,7 +494,9 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account_/internships': typeof AccountInternshipsRoute
+  '/admin/assignments': typeof AdminAssignmentsRoute
   '/admin/audit': typeof AdminAuditRoute
+  '/admin/certificates': typeof AdminCertificatesRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/leads': typeof AdminLeadsRoute
@@ -480,6 +506,7 @@ export interface FileRoutesById {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/unlock-codes': typeof AdminUnlockCodesRoute
   '/auth/complete': typeof AuthCompleteRoute
+  '/certificate/$id': typeof CertificateIdRoute
   '/internships/$slug': typeof InternshipsSlugRoute
   '/members/$username': typeof MembersUsernameRoute
   '/r/$code': typeof RCodeRoute
@@ -527,7 +554,9 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify-email'
     | '/account/internships'
+    | '/admin/assignments'
     | '/admin/audit'
+    | '/admin/certificates'
     | '/admin/enrolments'
     | '/admin/feedback'
     | '/admin/leads'
@@ -537,6 +566,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/unlock-codes'
     | '/auth/complete'
+    | '/certificate/$id'
     | '/internships/$slug'
     | '/members/$username'
     | '/r/$code'
@@ -581,7 +611,9 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify-email'
     | '/account/internships'
+    | '/admin/assignments'
     | '/admin/audit'
+    | '/admin/certificates'
     | '/admin/enrolments'
     | '/admin/feedback'
     | '/admin/leads'
@@ -591,6 +623,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/unlock-codes'
     | '/auth/complete'
+    | '/certificate/$id'
     | '/internships/$slug'
     | '/members/$username'
     | '/r/$code'
@@ -636,7 +669,9 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify-email'
     | '/account_/internships'
+    | '/admin/assignments'
     | '/admin/audit'
+    | '/admin/certificates'
     | '/admin/enrolments'
     | '/admin/feedback'
     | '/admin/leads'
@@ -646,6 +681,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/unlock-codes'
     | '/auth/complete'
+    | '/certificate/$id'
     | '/internships/$slug'
     | '/members/$username'
     | '/r/$code'
@@ -693,6 +729,7 @@ export interface RootRouteChildren {
   VerifyEmailRoute: typeof VerifyEmailRoute
   AccountInternshipsRoute: typeof AccountInternshipsRoute
   AuthCompleteRoute: typeof AuthCompleteRoute
+  CertificateIdRoute: typeof CertificateIdRoute
   InternshipsSlugRoute: typeof InternshipsSlugRoute
   MembersUsernameRoute: typeof MembersUsernameRoute
   RCodeRoute: typeof RCodeRoute
@@ -901,11 +938,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/assignments': {
+      id: '/admin/assignments'
+      path: '/assignments'
+      fullPath: '/admin/assignments'
+      preLoaderRoute: typeof AdminAssignmentsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/audit': {
       id: '/admin/audit'
       path: '/audit'
       fullPath: '/admin/audit'
       preLoaderRoute: typeof AdminAuditRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/certificates': {
+      id: '/admin/certificates'
+      path: '/certificates'
+      fullPath: '/admin/certificates'
+      preLoaderRoute: typeof AdminCertificatesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/enrolments': {
@@ -969,6 +1020,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/complete'
       fullPath: '/auth/complete'
       preLoaderRoute: typeof AuthCompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/certificate/$id': {
+      id: '/certificate/$id'
+      path: '/certificate/$id'
+      fullPath: '/certificate/$id'
+      preLoaderRoute: typeof CertificateIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/courses/': {
@@ -1080,7 +1138,9 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminAssignmentsRoute: typeof AdminAssignmentsRoute
   AdminAuditRoute: typeof AdminAuditRoute
+  AdminCertificatesRoute: typeof AdminCertificatesRoute
   AdminEnrolmentsRoute: typeof AdminEnrolmentsRoute
   AdminFeedbackRoute: typeof AdminFeedbackRoute
   AdminLeadsRoute: typeof AdminLeadsRoute
@@ -1100,7 +1160,9 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAssignmentsRoute: AdminAssignmentsRoute,
   AdminAuditRoute: AdminAuditRoute,
+  AdminCertificatesRoute: AdminCertificatesRoute,
   AdminEnrolmentsRoute: AdminEnrolmentsRoute,
   AdminFeedbackRoute: AdminFeedbackRoute,
   AdminLeadsRoute: AdminLeadsRoute,
@@ -1150,6 +1212,7 @@ const rootRouteChildren: RootRouteChildren = {
   VerifyEmailRoute: VerifyEmailRoute,
   AccountInternshipsRoute: AccountInternshipsRoute,
   AuthCompleteRoute: AuthCompleteRoute,
+  CertificateIdRoute: CertificateIdRoute,
   InternshipsSlugRoute: InternshipsSlugRoute,
   MembersUsernameRoute: MembersUsernameRoute,
   RCodeRoute: RCodeRoute,

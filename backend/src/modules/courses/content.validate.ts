@@ -1,9 +1,12 @@
+import { assignmentProblems, quizProblems } from "../assessments/assessments.rules.js";
 import { academyContentSchema } from "./content.schema.js";
 import type { AcademyContent } from "./content.schema.js";
 import { computeCourseStats } from "./courses.types.js";
 import type {
+  AssignmentSpec,
   ContentBlock,
   CourseStats,
+  QuizSpec,
   Language,
   LessonKind,
   LessonResource,
@@ -29,6 +32,9 @@ export interface PreparedLesson {
   order: number;
   video?: { provider: "youtube"; videoId: string; durationSec: number } | undefined;
   body: ContentBlock[];
+  quiz?: QuizSpec | undefined;
+  assignment?: AssignmentSpec | undefined;
+  competencies: string[];
   transcript?: { language: Language; paragraphs: string[] } | undefined;
   resources: LessonResource[];
 }
@@ -116,6 +122,26 @@ export function validateAcademyContent(raw: unknown): PreparedContent {
         }
         if (lesson.isPreview && lesson.status !== "published")
           problems.push(`${lat}: only published lessons can be previews`);
+        // A lesson holds exactly the content its kind needs, so a quiz is never half-configured.
+        if (lesson.kind === "quiz") {
+          if (lesson.quiz === undefined) problems.push(`${lat}: a quiz lesson needs a quiz`);
+          else for (const p of quizProblems(lesson.quiz)) problems.push(`${lat}: ${p}`);
+          if (lesson.video !== undefined)
+            problems.push(`${lat}: a quiz lesson cannot have a video`);
+        } else if (lesson.quiz !== undefined)
+          problems.push(`${lat}: only quiz lessons can have a quiz`);
+        if (lesson.kind === "assignment") {
+          if (lesson.assignment === undefined)
+            problems.push(`${lat}: an assignment lesson needs an assignment`);
+          else for (const p of assignmentProblems(lesson.assignment)) problems.push(`${lat}: ${p}`);
+          if (lesson.video !== undefined)
+            problems.push(`${lat}: an assignment lesson cannot have a video`);
+        } else if (lesson.assignment !== undefined)
+          problems.push(`${lat}: only assignment lessons can have an assignment`);
+        if ((lesson.kind === "quiz" || lesson.kind === "assignment") && lesson.isPreview)
+          problems.push(
+            `${lat}: quizzes and assignments need an enrolment, so they cannot be free previews`,
+          );
         return {
           slug: lesson.slug,
           title: lesson.title,
@@ -127,6 +153,9 @@ export function validateAcademyContent(raw: unknown): PreparedContent {
           order,
           video: lesson.video === undefined ? undefined : { provider: "youtube", ...lesson.video },
           body: lesson.body,
+          quiz: lesson.quiz,
+          assignment: lesson.assignment,
+          competencies: lesson.competencies,
           transcript: lesson.transcript,
           resources: lesson.resources,
         };

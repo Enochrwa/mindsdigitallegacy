@@ -160,13 +160,18 @@ describe("enrolment and lessons", () => {
     await t.api.post(`/api/v1/courses/${COURSE}/enrol`).set(H).set("Cookie", ada);
     const detail = await t.api.get(`/api/v1/courses/${COURSE}`);
     const required = (
-      detail.body.course.sections as { lessons: { slug: string; required: boolean }[] }[]
+      detail.body.course.sections as {
+        lessons: { slug: string; required: boolean; kind: string }[];
+      }[]
     )
       .flatMap((s) => s.lessons)
       .filter((l) => l.required);
+    // Quizzes are finished by passing them (Sprint 8), not by the browser marking them done.
+    const marked = required.filter((l) => l.kind !== "quiz");
+    const quizzes = required.filter((l) => l.kind === "quiz");
     let last:
       { body: { enrolment: { status: string; progress: { percent: number } } } } | undefined;
-    for (const l of required) {
+    for (const l of marked) {
       last = await t.api
         .put(`/api/v1/courses/${COURSE}/lessons/${l.slug}/progress`)
         .set(H)
@@ -174,14 +179,27 @@ describe("enrolment and lessons", () => {
         .send({ completed: true });
       expect(last.body.enrolment).toBeDefined();
     }
-    expect(last?.body.enrolment.status).toBe("completed");
-    expect(last?.body.enrolment.progress.percent).toBe(100);
+    expect(last?.body.enrolment.status).toBe("active");
+    for (const q of quizzes) {
+      const done = await t.api
+        .post(`/api/v1/courses/${COURSE}/lessons/${q.slug}/quiz-attempts`)
+        .set(H)
+        .set("Cookie", ada)
+        .send({
+          idempotencyKey: "complete-key-1",
+          answers: { "input-output": ["a"], hardware: ["a", "c"], saving: ["a"], shutdown: ["b"] },
+        });
+      expect(done.body.result.passed).toBe(true);
+    }
+    const finished = await t.api.get(`/api/v1/courses/${COURSE}/enrolment`).set("Cookie", ada);
+    expect(finished.body.enrolment.status).toBe("completed");
+    expect(finished.body.enrolment.progress.percent).toBe(100);
 
     // Bob never sees or changes Ada's progress.
     const bobMine = await t.api.get("/api/v1/learning").set("Cookie", bob);
     expect(bobMine.body.items).toEqual([]);
     const bobWrite = await t.api
-      .put(`/api/v1/courses/${COURSE}/lessons/${required[0]?.slug}/progress`)
+      .put(`/api/v1/courses/${COURSE}/lessons/${marked[0]?.slug}/progress`)
       .set(H)
       .set("Cookie", bob)
       .send({ completed: true });
@@ -189,7 +207,7 @@ describe("enrolment and lessons", () => {
 
     // Un-completing a lesson reopens the course.
     const reopened = await t.api
-      .put(`/api/v1/courses/${COURSE}/lessons/${required[0]?.slug}/progress`)
+      .put(`/api/v1/courses/${COURSE}/lessons/${marked[0]?.slug}/progress`)
       .set(H)
       .set("Cookie", ada)
       .send({ completed: false });

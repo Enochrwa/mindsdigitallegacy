@@ -766,3 +766,39 @@ describe("export", () => {
     expect(JSON.stringify(out)).not.toMatch(/passwordHash|secretEnc|tokenHash/);
   });
 });
+
+/* eslint-disable @typescript-eslint/no-unsafe-member-access -- supertest types response bodies as any */
+describe("learner level and goal (L5)", () => {
+  it("stores an optional self-assessed level and goal, and clears them", async () => {
+    const t = harness();
+    const l = await t.learner("lvl@example.rw");
+    const put = (body: object) =>
+      t.api.patch("/api/v1/users/me").set(CSRF).set("Cookie", l.cookie).send(body);
+    const res = await put({
+      skillLevel: "intermediate",
+      learningGoal: "  Build a website for my shop ",
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.user.skillLevel).toBe("intermediate");
+    expect(res.body.user.learningGoal).toBe("Build a website for my shop");
+    // A goal of only spaces clears it; null clears the level.
+    const cleared = await put({ learningGoal: "", skillLevel: null });
+    expect(cleared.body.user.skillLevel).toBeNull();
+    expect(cleared.body.user.learningGoal).toBeNull();
+  });
+
+  it("rejects unknown levels and over-long goals, and never shows them on public profiles", async () => {
+    const t = harness();
+    const l = await t.learner("lvl2@example.rw");
+    const put = (body: object) =>
+      t.api.patch("/api/v1/users/me").set(CSRF).set("Cookie", l.cookie).send(body);
+    expect((await put({ skillLevel: "wizard" })).status).toBe(400);
+    expect((await put({ learningGoal: "x".repeat(201) })).status).toBe(400);
+    await put({ skillLevel: "beginner", learningGoal: "Learn spreadsheets" });
+    const user = [...t.users.all.values()].find((u) => u.email === "lvl2@example.rw");
+    const publicRoute = await t.api.get(`/api/v1/profiles/${user?.username ?? "x"}`);
+    expect(JSON.stringify(publicRoute.body)).not.toMatch(
+      /skillLevel|learningGoal|Learn spreadsheets/,
+    );
+  });
+});

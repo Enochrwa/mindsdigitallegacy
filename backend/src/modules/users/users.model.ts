@@ -4,6 +4,7 @@ import {
   LANGUAGES,
   defaultPrivacy,
   ROLES,
+  SKILL_LEVELS,
   SHAREABLE_FIELDS,
   VISIBILITIES,
 } from "./users.types.js";
@@ -40,6 +41,8 @@ export const userSchema = new Schema(
     bio: { type: String, trim: true, maxlength: 500 },
     skills: { type: [{ type: String, maxlength: 40 }], default: [] },
     interests: { type: [{ type: String, maxlength: 40 }], default: [] },
+    skillLevel: { type: String, enum: SKILL_LEVELS },
+    learningGoal: { type: String, trim: true, maxlength: 200 },
     categories: { type: [{ type: String, enum: ACCOUNT_CATEGORIES }], default: [] },
     privacy: {
       visibility: { type: String, enum: VISIBILITIES, default: "members" },

@@ -9,6 +9,12 @@ import type { BreachChecker } from "../core/security/breach.js";
 import { createPasswordHasher } from "../core/security/password.js";
 import type { ObjectStore } from "../core/storage/objectStore.js";
 import type { YoutubeResolver } from "../modules/media/youtube.resolve.js";
+import {
+  memoryAgreements,
+  memoryCertificates,
+  memoryQuizAttempts,
+  memorySubmissions,
+} from "./memory.assessments.js";
 import { memoryGrowthDeps } from "./memory.growth.js";
 import { memoryInternshipDeps } from "./memory.internships.js";
 import { memoryOAuthIdentities } from "./memory.oauth.js";
@@ -83,6 +89,10 @@ export function buildTestApp(options: Options = {}) {
   const feedback = memoryFeedback();
   const enrolmentRepo = memoryEnrolments();
   const progressRepo = memoryProgress();
+  const quizAttempts = memoryQuizAttempts();
+  const submissions = memorySubmissions();
+  const certificates = memoryCertificates();
+  const instructorAgreements = memoryAgreements();
   const app = createApp({
     env,
     logger: createLogger(env),
@@ -93,6 +103,10 @@ export function buildTestApp(options: Options = {}) {
     audit,
     catalogue: memoryCatalogue(catalogueData),
     catalogueAdmin: growth.catalogueAdmin,
+    quizAttempts,
+    submissions,
+    certificates,
+    instructorAgreements,
     leadAdmin: growth.leads,
     referrals: growth.referrals,
     ...internshipDeps,
@@ -126,6 +140,10 @@ export function buildTestApp(options: Options = {}) {
     mailer,
     enrolments: enrolmentRepo,
     progress: progressRepo,
+    quizAttempts,
+    submissions,
+    certificates,
+    instructorAgreements,
     growth,
     pilotInvites,
     feedback,
