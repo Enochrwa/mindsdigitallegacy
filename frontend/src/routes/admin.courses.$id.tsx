@@ -24,6 +24,7 @@ import { BlocksEditor } from "@/components/admin/BlocksEditor";
 import { AddFromLinksDialog } from "@/components/admin/AddFromLinksDialog";
 import { LessonDialog } from "@/components/admin/LessonDialog";
 import { useCan } from "@/components/admin/meta";
+import { OwnerPanel } from "@/components/admin/OwnerPanel";
 import {
   ConfirmDialog,
   EmptyState,
@@ -149,6 +150,9 @@ function Editor({ view }: { view: CourseView }) {
   return (
     <>
       <BackLink />
+      <div className="mb-4">
+        <OwnerPanel courseId={course.id} owner={view.owner} />
+      </div>
       <PageHeader
         title={course.title}
         description={`/${course.slug} · ${view.category ?? "No category"} · ${view.learners.active + view.learners.completed} learners · version ${course.contentVersion}`}

@@ -194,10 +194,12 @@ export const sectors: Sector[] = [
 export type CourseOffer = { name: string; status: OfferStatus };
 export type CourseCategory = { title: string; courses: CourseOffer[] };
 
-/** The two courses that are published in the Academy today (backend/content/academy.json). */
+/** The courses that are published in the Academy today (backend/content/academy.json). */
 const PUBLISHED_COURSES: ReadonlySet<string> = new Set([
   "Introduction to Computers",
   "Internet and Email",
+  "Office and productivity",
+  "Web development basics",
 ]);
 const offer = (name: string): CourseOffer => ({
   name,
@@ -213,12 +215,22 @@ export const courseCategories: CourseCategory[] = [
   },
   {
     title: "Office Productivity",
-    courses: ["Microsoft Word", "Microsoft Excel", "PowerPoint & Presentations"].map(offer),
+    courses: [
+      "Office and productivity",
+      "Microsoft Word",
+      "Microsoft Excel",
+      "PowerPoint & Presentations",
+    ].map(offer),
   },
   { title: "Programming", courses: ["Python", "JavaScript", "Java", "C / C++"].map(offer) },
   {
     title: "Web & Mobile Development",
-    courses: ["HTML, CSS & JavaScript", "React", "Mobile App Development"].map(offer),
+    courses: [
+      "Web development basics",
+      "HTML, CSS & JavaScript",
+      "React",
+      "Mobile App Development",
+    ].map(offer),
   },
   {
     title: "Design & Multimedia",

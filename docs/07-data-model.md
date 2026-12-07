@@ -28,66 +28,72 @@ User 1───* LessonProgress *───1 Lesson   (courseId copied for one-qu
 ## 3. Collections
 
 ### categories
-| Field | Type | Notes |
-|---|---|---|
-| slug | string, unique | kebab-case, stable |
-| name, description | string | display text |
-| order | int | display order |
-| status | `active` \| `hidden` | hidden categories are not listed |
+
+| Field             | Type                 | Notes                            |
+| ----------------- | -------------------- | -------------------------------- |
+| slug              | string, unique       | kebab-case, stable               |
+| name, description | string               | display text                     |
+| order             | int                  | display order                    |
+| status            | `active` \| `hidden` | hidden categories are not listed |
 
 ### courses
-| Field | Type | Notes |
-|---|---|---|
-| slug | string, unique | public URL key |
-| categoryId | ref categories | |
-| title, summary | string | summary is the card text |
-| description | ContentBlock[] | long description |
-| level | `beginner` \| `intermediate` \| `advanced` | |
-| language | `en` \| `rw` \| `fr` | one language per course |
-| status | `draft` \| `published` \| `archived` | draft = invisible; archived = visible only to learners already enrolled |
-| order | int | catalogue order |
-| tags | string[] | slugs, used for filtering |
-| outcomes, audience | string[], string | what you will learn / who it is for |
-| prerequisiteIds | ref courses[] | advisory, not enforced |
-| instructors | {name, role?}[] | embedded until a real instructor entity is needed |
-| unlockPolicy | `{open}` \| `{referral, threshold}` \| `{code}` | how access is granted (ADR-0002) |
-| stats | {lessonCount, requiredLessonCount, totalDurationSec} | derived, never hand-edited |
-| contentVersion, contentHash | int, string | change tracking (hash is internal, never in API) |
-| publishedAt, archivedAt | date | lifecycle timestamps |
+
+| Field                       | Type                                                 | Notes                                                                   |
+| --------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| slug                        | string, unique                                       | public URL key                                                          |
+| categoryId                  | ref categories                                       |                                                                         |
+| title, summary              | string                                               | summary is the card text                                                |
+| description                 | ContentBlock[]                                       | long description                                                        |
+| level                       | `beginner` \| `intermediate` \| `advanced`           |                                                                         |
+| language                    | `en` \| `rw` \| `fr`                                 | one language per course                                                 |
+| status                      | `draft` \| `published` \| `archived`                 | draft = invisible; archived = visible only to learners already enrolled |
+| order                       | int                                                  | catalogue order                                                         |
+| tags                        | string[]                                             | slugs, used for filtering                                               |
+| outcomes, audience          | string[], string                                     | what you will learn / who it is for                                     |
+| prerequisiteIds             | ref courses[]                                        | advisory, not enforced                                                  |
+| instructors                 | {name, role?}[]                                      | embedded until a real instructor entity is needed                       |
+| unlockPolicy                | `{open}` \| `{referral, threshold}` \| `{code}`      | how access is granted (ADR-0002)                                        |
+| stats                       | {lessonCount, requiredLessonCount, totalDurationSec} | derived, never hand-edited                                              |
+| contentVersion, contentHash | int, string                                          | change tracking (hash is internal, never in API)                        |
+| publishedAt, archivedAt     | date                                                 | lifecycle timestamps                                                    |
 
 Indexes: unique slug; (status, categoryId, order); (status, level); (status, tags).
 
 ### sections
+
 courseId, order (unique with courseId), title, summary?. Groups lessons in the outline.
 
 ### lessons
-| Field | Type | Notes |
-|---|---|---|
-| courseId, sectionId | refs | |
-| order | int | reading order across the course; drafts keep their slot |
-| slug | string | unique within a course |
-| title, summary | string | |
-| kind | `video` \| `reading` | |
-| status | `draft` \| `published` | only published lessons reach learners |
-| required | bool | counts toward course completion |
-| isPreview | bool | readable without enrolment (published courses only) |
-| video | {provider:`youtube`, videoId, durationSec}? | id matches `^[A-Za-z0-9_-]{11}$`; only returned to unlocked learners or on previews (ADR-0005) |
-| body | ContentBlock[] | |
-| transcript | {language, paragraphs[]}? | accessibility and low-bandwidth |
-| resources | {title, url (https)}[] | |
+
+| Field               | Type                                        | Notes                                                                                          |
+| ------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| courseId, sectionId | refs                                        |                                                                                                |
+| order               | int                                         | reading order across the course; drafts keep their slot                                        |
+| slug                | string                                      | unique within a course                                                                         |
+| title, summary      | string                                      |                                                                                                |
+| kind                | `video` \| `reading`                        |                                                                                                |
+| status              | `draft` \| `published`                      | only published lessons reach learners                                                          |
+| required            | bool                                        | counts toward course completion                                                                |
+| isPreview           | bool                                        | readable without enrolment (published courses only)                                            |
+| video               | {provider:`youtube`, videoId, durationSec}? | id matches `^[A-Za-z0-9_-]{11}$`; only returned to unlocked learners or on previews (ADR-0005) |
+| body                | ContentBlock[]                              |                                                                                                |
+| transcript          | {language, paragraphs[]}?                   | accessibility and low-bandwidth                                                                |
+| resources           | {title, url (https)}[]                      |                                                                                                |
 
 Indexes: unique (courseId, slug); (courseId, status, order).
 
 ### enrolments
-| Field | Type | Notes |
-|---|---|---|
-| userId, courseId | refs | unique together |
-| status | `active` \| `completed` \| `withdrawn` | |
-| access | {state: `locked`\|`unlocked`, unlockedAt?, via?: `open`\|`referral`\|`code`\|`admin`} | why and when access was granted |
-| enrolledAt, completedAt?, withdrawnAt? | dates | |
-| lastLessonId, lastActivityAt | | powers "continue where you left off" |
+
+| Field                                  | Type                                                                                  | Notes                                |
+| -------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------ |
+| userId, courseId                       | refs                                                                                  | unique together                      |
+| status                                 | `active` \| `completed` \| `withdrawn`                                                |                                      |
+| access                                 | {state: `locked`\|`unlocked`, unlockedAt?, via?: `open`\|`referral`\|`code`\|`admin`} | why and when access was granted      |
+| enrolledAt, completedAt?, withdrawnAt? | dates                                                                                 |                                      |
+| lastLessonId, lastActivityAt           |                                                                                       | powers "continue where you left off" |
 
 ### lessonprogresses
+
 userId, courseId, lessonId (unique with userId), status `in_progress` \| `completed`, positionSec? (reserved; the web player does not report it), firstStartedAt, lastActivityAt, completedAt?.
 
 ## 4. Lifecycles
@@ -115,30 +121,30 @@ Personal: `enrolments`, `lessonprogresses` (user-linked). Included in `GET /user
 
 The job runs hourly in the API process (`ACCOUNT_PURGE_INTERVAL_MINUTES`) or from cron (`npm run purge:accounts`, `--dry` to preview). Grace period: `ACCOUNT_PURGE_GRACE_DAYS`, default 30 (**confirm the period with counsel**). It only ever touches rows that are soft-deleted, handles a batch at a time, is safe to run twice, and removes the user row last so a half-finished purge is retried.
 
-| Collection | On purge |
-| --- | --- |
-| `users` | Deleted (last) |
-| `sessions`, `authtokens` | Deleted |
-| `enrolments`, `lessonprogresses` | Deleted |
-| `entitlements`, `redemptions` | Deleted |
-| `referralcodes` | Deleted |
-| `internshipapplications`, `internshipplacements` | Deleted, including reviewer notes and supervisor feedback about the person |
-| `referrals` where the person was the **invitee** | Deleted |
-| `referrals` where the person was the **referrer** | Kept: the row holds the invitee's data; the referrer id no longer resolves to anyone |
-| `referralevents` | Kept for funnel statistics; the person's ids are removed |
-| `auditevents` | Kept as the security record: ids only, never emails. One `system.account.purge` event is added per account |
-| `leads` | Not user-linked; removed by their own retention (`LEAD_RETENTION_DAYS`) |
+| Collection                                        | On purge                                                                                                   |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `users`                                           | Deleted (last)                                                                                             |
+| `sessions`, `authtokens`                          | Deleted                                                                                                    |
+| `enrolments`, `lessonprogresses`                  | Deleted                                                                                                    |
+| `entitlements`, `redemptions`                     | Deleted                                                                                                    |
+| `referralcodes`                                   | Deleted                                                                                                    |
+| `internshipapplications`, `internshipplacements`  | Deleted, including reviewer notes and supervisor feedback about the person                                 |
+| `referrals` where the person was the **invitee**  | Deleted                                                                                                    |
+| `referrals` where the person was the **referrer** | Kept: the row holds the invitee's data; the referrer id no longer resolves to anyone                       |
+| `referralevents`                                  | Kept for funnel statistics; the person's ids are removed                                                   |
+| `auditevents`                                     | Kept as the security record: ids only, never emails. One `system.account.purge` event is added per account |
+| `leads`                                           | Not user-linked; removed by their own retention (`LEAD_RETENTION_DAYS`)                                    |
 
 ## 8. Sprint 3 collections and changes
 
-| Collection | Purpose | Notes |
-| --- | --- | --- |
-| `referralcodes` | One code per learner (8 chars, no look-alike characters) | `assignedThreshold` pins the A/B variant; `status` active/disabled |
-| `referrals` | One row per invitee | Unique on invitee. Status pending/qualified/needs_review/rejected/revoked plus an internal reason the referrer never sees |
-| `referralevents` | Append-only funnel log | visit, attributed, qualified, needs_review, rejected, approved, revoked, unlocked, each with variant |
-| `entitlements` | Why someone has free access | scope all/course, via referral/code/admin, revocable. Courses unlock and re-lock from this |
-| `unlockcodes`, `unlockredemptions` | Ambassador, partner and promo codes | Atomic use counting; one redemption per person per code |
-| `settings` | Single versioned document | Optimistic concurrency (`STALE_SETTINGS`) |
+| Collection                         | Purpose                                                  | Notes                                                                                                                     |
+| ---------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `referralcodes`                    | One code per learner (8 chars, no look-alike characters) | `assignedThreshold` pins the A/B variant; `status` active/disabled                                                        |
+| `referrals`                        | One row per invitee                                      | Unique on invitee. Status pending/qualified/needs_review/rejected/revoked plus an internal reason the referrer never sees |
+| `referralevents`                   | Append-only funnel log                                   | visit, attributed, qualified, needs_review, rejected, approved, revoked, unlocked, each with variant                      |
+| `entitlements`                     | Why someone has free access                              | scope all/course, via referral/code/admin, revocable. Courses unlock and re-lock from this                                |
+| `unlockcodes`, `unlockredemptions` | Ambassador, partner and promo codes                      | Atomic use counting; one redemption per person per code                                                                   |
+| `settings`                         | Single versioned document                                | Optimistic concurrency (`STALE_SETTINGS`)                                                                                 |
 
 Changed: `users` (roles support/editor, `suspendedAt`, encrypted `totp`), `sessions` (`mfaVerifiedAt`), `leads`
 (pipeline fields, notes), `courses`/`categories` (`source` file or admin), `audit` (new actions, indexes).
@@ -152,19 +158,19 @@ Changed: `users` (roles support/editor, `suspendedAt`, encrypted `totp`), `sessi
 
 ## 9. Internship collections (Sprint 4)
 
-| Collection | Holds | Notable indexes and rules |
-| --- | --- | --- |
-| `internshippostings` | Title, department, description, requirements, learning goals, mode, location, weeks, hours, pay terms, minimum age (16 or 18), slots, supervisor ids, status (`draft`, `published`, `closed`), open and close dates | Unique `slug`; slots may not exceed supervisors x per-supervisor limit when published |
+| Collection               | Holds                                                                                                                                                                                                                               | Notable indexes and rules                                                               |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `internshippostings`     | Title, department, description, requirements, learning goals, mode, location, weeks, hours, pay terms, minimum age (16 or 18), slots, supervisor ids, status (`draft`, `published`, `closed`), open and close dates                 | Unique `slug`; slots may not exceed supervisors x per-supervisor limit when published   |
 | `internshipapplications` | Applicant, statement, https links, availability, `under18`, guardian (name, relationship, contact, verification), status, `events[]` (history), `notes[]` (staff only), message to applicant, consent version, agreement acceptance | **Unique `{postingId, userId}`** (idempotent apply); status changes are compare-and-set |
-| `internshipplacements` | Application, posting, intern, supervisor, dates, status (`active`, `completed`, `ended_early`, `cancelled`), agreement version, `feedback[]` (with `visibleToIntern`), outcome summary | **Unique `applicationId`**; only an active placement can end or take feedback |
+| `internshipplacements`   | Application, posting, intern, supervisor, dates, status (`active`, `completed`, `ended_early`, `cancelled`), agreement version, `feedback[]` (with `visibleToIntern`), outcome summary                                              | **Unique `applicationId`**; only an active placement can end or take feedback           |
 
 Personal data: applications and placements are personal data. They are in the user export (applicant view, no
 notes), removed on account purge, and the guardian's contact details are kept only for under-18 applicants.
 
 ## 10. Sign-in provider accounts (social sign-in)
 
-| Collection | Holds | Rules |
-| --- | --- | --- |
+| Collection        | Holds                                                                                              | Rules                                                                                                                                         |
+| ----------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `oauthidentities` | `userId`, `provider`, `subject` (the provider's id), the `email` the provider showed, `lastUsedAt` | Unique `{provider, subject}` and `{userId, provider}`. Deleted on account purge. Listed in the person's data export (provider and email only) |
 
 A social-only account has an empty `passwordHash`. It cannot pass a password check, and can add a password later with "Forgot password".
@@ -174,19 +180,45 @@ No provider access tokens or refresh tokens are stored: they are used once durin
 
 Added to `users` (all optional or defaulted, so older accounts keep working):
 
-| Field | Meaning |
-| --- | --- |
-| `username` | Unique, lower-case, 3-30 characters; partial unique index (only where present). |
-| `country`, `city`, `organization`, `bio`, `phone` | Personal details. `country` is ISO 3166-1 alpha-2. |
-| `language` (`en`/`rw`/`fr`), `timeZone` (IANA) | Preferences. |
-| `skills`, `interests` | Up to 20 short labels each, de-duplicated. |
-| `categories` | Self-described purpose. **Never a permission.** |
-| `privacy` | `visibility` (public/members/private), `discoverable`, `showOnlineStatus`, `show{email,phone,bio,organization,city,skills,interests}`. Email and phone default to hidden. |
-| `notifications` | `email`, `inApp`, `push`. Security alerts are not a setting. |
-| `avatar` | `{contentType, updatedAt}`; the bytes are in `profileimages`. |
-| `deactivatedAt` | Account paused; cleared by signing in. |
-| `pendingEmail` | `{email, tokenHash, expiresAt}` while an email change awaits confirmation. |
+| Field                                             | Meaning                                                                                                                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `username`                                        | Unique, lower-case, 3-30 characters; partial unique index (only where present).                                                                                           |
+| `country`, `city`, `organization`, `bio`, `phone` | Personal details. `country` is ISO 3166-1 alpha-2.                                                                                                                        |
+| `language` (`en`/`rw`/`fr`), `timeZone` (IANA)    | Preferences.                                                                                                                                                              |
+| `skills`, `interests`                             | Up to 20 short labels each, de-duplicated.                                                                                                                                |
+| `categories`                                      | Self-described purpose. **Never a permission.**                                                                                                                           |
+| `privacy`                                         | `visibility` (public/members/private), `discoverable`, `showOnlineStatus`, `show{email,phone,bio,organization,city,skills,interests}`. Email and phone default to hidden. |
+| `notifications`                                   | `email`, `inApp`, `push`. Security alerts are not a setting.                                                                                                              |
+| `avatar`                                          | `{contentType, updatedAt}`; the bytes are in `profileimages`.                                                                                                             |
+| `deactivatedAt`                                   | Account paused; cleared by signing in.                                                                                                                                    |
+| `pendingEmail`                                    | `{email, tokenHash, expiresAt}` while an email change awaits confirmation.                                                                                                |
 
 `sessions` gains `reauthAt` (last "confirm it's you") and `place` (two-letter country hint). New collection
 `profileimages` (`userId` unique, `contentType`, `updatedAt`, and either `objectKey` in R2 or `data`) is removed with the user by the purge job.
 See [13](13-accounts-and-security.md).
+
+## 12. Sprint 8: quizzes, certificates, ownership (learning quality)
+
+| Collection / field                       | Meaning                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lessons.kind`                           | now `video`, `reading`, `quiz` or `assignment`.                                                                                                                                                                                                                                           |
+| `lessons.quiz`                           | `{passMarkPercent, maxAttempts, questions[{id, prompt, options[{id,text}], correctOptionIds[], explanation?}]}`. The answer key: staff and the grader only.                                                                                                                               |
+| `lessons.assignment`                     | `{instructions, submission: text/link/either}`.                                                                                                                                                                                                                                           |
+| `lessons.competencies`                   | Up to 6 short statements shown once the lesson is done.                                                                                                                                                                                                                                   |
+| `courses.ownerId`                        | The instructor or staff member responsible. Unset for content-file courses. Index on `ownerId`.                                                                                                                                                                                           |
+| `enrolments.competencies`                | The competencies shown when the course completed; set with `completedAt`, cleared if completion is withdrawn.                                                                                                                                                                             |
+| `quizattempts`                           | One immutable row per try: `userId`, `courseId`, `lessonId`, `attemptNumber`, `idempotencyKey`, `answers[{questionId, optionIds}]`, `scorePercent`, `passed`, `incorrectQuestionIds`, `submittedAt`. Unique `(userId, lessonId, attemptNumber)` and `(userId, lessonId, idempotencyKey)`. |
+| `assignmentsubmissions`                  | One row per learner and lesson: `text?`, `link?` (https), `status` (submitted, accepted, needs_revision), `feedback?`, `reviewedBy?`, `reviewedAt?`, `revision`, dates. Unique `(userId, lessonId)`.                                                                                      |
+| `certificates`                           | `publicId` (22-char base64url, unique), `userId`, `courseId`, snapshots `learnerName`, `courseTitle`, `competencies`, `issuedAt`, `hidden`, `revokedAt?`, `revokedBy?`, `revokeReason?`. Unique `(userId, courseId)`.                                                                     |
+| `instructoragreements`                   | `userId`, `version`, `acceptedAt`, `recordedBy`, `note?`. Unique `(userId, version)`.                                                                                                                                                                                                     |
+| `users.skillLevel`, `users.learningGoal` | Optional self-assessed level (beginner/intermediate/advanced) and a goal of up to 200 characters. Private: never in public profiles.                                                                                                                                                      |
+| `users.roles`                            | gains `instructor`.                                                                                                                                                                                                                                                                       |
+
+**Invariants.** A quiz or assignment lesson is done only with a passed attempt or an accepted submission (a progress
+row alone is ignored). Learner responses never contain `correctOptionIds` or `explanation` before a pass or the last
+attempt. A certificate exists only for a completed enrolment.
+
+**Purge (7.1).** `quizattempts`, `assignmentsubmissions`, `certificates` and `instructoragreements` are deleted with the
+user. Quiz attempts, submissions and certificates are included in the self-service export.
+See [ADR 0012](adr/0012-server-side-grading.md), [0013](adr/0013-instructor-ownership-and-agreements.md) and
+[0014](adr/0014-certificates-and-public-verification.md).

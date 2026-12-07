@@ -14,6 +14,7 @@ import {
 import type { Course, Lesson, LessonVideo } from "../courses/courses.types.js";
 import { YoutubeResolveError } from "../media/youtube.resolve.js";
 import { actorOf } from "./admin.context.js";
+import { createCourseAccess } from "./course.access.js";
 import type { AdminDeps, StaffGuards } from "./admin.context.js";
 import { objectIdLike } from "./admin.shared.js";
 import { makeVideoChecker, videoSchema } from "./video.shared.js";
@@ -93,6 +94,7 @@ const quickCourse = z.strictObject({
 export function createMediaAdminRouter(deps: AdminDeps, guards: StaffGuards): Router {
   const router = Router();
   const repo = deps.catalogueAdmin;
+  const access = createCourseAccess(deps);
   const idOf = (v: unknown): string => objectIdLike.parse(v);
 
   // ----------------------------------------------------------------- what is switched on
@@ -262,6 +264,7 @@ export function createMediaAdminRouter(deps: AdminDeps, guards: StaffGuards): Ro
       isPreview: q.isPreview ?? false,
       video,
       body: [],
+      competencies: [],
       resources: [],
     };
   };
@@ -288,7 +291,11 @@ export function createMediaAdminRouter(deps: AdminDeps, guards: StaffGuards): Ro
       ? "needs a video"
       : l.kind === "reading" && l.body.length === 0
         ? "needs text"
-        : null;
+        : l.kind === "quiz" && l.quiz === undefined
+          ? "needs questions"
+          : l.kind === "assignment" && l.assignment === undefined
+            ? "needs instructions"
+            : null;
 
   // ----------------------------------------------------------------- a whole course from a few clicks
   router.post("/courses/quick", ...guards.with("courses:write"), async (req, res) => {
@@ -298,6 +305,8 @@ export function createMediaAdminRouter(deps: AdminDeps, guards: StaffGuards): Ro
     if (category === undefined)
       throw new AppError(422, "VALIDATION_ERROR", "Choose a category for the course.");
 
+    // Refuse before anything is created, so a missing agreement does not leave a half-built course.
+    if (q.publish) await access.assertOwnerMayPublish(actor.user.id);
     const firstLesson = q.sections[0]?.lessons[0];
     const slug = await freeCourseSlug(slugifyTitle(q.title, "new-course"));
     const fields: CourseFields = {
@@ -332,7 +341,9 @@ export function createMediaAdminRouter(deps: AdminDeps, guards: StaffGuards): Ro
       for (const [li, lesson] of section.lessons.entries())
         videos.set(`${String(si)}.${String(li)}`, await checkVideo(lesson.video));
 
-    const course = await repo.createCourse(fields, deps.now()).catch(conflict);
+    const course = await repo
+      .createCourse({ ...fields, ownerId: actor.user.id }, deps.now())
+      .catch(conflict);
     const taken = new Set<string>();
     const lessonIds: string[] = [];
     for (const [si, section] of q.sections.entries()) {
@@ -377,8 +388,7 @@ export function createMediaAdminRouter(deps: AdminDeps, guards: StaffGuards): Ro
         publish: z.boolean().default(false),
       })
       .parse(req.body);
-    const course = await repo.findCourseById(id);
-    if (course === null) throw notFound();
+    const course = await access.course(actor.user, id);
     const existing = await repo.listAllLessons(id);
     const taken = new Set(existing.map((l) => l.slug));
     const resolved: LessonVideo[] = [];
@@ -409,8 +419,7 @@ export function createMediaAdminRouter(deps: AdminDeps, guards: StaffGuards): Ro
   router.post("/courses/:id/publish-all", ...guards.with("courses:write"), async (req, res) => {
     const actor = actorOf(deps, req, res);
     const id = idOf(req.params["id"]);
-    const course = await repo.findCourseById(id);
-    if (course === null) throw notFound();
+    const course = await access.course(actor.user, id);
     const lessons = await repo.listAllLessons(id);
     const skipped: { title: string; reason: string }[] = [];
     let published = 0;
@@ -429,6 +438,7 @@ export function createMediaAdminRouter(deps: AdminDeps, guards: StaffGuards): Ro
     const courseProblems = [
       ...(live.length === 0 ? ["Add at least one lesson with a video or text."] : []),
       ...(live.some((l) => l.required) ? [] : ["At least one lesson must be required."]),
+      ...(await access.agreementProblems(course)),
     ];
     let courseLive = course.status === "published";
     if (courseProblems.length === 0 && !courseLive) {

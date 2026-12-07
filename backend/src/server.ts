@@ -7,6 +7,12 @@ import {
   createMongoEnrolmentRepository,
   createMongoProgressRepository,
 } from "./modules/courses/courses.mongo.js";
+import {
+  createMongoQuizAttemptRepository,
+  createMongoSubmissionRepository,
+} from "./modules/assessments/assessments.mongo.js";
+import { createMongoCertificateRepository } from "./modules/certificates/certificates.mongo.js";
+import { createMongoAgreementRepository } from "./modules/instructors/instructors.mongo.js";
 import { createMongoCatalogueAdminRepository } from "./modules/courses/courses.admin.js";
 import { createMongoLeadAdminRepository } from "./modules/leads/leads.admin.js";
 import { createMongoReferralRepository } from "./modules/referrals/referrals.mongo.js";
@@ -148,6 +154,10 @@ async function main(): Promise<void> {
     audit,
     catalogue: createMongoCatalogueRepository(),
     catalogueAdmin: createMongoCatalogueAdminRepository(),
+    quizAttempts: createMongoQuizAttemptRepository(),
+    submissions: createMongoSubmissionRepository(),
+    certificates: createMongoCertificateRepository(),
+    instructorAgreements: createMongoAgreementRepository(),
     leadAdmin: createMongoLeadAdminRepository(),
     referrals: createMongoReferralRepository(),
     oauthProviders,

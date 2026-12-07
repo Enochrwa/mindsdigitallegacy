@@ -11,6 +11,10 @@ import {
 import {
   LANGUAGES,
   LESSON_KINDS,
+  LESSON_KIND_LABEL,
+  cleanQuiz,
+  emptyQuiz,
+  quizDraftProblems,
   adminApi,
   cleanBlocks,
   failureMessage,
@@ -20,7 +24,8 @@ import {
   slugify,
   useAdminAction,
 } from "@/lib/admin";
-import type { Block, Lesson, LessonVideo, Section } from "@/lib/admin";
+import type { AssignmentDraft, Block, Lesson, LessonVideo, QuizDraft, Section } from "@/lib/admin";
+import { QuizEditor } from "./QuizEditor";
 import { BlocksEditor } from "./BlocksEditor";
 import { VideoSourceField } from "./VideoSourceField";
 import { Field, Notice, Toggle, inputCls, selectCls } from "./ui";
@@ -53,6 +58,11 @@ export function LessonDialog({
   const [video, setVideo] = useState<LessonVideo | null>(lesson?.video ?? null);
   const [videoProblem, setVideoProblem] = useState<string | null>(null);
   const [body, setBody] = useState<Block[]>(lesson?.body ?? []);
+  const [quiz, setQuiz] = useState<QuizDraft>(lesson?.quiz ?? emptyQuiz());
+  const [assignment, setAssignment] = useState<AssignmentDraft>(
+    lesson?.assignment ?? { instructions: "", submission: "either" },
+  );
+  const [competencies, setCompetencies] = useState((lesson?.competencies ?? []).join("\n"));
   const [transcriptLang, setTranscriptLang] = useState<(typeof LANGUAGES)[number]>(
     lesson?.transcript?.language ?? "en",
   );
@@ -76,6 +86,16 @@ export function LessonDialog({
   if (sectionId === "") problems.push("Choose a section.");
   if (kind === "video" && videoProblem !== null) problems.push(videoProblem);
   if (badResource) problems.push("Every resource needs a title and an https link.");
+  if (kind === "quiz") problems.push(...quizDraftProblems(quiz));
+  if (kind === "assignment" && assignment.instructions.trim().length < 20)
+    problems.push("Write the assignment instructions (at least a sentence).");
+  const competencyList = competencies
+    .split("\n")
+    .map((c) => c.trim())
+    .filter((c) => c !== "");
+  if (competencyList.length > 6) problems.push("At most 6 skills per lesson.");
+  if ((kind === "quiz" || kind === "assignment") && isPreview)
+    problems.push("Quizzes and assignments need an enrolment, so they cannot be free previews.");
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,6 +114,7 @@ export function LessonDialog({
       required,
       isPreview,
       body: cleanBlocks(body),
+      competencies: competencyList,
       resources: resources.map((r) => ({ ...r, title: r.title.trim(), url: r.url.trim() })),
     };
     const result = await run(
@@ -102,6 +123,10 @@ export function LessonDialog({
           ? adminApi.post<{ lesson: Lesson }>(`/courses/${courseId}/lessons`, {
               ...fields,
               ...(attached ? { video: attached } : {}),
+              ...(kind === "quiz" ? { quiz: cleanQuiz(quiz) } : {}),
+              ...(kind === "assignment"
+                ? { assignment: { ...assignment, instructions: assignment.instructions.trim() } }
+                : {}),
               ...(paragraphs.length > 0
                 ? { transcript: { language: transcriptLang, paragraphs } }
                 : {}),
@@ -109,6 +134,11 @@ export function LessonDialog({
           : adminApi.put<{ lesson: Lesson }>(`/lessons/${lesson.id}`, {
               ...fields,
               video: attached ?? null,
+              quiz: kind === "quiz" ? cleanQuiz(quiz) : null,
+              assignment:
+                kind === "assignment"
+                  ? { ...assignment, instructions: assignment.instructions.trim() }
+                  : null,
               transcript: paragraphs.length > 0 ? { language: transcriptLang, paragraphs } : null,
             }),
       {
@@ -190,7 +220,7 @@ export function LessonDialog({
               >
                 {LESSON_KINDS.map((k) => (
                   <option key={k} value={k}>
-                    {k === "video" ? "Video" : "Reading"}
+                    {LESSON_KIND_LABEL[k]}
                   </option>
                 ))}
               </select>
@@ -213,6 +243,47 @@ export function LessonDialog({
             />
           )}
 
+          {kind === "quiz" ? <QuizEditor value={quiz} onChange={setQuiz} /> : null}
+          {kind === "assignment" ? (
+            <fieldset className="space-y-3 rounded-xl border border-border p-4">
+              <legend className="px-1 text-sm font-medium">Assignment</legend>
+              <Field label="Instructions for the learner">
+                <textarea
+                  className={`${inputCls} min-h-24`}
+                  maxLength={2000}
+                  value={assignment.instructions}
+                  onChange={(e) => setAssignment({ ...assignment, instructions: e.target.value })}
+                />
+              </Field>
+              <Field label="What can the learner send?">
+                <select
+                  className={selectCls}
+                  value={assignment.submission}
+                  onChange={(e) =>
+                    setAssignment({
+                      ...assignment,
+                      submission: e.target.value as AssignmentDraft["submission"],
+                    })
+                  }
+                >
+                  <option value="either">Written answer or a link</option>
+                  <option value="text">Written answer only</option>
+                  <option value="link">Link only</option>
+                </select>
+              </Field>
+            </fieldset>
+          ) : null}
+          <Field
+            label="Skills shown when this lesson is done (optional, one per line)"
+            hint="For example: Can write a formal email."
+          >
+            <textarea
+              className={`${inputCls} min-h-16`}
+              value={competencies}
+              onChange={(e) => setCompetencies(e.target.value)}
+            />
+          </Field>
+
           <div className="flex flex-wrap gap-6">
             <Toggle label="Required for completion" checked={required} onChange={setRequired} />
             <Toggle
@@ -225,7 +296,11 @@ export function LessonDialog({
 
           <BlocksEditor
             label={
-              kind === "reading" ? "Lesson text (required to publish)" : "Notes under the video"
+              kind === "reading"
+                ? "Lesson text (required to publish)"
+                : kind === "video"
+                  ? "Notes under the video"
+                  : "Introduction shown above the activity (optional)"
             }
             blocks={body}
             onChange={setBody}

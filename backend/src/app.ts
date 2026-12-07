@@ -36,6 +36,15 @@ import { createAuthService } from "./modules/auth/auth.service.js";
 import type { AuthTokenRepository } from "./modules/auth/authTokens.js";
 import type { Mailer } from "./modules/auth/mailer.js";
 import type { SessionRepository } from "./modules/sessions/sessions.types.js";
+import { createAssessmentsService } from "./modules/assessments/assessments.service.js";
+import type {
+  QuizAttemptRepository,
+  SubmissionRepository,
+} from "./modules/assessments/assessments.repository.js";
+import { createCertificatesRouter } from "./modules/certificates/certificates.routes.js";
+import { createCertificatesService } from "./modules/certificates/certificates.service.js";
+import type { CertificateRepository } from "./modules/certificates/certificates.types.js";
+import type { InstructorAgreementRepository } from "./modules/instructors/instructors.types.js";
 import { createCoursesRouter } from "./modules/courses/courses.routes.js";
 import { createCoursesService } from "./modules/courses/courses.service.js";
 import type {
@@ -91,6 +100,11 @@ export interface AppDeps {
   enrolments: EnrolmentRepository;
   progress: ProgressRepository;
   catalogueAdmin: CatalogueAdminRepository;
+  /** Graded work, certificates and instructor agreements (Sprint 8). */
+  quizAttempts: QuizAttemptRepository;
+  submissions: SubmissionRepository;
+  certificates: CertificateRepository;
+  instructorAgreements: InstructorAgreementRepository;
   leadAdmin: LeadAdminRepository;
   referrals: ReferralRepository;
   /** Sign-in providers (Google, GitHub...) that are switched on, and where linked accounts are stored. */
@@ -406,6 +420,35 @@ export function createApp(deps: AppDeps): Express {
       writeLimiter: createLimiter({ windowMs: 60_000, limit: env.RATE_LIMIT_LEARNING_PER_MINUTE }),
     }),
   );
+  const courses = createCoursesService({
+    catalogue: deps.catalogue,
+    enrolments: deps.enrolments,
+    progress: deps.progress,
+    attempts: deps.quizAttempts,
+    submissions: deps.submissions,
+    audit: deps.audit,
+    resolveAccess: (userId, courseId) => access.resolve(userId, courseId),
+    ...(deps.objectStore === undefined ? {} : { videoStore: deps.objectStore }),
+    ...(deps.now === undefined ? {} : { now: deps.now }),
+  });
+  const assessments = createAssessmentsService({
+    courses,
+    catalogue: deps.catalogue,
+    catalogueAdmin: deps.catalogueAdmin,
+    attempts: deps.quizAttempts,
+    submissions: deps.submissions,
+    users: deps.users,
+    audit: deps.audit,
+    now,
+  });
+  const certificates = createCertificatesService({
+    certificates: deps.certificates,
+    catalogue: deps.catalogue,
+    enrolments: deps.enrolments,
+    users: deps.users,
+    audit: deps.audit,
+    now,
+  });
   const strictLimiter = sharedLimiter("staff-strict", 15 * 60_000, 20);
   app.use(
     "/api/v1/admin",
@@ -419,6 +462,9 @@ export function createApp(deps: AppDeps): Express {
       catalogueAdmin: deps.catalogueAdmin,
       enrolments: deps.enrolments,
       progress: deps.progress,
+      assessments,
+      agreements: deps.instructorAgreements,
+      certificates,
       leads: deps.leadAdmin,
       referrals: deps.referrals,
       referralService,
@@ -454,22 +500,25 @@ export function createApp(deps: AppDeps): Express {
       now,
     }),
   );
-  const courses = createCoursesService({
-    catalogue: deps.catalogue,
-    enrolments: deps.enrolments,
-    progress: deps.progress,
-    audit: deps.audit,
-    resolveAccess: (userId, courseId) => access.resolve(userId, courseId),
-    ...(deps.objectStore === undefined ? {} : { videoStore: deps.objectStore }),
-    ...(deps.now === undefined ? {} : { now: deps.now }),
-  });
   app.use(
     "/api/v1",
     createCoursesRouter({
       auth,
       courses,
+      assessments,
       cookie,
       writeLimiter: createLimiter({ windowMs: 60_000, limit: env.RATE_LIMIT_LEARNING_PER_MINUTE }),
+      submitLimiter: sharedLimiter("quiz-submit", 60_000, 20),
+    }),
+  );
+  app.use(
+    "/api/v1",
+    createCertificatesRouter({
+      auth,
+      certificates,
+      cookie,
+      writeLimiter: createLimiter({ windowMs: 60_000, limit: env.RATE_LIMIT_LEARNING_PER_MINUTE }),
+      verifyLimiter: sharedLimiter("certificate-verify", 60_000, 60),
     }),
   );
   // The photo upload must be mounted before the users router, whose own routes would otherwise answer first.
@@ -512,7 +561,10 @@ export function createApp(deps: AppDeps): Express {
       audit: deps.audit,
       hasher: deps.hasher,
       cookie,
-      exportLearning: (userId) => courses.exportLearning(userId),
+      exportLearning: async (userId) => ({
+        ...(await courses.exportLearning(userId)),
+        certificates: await certificates.exportFor(userId),
+      }),
       exportInternshipExtras: async (userId) => {
         const e = deps.internshipExtras;
         const [profile, saved, alert, drafts] = await Promise.all([

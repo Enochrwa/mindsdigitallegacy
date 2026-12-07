@@ -448,11 +448,12 @@ export function memoryCatalogueAdmin(
       });
       return Promise.resolve(c);
     },
-    listCourses({ q, status, categoryId, page, pageSize }) {
+    listCourses({ q, status, categoryId, ownerId, page, pageSize }) {
       const needle = q?.trim().toLowerCase();
       const rows = data.courses
         .filter(
           (c) =>
+            (!ownerId || c.ownerId === ownerId) &&
             (!status || c.status === status) &&
             (!categoryId || c.categoryId === categoryId) &&
             (!needle || c.title.toLowerCase().includes(needle) || c.slug.startsWith(needle)),
@@ -461,6 +462,7 @@ export function memoryCatalogueAdmin(
       return Promise.resolve(paginate(rows, { page, pageSize }));
     },
     findCourseById: (id) => Promise.resolve(data.courses.find((c) => c.id === id) ?? null),
+    findSectionById: (id) => Promise.resolve(data.sections.find((x) => x.id === id) ?? null),
     createCourse(input, at) {
       if (data.courses.some((c) => c.slug === input.slug)) return slugTaken();
       const c: Course = {
@@ -476,6 +478,15 @@ export function memoryCatalogueAdmin(
       data.courses.push(c);
       return Promise.resolve(c);
     },
+    setCourseOwner(id, ownerId, at) {
+      const c = data.courses.find((x) => x.id === id);
+      if (!c) return Promise.resolve(null);
+      c.ownerId = ownerId;
+      c.updatedAt = at;
+      return Promise.resolve(c);
+    },
+    courseIdsByOwner: (ownerId) =>
+      Promise.resolve(data.courses.filter((c) => c.ownerId === ownerId).map((c) => c.id)),
     updateCourse(id, patch, at) {
       const c = data.courses.find((x) => x.id === id);
       if (!c) return Promise.resolve(null);
@@ -555,6 +566,8 @@ export function memoryCatalogueAdmin(
       Object.assign(l, patch);
       if ("video" in patch && patch.video === undefined) delete l.video;
       if ("transcript" in patch && patch.transcript === undefined) delete l.transcript;
+      if ("quiz" in patch && patch.quiz === undefined) delete l.quiz;
+      if ("assignment" in patch && patch.assignment === undefined) delete l.assignment;
       l.updatedAt = at;
       touch(l.courseId, at);
       return Promise.resolve(l);

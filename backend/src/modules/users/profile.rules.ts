@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACCOUNT_CATEGORIES, LANGUAGES, VISIBILITIES } from "./users.types.js";
+import { ACCOUNT_CATEGORIES, LANGUAGES, SKILL_LEVELS, VISIBILITIES } from "./users.types.js";
 
 /**
  * Rules for the personal-information fields, shared by sign-up and the profile page so a value that is
@@ -428,6 +428,8 @@ export const profilePatchSchema = z
     bio: bio.nullable(),
     skills: tagList,
     interests: tagList,
+    skillLevel: z.enum(SKILL_LEVELS).nullable(),
+    learningGoal: z.string().trim().max(200).nullable(),
     categories,
   })
   .partial()

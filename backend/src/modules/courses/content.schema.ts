@@ -1,10 +1,13 @@
 import { z } from "zod";
 import {
+  ASSIGNMENT_SUBMISSION_MODES,
   COURSE_LEVELS,
   COURSE_STATUSES,
   LANGUAGES,
   LESSON_KINDS,
   LESSON_STATUSES,
+  QUIZ_ID_PATTERN,
+  QUIZ_LIMITS,
   SLUG_PATTERN,
   YOUTUBE_ID_PATTERN,
 } from "./courses.types.js";
@@ -39,6 +42,34 @@ const resource = z.strictObject({
   kind: z.enum(["link", "download"]),
 });
 
+const quizId = z.string().regex(QUIZ_ID_PATTERN, "Use a-z, 0-9, - and _ (up to 24 characters)");
+
+/** The answer key lives here, in the repository's content file, and never leaves the server toward a learner. */
+export const quizSchema = z.strictObject({
+  passMarkPercent: z.number().int().min(1).max(100),
+  maxAttempts: z.number().int().min(1).max(QUIZ_LIMITS.attempts),
+  questions: z
+    .array(
+      z.strictObject({
+        id: quizId,
+        prompt: text(400),
+        options: z
+          .array(z.strictObject({ id: quizId, text: text(240) }))
+          .min(2)
+          .max(QUIZ_LIMITS.options),
+        correctOptionIds: z.array(quizId).min(1).max(QUIZ_LIMITS.options),
+        explanation: text(600).optional(),
+      }),
+    )
+    .min(1)
+    .max(QUIZ_LIMITS.questions),
+});
+
+export const assignmentSchema = z.strictObject({
+  instructions: text(2000),
+  submission: z.enum(ASSIGNMENT_SUBMISSION_MODES),
+});
+
 const lesson = z.strictObject({
   slug,
   title: text(120),
@@ -58,6 +89,9 @@ const lesson = z.strictObject({
     })
     .optional(),
   body: z.array(block).max(60).default([]),
+  quiz: quizSchema.optional(),
+  assignment: assignmentSchema.optional(),
+  competencies: z.array(text(120)).max(6).default([]),
   transcript: z
     .strictObject({ language: z.enum(LANGUAGES), paragraphs: z.array(text(2000)).min(1).max(500) })
     .optional(),

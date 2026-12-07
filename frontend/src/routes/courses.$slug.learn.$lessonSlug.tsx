@@ -4,7 +4,9 @@ import { Check, ChevronLeft, ChevronRight, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Blocks } from "@/components/academy/Blocks";
 import { CourseOutline } from "@/components/academy/CourseOutline";
+import { AssignmentPanel } from "@/components/academy/AssignmentPanel";
 import { LessonPlayer } from "@/components/academy/LessonPlayer";
+import { QuizPanel } from "@/components/academy/QuizPanel";
 import { academyApi } from "@/lib/academy";
 import { failureText } from "@/components/auth/helpers";
 
@@ -104,7 +106,9 @@ function LessonPage() {
 
   const l = lesson.data;
   const done = l.progress?.status === "completed";
-  const canTrack = l.canTrackProgress;
+  // Quizzes and assignments are finished by their result, so there is no "mark complete" button for them.
+  const assessed = l.kind === "quiz" || l.kind === "assignment";
+  const canTrack = l.canTrackProgress && !assessed;
   const percent = enrolment.data?.progress.percent;
   const goNext = () =>
     l.next
@@ -147,6 +151,19 @@ function LessonPage() {
             <div className="mt-8">
               <Blocks blocks={l.body} />
             </div>
+          ) : null}
+
+          {l.quiz && l.quizState ? (
+            <QuizPanel slug={slug} lessonSlug={lessonSlug} quiz={l.quiz} state={l.quizState} />
+          ) : null}
+          {l.assignment ? (
+            <AssignmentPanel
+              key={l.submission?.revision ?? 0}
+              slug={slug}
+              lessonSlug={lessonSlug}
+              assignment={l.assignment}
+              submission={l.submission}
+            />
           ) : null}
 
           {l.transcript ? (
@@ -230,6 +247,19 @@ function LessonPage() {
                   </Button>
                 ) : null}
               </div>
+            ) : assessed ? (
+              l.next && done ? (
+                <Button asChild variant="gold">
+                  <Link
+                    to="/courses/$slug/learn/$lessonSlug"
+                    params={{ slug, lessonSlug: l.next.slug }}
+                  >
+                    Next lesson <ChevronRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                </Button>
+              ) : (
+                <span />
+              )
             ) : (
               <Button asChild variant="gold">
                 <Link to="/courses/$slug" params={{ slug }}>

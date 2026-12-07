@@ -23,9 +23,54 @@ export type CourseStatus = (typeof COURSE_STATUSES)[number];
 export const LESSON_STATUSES = ["draft", "published"] as const;
 export type LessonStatus = (typeof LESSON_STATUSES)[number];
 
-/** `video` plays a YouTube video or an uploaded file; `reading` is text only. Room to add `quiz` and `assignment` later. */
-export const LESSON_KINDS = ["video", "reading"] as const;
+/**
+ * `video` plays a YouTube video or an uploaded file; `reading` is text only.
+ * `quiz` is graded on the server (ADR-0012); `assignment` is a written or linked submission that staff review.
+ * Quiz and assignment lessons are never marked complete by the browser: only a pass or an accepted review does.
+ */
+export const LESSON_KINDS = ["video", "reading", "quiz", "assignment"] as const;
 export type LessonKind = (typeof LESSON_KINDS)[number];
+
+/** Lessons whose completion is decided by an assessment result, not by the learner pressing "mark complete". */
+export const ASSESSED_KINDS: readonly LessonKind[] = ["quiz", "assignment"];
+export const isAssessed = (kind: LessonKind): boolean => ASSESSED_KINDS.includes(kind);
+
+export interface QuizOption {
+  /** Unique within the question. Short, stable, not shown to learners as a label. */
+  id: string;
+  text: string;
+}
+
+export interface QuizQuestion {
+  /** Unique within the quiz. */
+  id: string;
+  prompt: string;
+  options: QuizOption[];
+  /**
+   * Ids of the correct options (at least one). NEVER put this on the wire to a learner: see `toLearnerQuiz` in
+   * assessments.dto.ts, which builds the learner shape field by field.
+   */
+  correctOptionIds: string[];
+  /** Shown only after the learner passes or has used every attempt. */
+  explanation?: string | undefined;
+}
+
+export interface QuizSpec {
+  /** Percentage of questions that must be answered completely correctly. 1 to 100. */
+  passMarkPercent: number;
+  /** Attempts allowed per learner. */
+  maxAttempts: number;
+  questions: QuizQuestion[];
+}
+
+export const ASSIGNMENT_SUBMISSION_MODES = ["text", "link", "either"] as const;
+export type AssignmentSubmissionMode = (typeof ASSIGNMENT_SUBMISSION_MODES)[number];
+
+export interface AssignmentSpec {
+  /** What the learner must do and what a good submission contains. */
+  instructions: string;
+  submission: AssignmentSubmissionMode;
+}
 
 /**
  * How a learner gains access (ADR-0002).
@@ -109,6 +154,8 @@ export interface CourseStats {
 export interface Course {
   id: string;
   slug: string;
+  /** The instructor or staff member responsible for this course (L6). Unset for courses MDL staff manage together. */
+  ownerId?: string | undefined;
   categoryId: string;
   title: string;
   /** One or two sentences for cards and search results (max 200 characters). */
@@ -166,6 +213,12 @@ export interface Lesson {
   video?: LessonVideo | undefined;
   /** Notes or the whole lesson for reading lessons. */
   body: ContentBlock[];
+  /** Set on `quiz` lessons only. Holds the answer key: staff and the grader see it, learners never do. */
+  quiz?: QuizSpec | undefined;
+  /** Set on `assignment` lessons only. */
+  assignment?: AssignmentSpec | undefined;
+  /** Short skill statements ("Can write a formal email") shown on the learner's record once the lesson is done. */
+  competencies: string[];
   transcript?: { language: Language; paragraphs: string[] } | undefined;
   resources: LessonResource[];
   createdAt: Date;
@@ -187,6 +240,8 @@ export interface Enrolment {
   };
   enrolledAt: Date;
   completedAt?: Date | undefined;
+  /** Competencies shown to have been demonstrated when the course completed (L3). Empty before completion. */
+  competencies?: string[] | undefined;
   withdrawnAt?: Date | undefined;
   /** For "continue where you left off". */
   lastLessonId?: string | undefined;
@@ -218,6 +273,10 @@ export function computeCourseStats(
     totalDurationSec: published.reduce((sum, l) => sum + (l.video?.durationSec ?? 0), 0),
   };
 }
+
+/** Short ids used inside a quiz (questions and options). */
+export const QUIZ_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,23}$/;
+export const QUIZ_LIMITS = { questions: 40, options: 8, attempts: 10 } as const;
 
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;

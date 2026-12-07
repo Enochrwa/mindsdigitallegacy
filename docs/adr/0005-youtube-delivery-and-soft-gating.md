@@ -22,7 +22,7 @@ YouTube provides no signed URLs, so a video ID, once seen, can be shared.
 5. Accept that determined users can copy a video ID. The gate protects the **growth loop**, not the content.
 6. Before the first test with real videos, verify that unlisted embeds play on the production domain.
 
-   *Open, waiting for real videos.* After adding the video ids, run `npm run videos:check` in `backend/`
+   _Open, waiting for real videos._ After adding the video ids, run `npm run videos:check` in `backend/`
    (YouTube oEmbed: finds private, removed and embedding-disabled videos). It cannot see age or country
    restrictions, so also press play on one lesson on the live domain.
 

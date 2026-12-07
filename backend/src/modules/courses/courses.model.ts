@@ -27,6 +27,28 @@ const blockSchema = new Schema(
   { _id: false, strict: "throw" },
 );
 
+const quizQuestionSchema = new Schema(
+  {
+    id: { type: String, required: true, match: /^[a-z0-9][a-z0-9_-]{0,23}$/ },
+    prompt: { type: String, required: true, maxlength: 400 },
+    options: {
+      type: [
+        new Schema(
+          {
+            id: { type: String, required: true, match: /^[a-z0-9][a-z0-9_-]{0,23}$/ },
+            text: { type: String, required: true, maxlength: 240 },
+          },
+          { _id: false, strict: "throw" },
+        ),
+      ],
+      default: [],
+    },
+    correctOptionIds: { type: [{ type: String, maxlength: 24 }], default: [] },
+    explanation: { type: String, maxlength: 600 },
+  },
+  { _id: false, strict: "throw" },
+);
+
 export const categorySchema = new Schema(
   {
     slug: { type: String, required: true, match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/ },
@@ -45,6 +67,8 @@ categorySchema.index({ visible: 1, order: 1 });
 export const courseSchema = new Schema(
   {
     slug: { type: String, required: true, match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/ },
+    /** The instructor or staff member responsible for the course (L6). */
+    ownerId: { type: Schema.Types.ObjectId, ref: "User" },
     categoryId: { type: Schema.Types.ObjectId, ref: "Category", required: true },
     title: { type: String, required: true, maxlength: 100 },
     summary: { type: String, required: true, maxlength: 200 },
@@ -90,6 +114,7 @@ export const courseSchema = new Schema(
 );
 courseSchema.index({ slug: 1 }, { unique: true });
 courseSchema.index({ status: 1, categoryId: 1, order: 1 });
+courseSchema.index({ ownerId: 1 });
 courseSchema.index({ status: 1, level: 1 });
 courseSchema.index({ status: 1, tags: 1 });
 
@@ -125,6 +150,17 @@ export const lessonSchema = new Schema(
       durationSec: { type: Number, min: 1, max: 14_400 },
     },
     body: { type: [blockSchema], default: [] },
+    /** Quiz lessons only. Holds the answer key, so it is read only by the grader and the staff editor. */
+    quiz: {
+      passMarkPercent: { type: Number, min: 1, max: 100 },
+      maxAttempts: { type: Number, min: 1, max: 10 },
+      questions: { type: [quizQuestionSchema], default: undefined },
+    },
+    assignment: {
+      instructions: { type: String, maxlength: 2000 },
+      submission: { type: String, enum: ["text", "link", "either"] },
+    },
+    competencies: { type: [{ type: String, maxlength: 120 }], default: [] },
     transcript: {
       language: { type: String, enum: LANGUAGES },
       paragraphs: { type: [{ type: String, maxlength: 2000 }], default: undefined },
@@ -160,6 +196,7 @@ export const enrolmentSchema = new Schema(
     },
     enrolledAt: { type: Date, required: true },
     completedAt: { type: Date },
+    competencies: { type: [{ type: String, maxlength: 120 }], default: undefined },
     withdrawnAt: { type: Date },
     lastLessonId: { type: Schema.Types.ObjectId, ref: "Lesson" },
     lastActivityAt: { type: Date, required: true },

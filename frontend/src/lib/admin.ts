@@ -18,11 +18,13 @@ export interface Page<T> {
   pageSize: number;
 }
 
-export type Role = "learner" | "intern" | "supervisor" | "support" | "editor" | "admin";
+export type Role =
+  "learner" | "intern" | "supervisor" | "instructor" | "support" | "editor" | "admin";
 export const ROLES: readonly Role[] = [
   "learner",
   "intern",
   "supervisor",
+  "instructor",
   "support",
   "editor",
   "admin",
@@ -257,7 +259,31 @@ export interface UnlockCodeRow {
 export const COURSE_STATUSES = ["draft", "published", "archived"] as const;
 export const COURSE_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 export const LANGUAGES = ["en", "rw", "fr"] as const;
-export const LESSON_KINDS = ["video", "reading"] as const;
+export const LESSON_KINDS = ["video", "reading", "quiz", "assignment"] as const;
+export const LESSON_KIND_LABEL: Record<(typeof LESSON_KINDS)[number], string> = {
+  video: "Video",
+  reading: "Reading",
+  quiz: "Quiz (graded by the server)",
+  assignment: "Assignment (reviewed by a person)",
+};
+
+/** The answer key. Staff only: the learner API never carries it. */
+export interface QuizQuestionDraft {
+  id: string;
+  prompt: string;
+  options: { id: string; text: string }[];
+  correctOptionIds: string[];
+  explanation?: string;
+}
+export interface QuizDraft {
+  passMarkPercent: number;
+  maxAttempts: number;
+  questions: QuizQuestionDraft[];
+}
+export interface AssignmentDraft {
+  instructions: string;
+  submission: "text" | "link" | "either";
+}
 
 export type Block =
   | { type: "heading"; text: string }
@@ -308,7 +334,19 @@ export interface LearnerCounts {
   withdrawn: number;
   locked: number;
 }
-export type CourseRow = Course & { categoryName?: string; learners: LearnerCounts };
+export interface CourseOwner {
+  id: string;
+  name: string;
+  /** Admin or editor: covered by their own terms, no instructor agreement needed. */
+  staff: boolean;
+  /** Staff, or an instructor with the current agreement on record. */
+  agreementOk: boolean;
+}
+export type CourseRow = Course & {
+  categoryName?: string;
+  learners: LearnerCounts;
+  owner?: CourseOwner | null;
+};
 export interface Section {
   id: string;
   courseId: string;
@@ -341,11 +379,15 @@ export interface Lesson {
   isPreview: boolean;
   video?: LessonVideo;
   body: Block[];
+  quiz?: QuizDraft;
+  assignment?: AssignmentDraft;
+  competencies: string[];
   transcript?: { language: (typeof LANGUAGES)[number]; paragraphs: string[] };
   resources: { title: string; url: string; kind: "link" | "download" }[];
 }
 export interface CourseView {
   course: Course;
+  owner?: CourseOwner | null;
   category?: string;
   sections: Section[];
   lessons: Lesson[];
@@ -732,6 +774,10 @@ export const AUDIT_ACTIONS = [
   "admin.lesson.create",
   "admin.lesson.update",
   "admin.category.update",
+  "admin.course.owner",
+  "admin.instructor.agreement",
+  "admin.assignment.review",
+  "admin.certificate.revoke",
   "admin.lead.update",
   "admin.lead.delete",
   "admin.unlock_code.create",
@@ -1036,4 +1082,107 @@ export interface Readout {
   }[];
   feedback: FeedbackSummary;
   health: HealthMetric[];
+}
+
+// ---------------------------------------------------------------- quizzes and assignments (Sprint 8)
+
+export const emptyQuiz = (): QuizDraft => ({
+  passMarkPercent: 70,
+  maxAttempts: 3,
+  questions: [newQuestion([])],
+});
+
+const nextId = (prefix: string, used: readonly string[]): string => {
+  let n = used.length + 1;
+  while (used.includes(`${prefix}${String(n)}`)) n += 1;
+  return `${prefix}${String(n)}`;
+};
+
+export function newQuestion(existing: readonly QuizQuestionDraft[]): QuizQuestionDraft {
+  return {
+    id: nextId(
+      "q",
+      existing.map((q) => q.id),
+    ),
+    prompt: "",
+    options: [
+      { id: "o1", text: "" },
+      { id: "o2", text: "" },
+    ],
+    correctOptionIds: [],
+  };
+}
+
+export const newOption = (q: QuizQuestionDraft): { id: string; text: string } => ({
+  id: nextId(
+    "o",
+    q.options.map((o) => o.id),
+  ),
+  text: "",
+});
+
+/** Plain-words problems the editor can show before saving. The server checks again and has the last word. */
+export function quizDraftProblems(quiz: QuizDraft): string[] {
+  const out: string[] = [];
+  if (
+    !Number.isInteger(quiz.passMarkPercent) ||
+    quiz.passMarkPercent < 1 ||
+    quiz.passMarkPercent > 100
+  )
+    out.push("The pass mark must be a whole number from 1 to 100.");
+  if (!Number.isInteger(quiz.maxAttempts) || quiz.maxAttempts < 1 || quiz.maxAttempts > 10)
+    out.push("Attempts must be a whole number from 1 to 10.");
+  if (quiz.questions.length === 0) out.push("Add at least one question.");
+  quiz.questions.forEach((q, i) => {
+    const at = `Question ${String(i + 1)}`;
+    if (q.prompt.trim() === "") out.push(`${at}: write the question.`);
+    if (q.options.length < 2) out.push(`${at}: give at least two options.`);
+    if (q.options.some((o) => o.text.trim() === "")) out.push(`${at}: every option needs text.`);
+    if (q.correctOptionIds.length === 0) out.push(`${at}: mark the correct option.`);
+    if (q.options.length > 1 && q.correctOptionIds.length === q.options.length)
+      out.push(`${at}: not every option can be correct.`);
+  });
+  return out;
+}
+
+/** Removes empty explanations and trims text, so what is sent matches what the server stores. */
+export function cleanQuiz(quiz: QuizDraft): QuizDraft {
+  return {
+    ...quiz,
+    questions: quiz.questions.map((q) => ({
+      id: q.id,
+      prompt: q.prompt.trim(),
+      options: q.options.map((o) => ({ id: o.id, text: o.text.trim() })),
+      correctOptionIds: q.correctOptionIds,
+      ...(q.explanation && q.explanation.trim() !== ""
+        ? { explanation: q.explanation.trim() }
+        : {}),
+    })),
+  };
+}
+
+export interface ReviewItem {
+  id: string;
+  status: "submitted" | "accepted" | "needs_revision";
+  learnerName: string;
+  course: { id: string; slug: string; title: string };
+  lesson: { id: string; title: string; instructions: string };
+  text?: string;
+  link?: string;
+  feedback?: string;
+  revision: number;
+  submittedAt: string;
+  reviewedAt?: string;
+}
+
+export interface StaffCertificate {
+  id: string;
+  publicId: string;
+  learnerName: string;
+  courseTitle: string;
+  issuedAt: string;
+  hidden: boolean;
+  status: "valid" | "revoked";
+  revokedAt?: string;
+  revokeReason?: string;
 }

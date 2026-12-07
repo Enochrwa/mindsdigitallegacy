@@ -7,10 +7,10 @@
 
 The pilot is invitation-only and capped, so a small real group can use the product before public launch.
 
-| Setting (Admin > Settings > Pilot) | Meaning | Default |
-| --- | --- | --- |
-| `inviteOnly` | Sign-up needs a valid invitation; everyone else is offered the waiting list | off (so a fresh clone works) |
-| `capacity` | Maximum number of invitations that can be used (1 to 5000) | 30 |
+| Setting (Admin > Settings > Pilot) | Meaning                                                                     | Default                      |
+| ---------------------------------- | --------------------------------------------------------------------------- | ---------------------------- |
+| `inviteOnly`                       | Sign-up needs a valid invitation; everyone else is offered the waiting list | off (so a fresh clone works) |
+| `capacity`                         | Maximum number of invitations that can be used (1 to 5000)                  | 30                           |
 
 Steps for a cohort of 20 to 30 learners:
 
@@ -39,12 +39,12 @@ platform-wide number for the pilot; revisit per-course thresholds only after the
 
 ## 3. Releasing and rolling back (P1)
 
-| Step | Where |
-| --- | --- |
-| Staging deploy | `deploy.yml` on merge to `main` |
+| Step              | Where                                                                                                           |
+| ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| Staging deploy    | `deploy.yml` on merge to `main`                                                                                 |
 | Production deploy | `deploy.yml`, behind the GitHub `production` environment (required reviewers: **to confirm it is switched on**) |
-| Smoke test | `node scripts/smoke.mjs --api <API> [--web <WEB>] [--wait 420]`; runs in both workflows |
-| Rollback | Actions > **Rollback** > give a tag or commit and a reason |
+| Smoke test        | `node scripts/smoke.mjs --api <API> [--web <WEB>] [--wait 420]`; runs in both workflows                         |
+| Rollback          | Actions > **Rollback** > give a tag or commit and a reason                                                      |
 
 Rollback copies the files of an earlier tag or commit into the production branch of both deployment repositories
 as a **new commit** (history is kept), then smoke-tests. It uses the same approval and credential

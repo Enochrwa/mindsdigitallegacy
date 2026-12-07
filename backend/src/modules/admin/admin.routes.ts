@@ -4,6 +4,7 @@ import type { AdminDeps } from "./admin.context.js";
 import { createContentAdminRouter } from "./content.routes.js";
 import { createGrowthAdminRouter } from "./growth.routes.js";
 import { createInternshipsAdminRouter } from "./internships.routes.js";
+import { createLearningAdminRouter } from "./learning.routes.js";
 import { createMediaAdminRouter } from "./media.routes.js";
 import { createMfaRouter } from "./mfa.routes.js";
 import { createPilotAdminRouter } from "./pilot.routes.js";
@@ -20,6 +21,7 @@ export function createAdminRouter(deps: AdminDeps): Router {
   // Declared before the content routes so "/courses/quick" is not read as a course id.
   router.use(createMediaAdminRouter(deps, guards));
   router.use(createContentAdminRouter(deps, guards));
+  router.use(createLearningAdminRouter(deps, guards));
   router.use(createGrowthAdminRouter(deps, guards));
   router.use(createInternshipsAdminRouter(deps, guards));
   router.use(createPilotAdminRouter(deps, guards));

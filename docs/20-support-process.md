@@ -5,11 +5,11 @@
 
 ## Promise to learners
 
-| | |
-| --- | --- |
-| First reply | Within **2 working days** (`SUPPORT.firstReplyWorkingDays`) |
-| Hours | Monday to Friday, Kigali time (`SUPPORT.hours`) |
-| Where | The Help page (`/support`), the in-product feedback widget, and the contact form |
+|             |                                                                                  |
+| ----------- | -------------------------------------------------------------------------------- |
+| First reply | Within **2 working days** (`SUPPORT.firstReplyWorkingDays`)                      |
+| Hours       | Monday to Friday, Kigali time (`SUPPORT.hours`)                                  |
+| Where       | The Help page (`/support`), the in-product feedback widget, and the contact form |
 
 If you change the target, change `support.ts` only: the page, this document and the launch check read from it.
 

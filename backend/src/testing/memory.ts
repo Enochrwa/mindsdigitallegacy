@@ -536,6 +536,9 @@ export function buildCatalogueData(
           isPreview: l.isPreview,
           video: l.video,
           body: l.body,
+          quiz: l.quiz,
+          assignment: l.assignment,
+          competencies: l.competencies,
           transcript: l.transcript,
           resources: l.resources,
           createdAt: now,
@@ -635,12 +638,13 @@ export function memoryEnrolments(): EnrolmentRepository & { all: Map<string, Enr
       Object.assign(byId(id), { lastLessonId: lessonId, lastActivityAt: at });
       return Promise.resolve();
     },
-    setCompleted(id, completedAt) {
+    setCompleted(id, completedAt, competencies) {
       const e = byId(id);
       if (completedAt === undefined) {
         if (e.status === "completed")
-          Object.assign(e, { status: "active", completedAt: undefined });
-      } else if (e.status === "active") Object.assign(e, { status: "completed", completedAt });
+          Object.assign(e, { status: "active", completedAt: undefined, competencies: undefined });
+      } else if (e.status === "active")
+        Object.assign(e, { status: "completed", completedAt, competencies: competencies ?? [] });
       return Promise.resolve();
     },
     lock(id) {

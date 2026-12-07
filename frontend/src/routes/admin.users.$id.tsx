@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AgreementPanel } from "@/components/admin/AgreementPanel";
 import { useCan, useMeta } from "@/components/admin/meta";
 import {
   ConfirmDialog,
@@ -189,6 +190,8 @@ function Detail({ id, data }: { id: string; data: UserDetail }) {
         </Panel>
       </div>
 
+      {data.user.roles.includes("instructor") ? <AgreementPanel userId={id} /> : null}
+
       <AccessPanel id={id} data={data} canGrant={canAccess} />
 
       <Panel title="Enrolments">
@@ -334,6 +337,7 @@ const ROLE_HELP: Record<Role, string> = {
   learner: "Always included",
   intern: "Internship programme",
   supervisor: "Internship supervision",
+  instructor: "Own courses and their assignments",
   support: "Leads, referrals, users (read)",
   editor: "Courses and content",
   admin: "Everything",

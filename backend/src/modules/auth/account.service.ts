@@ -138,7 +138,7 @@ export function createAccountService(deps: AccountDeps) {
     async updateProfile(user: User, patch: ProfilePatch, ctx: RequestContext): Promise<User> {
       // An empty box means "remove it".
       const update: ProfilePatch = { ...patch };
-      for (const key of ["phone", "city", "organization", "bio"] as const) {
+      for (const key of ["phone", "city", "organization", "bio", "learningGoal"] as const) {
         if (update[key] === "") update[key] = null;
       }
       if (update.username === user.username) delete update.username;

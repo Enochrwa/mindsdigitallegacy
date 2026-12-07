@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Clock, Layers } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { CertificateAction } from "./CertificateAction";
 import { LEVEL_LABEL, formatDuration } from "@/lib/academy";
 import type { CourseCard, EnrolmentView } from "@/lib/academy";
 
@@ -40,6 +41,19 @@ export function CourseCardView({
               ? "Completed"
               : `${enrolment.progress.percent}% complete`}
           </p>
+          {enrolment.competencies.length > 0 ? (
+            <div className="mt-3">
+              <p className="text-xs font-semibold">
+                {enrolment.status === "completed" ? "You showed that you" : "So far you can"}
+              </p>
+              <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground">
+                {enrolment.competencies.map((c) => (
+                  <li key={c}>{c.replace(/^Can /, "")}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {enrolment.status === "completed" ? <CertificateAction slug={course.slug} /> : null}
         </div>
       ) : null}
     </article>

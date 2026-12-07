@@ -74,6 +74,20 @@ export const ADMIN_MODULES: readonly {
     group: "Academy",
   },
   {
+    key: "assignments",
+    label: "Assignments",
+    path: "/admin/assignments",
+    permission: "assignments:review",
+    group: "Academy",
+  },
+  {
+    key: "certificates",
+    label: "Certificates",
+    path: "/admin/certificates",
+    permission: "certificates:read",
+    group: "Academy",
+  },
+  {
     key: "enrolments",
     label: "Enrolments",
     path: "/admin/enrolments",

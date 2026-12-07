@@ -11,6 +11,17 @@ import type {
   LessonVideoDto,
 } from "./courses.dto.js";
 import { toCard, toEnrolmentDto, toOutlineLesson } from "./courses.dto.js";
+import {
+  toLearnerAssignment,
+  toLearnerQuiz,
+  toQuizState,
+  toSubmissionDto,
+} from "../assessments/assessments.dto.js";
+import type {
+  QuizAttemptRepository,
+  SubmissionRepository,
+} from "../assessments/assessments.repository.js";
+import { isAssessed } from "./courses.types.js";
 import type {
   CatalogueRepository,
   EnrolmentRepository,
@@ -34,6 +45,9 @@ export interface CoursesDeps {
   audit: AuditLog;
   /** Why this learner may open a gated course, if any grant covers it. Supplied by the access module. */
   resolveAccess?: (userId: string, courseId: string) => Promise<UnlockVia | null>;
+  /** Quiz attempts and assignment submissions. Without them quiz and assignment lessons can never count as done. */
+  attempts?: QuizAttemptRepository;
+  submissions?: SubmissionRepository;
   /** Private bucket holding uploaded lesson videos. Without it, uploaded videos cannot be played. */
   videoStore?: ObjectStore;
   now?: () => Date;
@@ -87,11 +101,22 @@ export function createCoursesService(deps: CoursesDeps) {
     return course;
   }
 
+  /**
+   * Which lessons count as done. A video or reading lesson is done when its progress row says so. A quiz or
+   * assignment lesson is done only when there is evidence: a passed attempt or an accepted submission. A progress row
+   * alone is never enough, so a stray or forged completion cannot finish a course (L3).
+   */
   function summarise(
     lessons: Lesson[],
     rows: LessonProgress[],
-  ): { progress: EnrolmentDto["progress"]; next: Lesson | undefined } {
-    const done = new Set(rows.filter((r) => r.status === "completed").map((r) => r.lessonId));
+    evidence: Set<string>,
+  ): { progress: EnrolmentDto["progress"]; next: Lesson | undefined; done: Set<string> } {
+    const marked = new Set(rows.filter((r) => r.status === "completed").map((r) => r.lessonId));
+    const done = new Set(
+      lessons
+        .filter((l) => (isAssessed(l.kind) ? evidence.has(l.id) : marked.has(l.id)))
+        .map((l) => l.id),
+    );
     const required = lessons.filter((l) => l.required);
     const completedRequired = required.filter((l) => done.has(l.id)).length;
     const percent =
@@ -99,7 +124,28 @@ export function createCoursesService(deps: CoursesDeps) {
     return {
       progress: { completedRequired, requiredTotal: required.length, percent },
       next: lessons.find((l) => !done.has(l.id)),
+      done,
     };
+  }
+
+  /** Lesson ids with a passed quiz or an accepted assignment for this learner in this course. */
+  async function evidenceFor(userId: string, courseId: string): Promise<Set<string>> {
+    const [attempts, submissions] = await Promise.all([
+      deps.attempts?.listForCourse(userId, courseId) ?? Promise.resolve([]),
+      deps.submissions?.listForCourse(userId, courseId) ?? Promise.resolve([]),
+    ]);
+    return new Set([
+      ...attempts.filter((a) => a.passed).map((a) => a.lessonId),
+      ...submissions.filter((x) => x.status === "accepted").map((x) => x.lessonId),
+    ]);
+  }
+
+  /** Competencies of the lessons that are done, in course order, without repeats. */
+  function competenciesOf(lessons: Lesson[], done: Set<string>): string[] {
+    const out: string[] = [];
+    for (const l of lessons)
+      if (done.has(l.id)) for (const c of l.competencies) if (!out.includes(c)) out.push(c);
+    return out;
   }
 
   async function enrolmentView(
@@ -107,16 +153,23 @@ export function createCoursesService(deps: CoursesDeps) {
     enrolment: Enrolment,
     userId: string,
   ): Promise<EnrolmentDto> {
-    const [lessons, rows] = await Promise.all([
+    const [lessons, rows, evidence] = await Promise.all([
       catalogue.listPublishedLessons(course.id),
       progress.listForCourse(userId, course.id),
+      evidenceFor(userId, course.id),
     ]);
-    const { progress: summary, next } = summarise(lessons, rows);
+    const { progress: summary, next, done } = summarise(lessons, rows, evidence);
     const last = lessons.find((l) => l.id === enrolment.lastLessonId);
+    // Once complete, the stored record wins, so later edits to lessons do not rewrite what was demonstrated.
+    const competencies =
+      enrolment.status === "completed" && enrolment.competencies !== undefined
+        ? enrolment.competencies
+        : competenciesOf(lessons, done);
     return toEnrolmentDto(
       enrolment,
       summary,
       enrolment.status === "completed" ? last : (next ?? last),
+      competencies,
     );
   }
 
@@ -168,15 +221,18 @@ export function createCoursesService(deps: CoursesDeps) {
     userId: string,
     ctx: RequestContext,
   ): Promise<void> {
-    const [lessons, rows] = await Promise.all([
+    const [lessons, rows, evidence] = await Promise.all([
       catalogue.listPublishedLessons(course.id),
       progress.listForCourse(userId, course.id),
+      evidenceFor(userId, course.id),
     ]);
-    const { progress: summary } = summarise(lessons, rows);
+    const { progress: summary, done } = summarise(lessons, rows, evidence);
+    // L3: every required lesson is done, and for required quizzes and assignments "done" means the pass mark was
+    // met or the work accepted (see summarise). Unpublished lessons are not in `lessons`, so they never block.
     const complete =
       summary.requiredTotal > 0 && summary.completedRequired === summary.requiredTotal;
     if (complete && enrolment.status === "active") {
-      await enrolments.setCompleted(enrolment.id, now());
+      await enrolments.setCompleted(enrolment.id, now(), competenciesOf(lessons, done));
       await record("course.complete", ctx, userId, course.slug);
     } else if (!complete && enrolment.status === "completed") {
       await enrolments.setCompleted(enrolment.id, undefined);
@@ -184,7 +240,42 @@ export function createCoursesService(deps: CoursesDeps) {
     }
   }
 
+  /**
+   * Called after a quiz is passed or an assignment accepted: writes the completed row for that lesson and re-checks
+   * the course rule. Works by ids so staff can finish a learner's assignment review without acting as the learner.
+   */
+  async function recordAssessedCompletion(
+    userId: string,
+    courseId: string,
+    lessonId: string,
+    ctx: RequestContext,
+  ): Promise<void> {
+    const course = (await catalogue.findCoursesByIds([courseId]))[0];
+    if (course === undefined) return;
+    const enrolment = await enrolments.find(userId, courseId);
+    if (enrolment === null || enrolment.status === "withdrawn") return;
+    const at = now();
+    await progress.save({ userId, courseId, lessonId, completed: true, now: at });
+    await enrolments.recordActivity(enrolment.id, lessonId, at);
+    await reconcileCompletion(course, enrolment, userId, ctx);
+  }
+
+  /** Re-checks the completion rule after staff change an assessed result (for example, ask for a revision). */
+  async function refreshCompletion(
+    userId: string,
+    courseId: string,
+    ctx: RequestContext,
+  ): Promise<void> {
+    const course = (await catalogue.findCoursesByIds([courseId]))[0];
+    const enrolment = await enrolments.find(userId, courseId);
+    if (course === undefined || enrolment === null || enrolment.status === "withdrawn") return;
+    await reconcileCompletion(course, enrolment, userId, ctx);
+  }
+
   return {
+    authorise: authoriseLesson,
+    recordAssessedCompletion,
+    refreshCompletion,
     async catalogue(filter: {
       categorySlug?: string;
       level?: CourseLevel;
@@ -291,8 +382,30 @@ export function createCoursesService(deps: CoursesDeps) {
       const row =
         userId === undefined || enrolment === null ? null : await progress.find(userId, lesson.id);
       const video = await videoFor(lesson.video);
+      const owner = userId !== undefined && enrolment !== null ? userId : undefined;
+      const attempts =
+        lesson.kind === "quiz" && owner !== undefined
+          ? ((await deps.attempts?.listForLesson(owner, lesson.id)) ?? [])
+          : [];
+      const submission =
+        lesson.kind === "assignment" && owner !== undefined
+          ? await deps.submissions?.find(owner, lesson.id)
+          : null;
       return {
         ...toOutlineLesson(lesson),
+        competencies: lesson.competencies,
+        ...(lesson.quiz === undefined
+          ? {}
+          : {
+              quiz: toLearnerQuiz(lesson.quiz),
+              ...(owner === undefined ? {} : { quizState: toQuizState(lesson.quiz, attempts) }),
+            }),
+        ...(lesson.assignment === undefined
+          ? {}
+          : { assignment: toLearnerAssignment(lesson.assignment) }),
+        ...(submission === null || submission === undefined
+          ? {}
+          : { submission: toSubmissionDto(submission) }),
         body: lesson.body,
         ...(lesson.transcript === undefined ? {} : { transcript: lesson.transcript }),
         resources: lesson.resources,
@@ -326,6 +439,15 @@ export function createCoursesService(deps: CoursesDeps) {
       ctx: RequestContext,
     ): Promise<EnrolmentDto> {
       const { course, lesson, enrolment } = await authoriseLesson(userId, courseSlug, lessonSlug);
+      // A quiz or assignment is finished by its result, never by the browser saying so.
+      if (isAssessed(lesson.kind))
+        throw new AppError(
+          422,
+          "ASSESSED_LESSON",
+          lesson.kind === "quiz"
+            ? "Pass the quiz to complete this lesson."
+            : "This lesson is complete when your work is accepted.",
+        );
       // Previews are readable without enrolment, but progress belongs to an enrolment.
       if (
         enrolment === null ||
@@ -374,12 +496,19 @@ export function createCoursesService(deps: CoursesDeps) {
 
     /** Learning data for the self-service export: plain facts, readable without our code. */
     async exportLearning(userId: string) {
-      const [allEnrolments, rows] = await Promise.all([
+      const [allEnrolments, rows, attempts, submissions] = await Promise.all([
         enrolments.listForUser(userId),
         progress.listForUser(userId),
+        deps.attempts?.listForUser(userId) ?? Promise.resolve([]),
+        deps.submissions?.listForUser(userId) ?? Promise.resolve([]),
       ]);
       const courses = await catalogue.findCoursesByIds([
-        ...new Set([...allEnrolments.map((e) => e.courseId), ...rows.map((r) => r.courseId)]),
+        ...new Set([
+          ...allEnrolments.map((e) => e.courseId),
+          ...rows.map((r) => r.courseId),
+          ...attempts.map((a) => a.courseId),
+          ...submissions.map((x) => x.courseId),
+        ]),
       ]);
       const lessonsByCourse = new Map(
         await Promise.all(
@@ -388,6 +517,8 @@ export function createCoursesService(deps: CoursesDeps) {
       );
       const slugOf = (id: string): string =>
         courses.find((c) => c.id === id)?.slug ?? "(removed course)";
+      const lessonSlugOf = (courseId: string, lessonId: string): string =>
+        lessonsByCourse.get(courseId)?.find((l) => l.id === lessonId)?.slug ?? "(retired lesson)";
       return {
         enrolments: allEnrolments.map((e) => ({
           course: slugOf(e.courseId),
@@ -405,6 +536,26 @@ export function createCoursesService(deps: CoursesDeps) {
           status: r.status,
           firstStartedAt: r.firstStartedAt.toISOString(),
           ...(r.completedAt === undefined ? {} : { completedAt: r.completedAt.toISOString() }),
+        })),
+        // The learner's own answers and work. Reviewer ids are staff data and are left out.
+        quizAttempts: attempts.map((a) => ({
+          course: slugOf(a.courseId),
+          lesson: lessonSlugOf(a.courseId, a.lessonId),
+          attemptNumber: a.attemptNumber,
+          scorePercent: a.scorePercent,
+          passed: a.passed,
+          answers: a.answers,
+          submittedAt: a.submittedAt.toISOString(),
+        })),
+        assignmentSubmissions: submissions.map((x) => ({
+          course: slugOf(x.courseId),
+          lesson: lessonSlugOf(x.courseId, x.lessonId),
+          status: x.status,
+          ...(x.text === undefined ? {} : { text: x.text }),
+          ...(x.link === undefined ? {} : { link: x.link }),
+          ...(x.feedback === undefined ? {} : { feedback: x.feedback }),
+          revision: x.revision,
+          submittedAt: x.submittedAt.toISOString(),
         })),
       };
     },

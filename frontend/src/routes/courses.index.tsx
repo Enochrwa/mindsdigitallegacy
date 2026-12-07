@@ -3,7 +3,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { PageHero } from "@/components/site/Layout";
 import { CourseCardView } from "@/components/academy/CourseCardView";
-import { LEVEL_LABEL, academyApi } from "@/lib/academy";
+import { Link } from "@tanstack/react-router";
+import { LEVEL_LABEL, academyApi, suggestStart } from "@/lib/academy";
+import { useSession } from "@/lib/session";
 import type { Level } from "@/lib/academy";
 import { failureText } from "@/components/auth/helpers";
 
@@ -34,6 +36,24 @@ function CataloguePage() {
       return r.data;
     },
   });
+  const session = useSession();
+  const mine = useQuery({
+    queryKey: ["learning"],
+    enabled: session.status === "authenticated",
+    queryFn: async () => {
+      const r = await academyApi.learning();
+      if (!r.ok) throw new Error(r.reason);
+      return r.data.items;
+    },
+  });
+  const start =
+    session.status === "authenticated" && query.data
+      ? suggestStart(
+          query.data.courses,
+          session.user.skillLevel,
+          new Set((mine.data ?? []).map((i) => i.course.slug)),
+        )
+      : undefined;
   const select = "rounded-md border border-input bg-background px-3 py-2 text-sm";
   return (
     <>
@@ -43,6 +63,25 @@ function CataloguePage() {
         text="Start with the basics or pick up a new skill. Read at your own pace, on any phone."
       />
       <section className="container-mdl py-12">
+        {start ? (
+          <aside
+            aria-label="Suggested course"
+            className="mb-8 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm"
+          >
+            <p className="font-semibold">Start here</p>
+            <p className="mt-1">
+              Based on where you said you are starting from:{" "}
+              <Link
+                to="/courses/$slug"
+                params={{ slug: start.slug }}
+                className="font-medium underline"
+              >
+                {start.title}
+              </Link>
+              .
+            </p>
+          </aside>
+        ) : null}
         <div className="mb-8 flex flex-wrap gap-4">
           <label className="text-sm">
             <span className="mr-2 font-medium">Topic</span>

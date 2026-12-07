@@ -256,6 +256,133 @@
               ]
             }
           ]
+        },
+        {
+          "title": "Check your understanding",
+          "summary": "A short quiz on what you have learned.",
+          "lessons": [
+            {
+              "slug": "computers-quiz",
+              "title": "Quiz: computers and files",
+              "summary": "Four questions on computers, hardware, software and files.",
+              "kind": "quiz",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "Answer all four questions. You need 3 out of 4 to pass and you have three attempts."
+                }
+              ],
+              "quiz": {
+                "passMarkPercent": 75,
+                "maxAttempts": 3,
+                "questions": [
+                  {
+                    "id": "input-output",
+                    "prompt": "Which of these is an example of INPUT?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "Typing on a keyboard"
+                      },
+                      {
+                        "id": "b",
+                        "text": "Showing a picture on the screen"
+                      },
+                      {
+                        "id": "c",
+                        "text": "Printing a page"
+                      },
+                      {
+                        "id": "d",
+                        "text": "Playing sound from speakers"
+                      }
+                    ],
+                    "correctOptionIds": ["a"],
+                    "explanation": "Input is information going into the computer. The other three are outputs."
+                  },
+                  {
+                    "id": "hardware",
+                    "prompt": "Which of these are HARDWARE? Choose all that apply.",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "The screen"
+                      },
+                      {
+                        "id": "b",
+                        "text": "A web browser"
+                      },
+                      {
+                        "id": "c",
+                        "text": "The keyboard"
+                      },
+                      {
+                        "id": "d",
+                        "text": "A word processor"
+                      }
+                    ],
+                    "correctOptionIds": ["a", "c"],
+                    "explanation": "Hardware is the physical parts you can touch. Browsers and word processors are software."
+                  },
+                  {
+                    "id": "saving",
+                    "prompt": "Why do you save a document?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "So the computer stores it and you can open it later"
+                      },
+                      {
+                        "id": "b",
+                        "text": "So the screen turns off"
+                      },
+                      {
+                        "id": "c",
+                        "text": "So the keyboard works"
+                      },
+                      {
+                        "id": "d",
+                        "text": "So the internet is faster"
+                      }
+                    ],
+                    "correctOptionIds": ["a"]
+                  },
+                  {
+                    "id": "shutdown",
+                    "prompt": "What is the safest way to turn off a computer?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "Pull out the power cable"
+                      },
+                      {
+                        "id": "b",
+                        "text": "Use the shut down option in the system menu"
+                      },
+                      {
+                        "id": "c",
+                        "text": "Close the lid and leave it"
+                      },
+                      {
+                        "id": "d",
+                        "text": "Press keys at random"
+                      }
+                    ],
+                    "correctOptionIds": ["b"],
+                    "explanation": "Shutting down properly lets the computer close programs and save its work safely."
+                  }
+                ]
+              },
+              "competencies": [
+                "Can explain input, processing, storage and output",
+                "Can tell hardware from software"
+              ],
+              "resources": []
+            }
+          ]
         }
       ]
     },
@@ -478,6 +605,1074 @@
                   "text": "Add the YouTube video id and duration, then set the status to published. Until then this lesson stays hidden."
                 }
               ]
+            }
+          ]
+        },
+        {
+          "title": "Check your understanding",
+          "summary": "A short quiz on safe and effective use of the internet and email.",
+          "lessons": [
+            {
+              "slug": "internet-email-quiz",
+              "title": "Quiz: internet and email",
+              "summary": "Four questions on searching, email and scams.",
+              "kind": "quiz",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "Answer all four questions. You need 3 out of 4 to pass and you have three attempts."
+                }
+              ],
+              "quiz": {
+                "passMarkPercent": 75,
+                "maxAttempts": 3,
+                "questions": [
+                  {
+                    "id": "source",
+                    "prompt": "Which is the best sign that a web page is a trustworthy source?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "It has many bright adverts"
+                      },
+                      {
+                        "id": "b",
+                        "text": "It names its author and the organisation behind it"
+                      },
+                      {
+                        "id": "c",
+                        "text": "It uses lots of capital letters"
+                      },
+                      {
+                        "id": "d",
+                        "text": "It promises you will win money"
+                      }
+                    ],
+                    "correctOptionIds": ["b"]
+                  },
+                  {
+                    "id": "scam",
+                    "prompt": "An email says you won a prize and asks for your bank password. What should you do?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "Reply with your password"
+                      },
+                      {
+                        "id": "b",
+                        "text": "Click the link to check"
+                      },
+                      {
+                        "id": "c",
+                        "text": "Do not reply; delete it or report it as spam"
+                      },
+                      {
+                        "id": "d",
+                        "text": "Forward it to all your friends"
+                      }
+                    ],
+                    "correctOptionIds": ["c"],
+                    "explanation": "Real organisations never ask for your password by email."
+                  },
+                  {
+                    "id": "subject",
+                    "prompt": "A professional email should have which of these? Choose all that apply.",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "A clear subject line"
+                      },
+                      {
+                        "id": "b",
+                        "text": "A polite greeting"
+                      },
+                      {
+                        "id": "c",
+                        "text": "Only capital letters"
+                      },
+                      {
+                        "id": "d",
+                        "text": "A sign-off with your name"
+                      }
+                    ],
+                    "correctOptionIds": ["a", "b", "d"]
+                  },
+                  {
+                    "id": "address",
+                    "prompt": "Which of these is a valid email address?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "amina.uwase@example.com"
+                      },
+                      {
+                        "id": "b",
+                        "text": "amina uwase@example"
+                      },
+                      {
+                        "id": "c",
+                        "text": "@example.com amina"
+                      },
+                      {
+                        "id": "d",
+                        "text": "amina.uwase.example.com"
+                      }
+                    ],
+                    "correctOptionIds": ["a"]
+                  }
+                ]
+              },
+              "competencies": [
+                "Can judge whether a source is trustworthy",
+                "Can spot and avoid common email scams"
+              ],
+              "resources": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "office-and-productivity",
+      "categorySlug": "office-productivity",
+      "title": "Office and productivity",
+      "summary": "Write documents, use spreadsheets and give a clear presentation.",
+      "description": [
+        {
+          "type": "paragraph",
+          "text": "This course teaches the three programs most workplaces use every day: a word processor, a spreadsheet and presentation software. Every lesson is text with practical examples that work in Microsoft Office, Google Workspace or LibreOffice."
+        },
+        {
+          "type": "paragraph",
+          "text": "You finish with a short quiz and a practical task that a member of the MDL team reviews."
+        }
+      ],
+      "level": "beginner",
+      "language": "en",
+      "status": "published",
+      "order": 3,
+      "tags": ["office", "documents", "spreadsheets"],
+      "outcomes": [
+        "Create and format a professional document",
+        "Calculate with spreadsheet formulas and draw a chart",
+        "Plan and give a short presentation"
+      ],
+      "audience": "Anyone who can use a computer and wants practical office skills.",
+      "prerequisites": ["introduction-to-computers"],
+      "instructors": [
+        {
+          "name": "MDL Academy Team",
+          "title": "Minds Digital Legacy"
+        }
+      ],
+      "unlockPolicy": {
+        "type": "open"
+      },
+      "sections": [
+        {
+          "title": "Writing documents",
+          "summary": "Create, format and share a word-processed document.",
+          "lessons": [
+            {
+              "slug": "what-is-a-word-processor",
+              "title": "What a word processor does",
+              "summary": "A word processor lets you write, change and design text documents.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "A word processor is a program for writing documents such as letters, reports and CVs. Microsoft Word, Google Docs and LibreOffice Writer are common examples. They all work in a similar way, so what you learn in one helps you in the others."
+                },
+                {
+                  "type": "heading",
+                  "text": "The parts of the window"
+                },
+                {
+                  "type": "list",
+                  "ordered": false,
+                  "items": [
+                    "The ribbon or toolbar: buttons for bold, italic, lists and more.",
+                    "The page: the white area where you type.",
+                    "The status bar: shows the page number and word count."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Type your text first and format it afterwards. Select text by dragging over it or by double-clicking a word, then choose what to do with it."
+                },
+                {
+                  "type": "note",
+                  "text": "Make a habit of pressing Ctrl+S (Cmd+S on a Mac) every few minutes. Saving often protects your work if the power goes off."
+                }
+              ],
+              "competencies": ["Can create and type a document in a word processor"],
+              "resources": []
+            },
+            {
+              "slug": "formatting-a-document",
+              "title": "Formatting so people can read it",
+              "summary": "Headings, lists and spacing make a document easy to read.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "A well-formatted document shows its structure. Use heading styles for titles and sections instead of just making text bigger, because styles keep everything consistent and let you build a contents list automatically."
+                },
+                {
+                  "type": "list",
+                  "ordered": false,
+                  "items": [
+                    "Use one font for the body text and keep it between 11 and 12 points.",
+                    "Use bullet points for items in no particular order and numbers when order matters.",
+                    "Leave space between paragraphs rather than pressing Enter many times.",
+                    "Align body text to the left; it is easier to read than centred text."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Before you finish, read the document once from top to bottom and use the spell checker. Fix every underlined word, but remember that the spell checker cannot catch a real word used in the wrong place."
+                }
+              ],
+              "competencies": ["Can format a document with headings, lists and consistent styles"],
+              "resources": []
+            },
+            {
+              "slug": "saving-printing-and-sharing",
+              "title": "Saving, printing and sharing",
+              "summary": "Choose the right file type and share your work safely.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "Save your work in a folder you can find again and give it a clear name such as cv-amina-uwase rather than document1. Use Save As when you want a second copy with a different name or format."
+                },
+                {
+                  "type": "heading",
+                  "text": "Which format?"
+                },
+                {
+                  "type": "list",
+                  "ordered": false,
+                  "items": [
+                    "Word (.docx): when the other person will edit the document.",
+                    "PDF: when you want it to look the same on every device and not be changed, for example a CV.",
+                    "Plain text (.txt): for simple notes with no formatting."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Before printing, use print preview to check the page breaks. When you email a document, write what it is in the message and check that you attached the right file."
+                }
+              ],
+              "competencies": ["Can save a document in a suitable format and share it"],
+              "resources": []
+            }
+          ]
+        },
+        {
+          "title": "Spreadsheets",
+          "summary": "Organise numbers in rows and columns and calculate with formulas.",
+          "lessons": [
+            {
+              "slug": "spreadsheet-basics",
+              "title": "Spreadsheet basics",
+              "summary": "Cells, rows and columns hold your information.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "A spreadsheet is a grid. Columns have letters (A, B, C) and rows have numbers (1, 2, 3). Where a column and a row meet is a cell, named by its column and row, for example B3. Programs such as Excel, Google Sheets and LibreOffice Calc all work this way."
+                },
+                {
+                  "type": "list",
+                  "ordered": false,
+                  "items": [
+                    "Click a cell and type to enter text or a number, then press Enter.",
+                    "Put one kind of information in each column, for example Name, Item, Price.",
+                    "Put a heading at the top of every column.",
+                    "Keep the table free of empty rows so sorting and filtering work correctly."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "text": "Numbers are aligned to the right and text to the left by default. If a number sits on the left, it was probably typed as text."
+                }
+              ],
+              "competencies": ["Can enter and organise data in a spreadsheet"],
+              "resources": []
+            },
+            {
+              "slug": "simple-formulas",
+              "title": "Adding up with formulas",
+              "summary": "A formula starts with = and does the calculation for you.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "A formula always starts with an equals sign. Instead of typing numbers into a formula, point to the cells so the answer updates when a number changes."
+                },
+                {
+                  "type": "code",
+                  "language": "text",
+                  "text": "=B2+B3        adds two cells\n=SUM(B2:B10)   adds every cell from B2 to B10\n=AVERAGE(B2:B10)   the average of those cells\n=B2*C2        multiplies price by quantity"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Suppose a small shop lists prices in column B and quantities in column C. In D2 you can write =B2*C2 to get the total for that line. Drag the small square at the corner of the cell down to copy the formula to the other rows."
+                },
+                {
+                  "type": "note",
+                  "text": "If you see ##### the column is too narrow to show the number. Widen the column."
+                }
+              ],
+              "competencies": ["Can use SUM, AVERAGE and simple formulas"],
+              "resources": []
+            },
+            {
+              "slug": "charts-and-tidy-tables",
+              "title": "Charts and tidy tables",
+              "summary": "Turn numbers into a clear picture.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "A chart shows a pattern faster than a list of numbers. Select the cells you want to show, including the headings, then insert a chart."
+                },
+                {
+                  "type": "list",
+                  "ordered": false,
+                  "items": [
+                    "Column chart: compare amounts between groups, such as sales per month.",
+                    "Line chart: show change over time.",
+                    "Pie chart: show parts of a whole, with only a few slices."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Always give the chart a title, label the axes and use colours that people with colour blindness can tell apart. Remove anything that does not help the reader understand."
+                }
+              ],
+              "competencies": ["Can choose and create a suitable chart"],
+              "resources": []
+            }
+          ]
+        },
+        {
+          "title": "Presentations",
+          "summary": "Plan and give a short, clear presentation.",
+          "lessons": [
+            {
+              "slug": "building-a-presentation",
+              "title": "Building a presentation",
+              "summary": "One idea per slide keeps your audience with you.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "Start by writing down your message in one sentence, then decide the three or four points that support it. Each point becomes one or two slides. A title slide at the start and a short summary at the end complete the presentation."
+                },
+                {
+                  "type": "list",
+                  "ordered": false,
+                  "items": [
+                    "Use large text: at least 24 points for body text.",
+                    "Use no more than about six short lines on a slide.",
+                    "Use pictures and simple charts instead of paragraphs.",
+                    "Use the same background and fonts on every slide."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "text": "The slides support you; they do not replace you. If everything you say is already on the slide, the audience has no reason to listen."
+                }
+              ],
+              "competencies": ["Can plan and build a clear set of slides"],
+              "resources": []
+            },
+            {
+              "slug": "presenting-well",
+              "title": "Presenting well",
+              "summary": "Practise, speak clearly and keep to time.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "Practise aloud at least twice before you present and time yourself. Face the audience, not the screen, and speak a little slower than normal."
+                },
+                {
+                  "type": "list",
+                  "ordered": false,
+                  "items": [
+                    "Begin by saying what you will cover.",
+                    "Make eye contact with different people in the room.",
+                    "Pause after an important point.",
+                    "Finish with the one thing you want people to remember.",
+                    "Invite questions and answer honestly; it is fine to say you will find out."
+                  ]
+                }
+              ],
+              "competencies": ["Can deliver a short presentation with confidence"],
+              "resources": []
+            }
+          ]
+        },
+        {
+          "title": "Check your skills",
+          "summary": "A quiz and a short practical task.",
+          "lessons": [
+            {
+              "slug": "office-skills-check",
+              "title": "Quiz: office skills",
+              "summary": "Six questions on documents, spreadsheets and presentations.",
+              "kind": "quiz",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "Answer all six questions. You need 4 out of 6 to pass and you have three attempts."
+                }
+              ],
+              "quiz": {
+                "passMarkPercent": 67,
+                "maxAttempts": 3,
+                "questions": [
+                  {
+                    "id": "formula-start",
+                    "prompt": "What must every spreadsheet formula start with?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "A letter"
+                      },
+                      {
+                        "id": "b",
+                        "text": "An equals sign (=)"
+                      },
+                      {
+                        "id": "c",
+                        "text": "A quotation mark"
+                      },
+                      {
+                        "id": "d",
+                        "text": "A space"
+                      }
+                    ],
+                    "correctOptionIds": ["b"]
+                  },
+                  {
+                    "id": "sum",
+                    "prompt": "Which formula adds the numbers in cells B2 to B10?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "=SUM(B2:B10)"
+                      },
+                      {
+                        "id": "b",
+                        "text": "=ADD B2 B10"
+                      },
+                      {
+                        "id": "c",
+                        "text": "B2+B10"
+                      },
+                      {
+                        "id": "d",
+                        "text": "SUM B2-B10"
+                      }
+                    ],
+                    "correctOptionIds": ["a"]
+                  },
+                  {
+                    "id": "pdf",
+                    "prompt": "When is a PDF the best format to send?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "When the other person must edit it"
+                      },
+                      {
+                        "id": "b",
+                        "text": "When it should look the same on every device and not be changed"
+                      },
+                      {
+                        "id": "c",
+                        "text": "When it is a spreadsheet with formulas"
+                      },
+                      {
+                        "id": "d",
+                        "text": "Never"
+                      }
+                    ],
+                    "correctOptionIds": ["b"]
+                  },
+                  {
+                    "id": "slide",
+                    "prompt": "Which are good practice for slides? Choose all that apply.",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "One main idea per slide"
+                      },
+                      {
+                        "id": "b",
+                        "text": "Large, readable text"
+                      },
+                      {
+                        "id": "c",
+                        "text": "Whole paragraphs copied onto the slide"
+                      },
+                      {
+                        "id": "d",
+                        "text": "The same fonts on every slide"
+                      }
+                    ],
+                    "correctOptionIds": ["a", "b", "d"]
+                  },
+                  {
+                    "id": "chart-time",
+                    "prompt": "Which chart is best for showing how sales changed month by month?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "Line chart"
+                      },
+                      {
+                        "id": "b",
+                        "text": "Pie chart with twelve slices"
+                      },
+                      {
+                        "id": "c",
+                        "text": "No chart"
+                      },
+                      {
+                        "id": "d",
+                        "text": "A photograph"
+                      }
+                    ],
+                    "correctOptionIds": ["a"]
+                  },
+                  {
+                    "id": "save",
+                    "prompt": "What is the best name for a saved CV file?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "document1"
+                      },
+                      {
+                        "id": "b",
+                        "text": "new"
+                      },
+                      {
+                        "id": "c",
+                        "text": "cv-amina-uwase"
+                      },
+                      {
+                        "id": "d",
+                        "text": "asdf"
+                      }
+                    ],
+                    "correctOptionIds": ["c"],
+                    "explanation": "A clear name helps you and others find the file later."
+                  }
+                ]
+              },
+              "competencies": [
+                "Can use word processors, spreadsheets and presentation software at a basic level"
+              ],
+              "resources": []
+            },
+            {
+              "slug": "assignment-one-page-report",
+              "title": "Task: a one-page report",
+              "summary": "Write a short report and describe how you formatted it.",
+              "kind": "assignment",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "This task is reviewed by a person on the MDL team, who will reply with feedback."
+                }
+              ],
+              "assignment": {
+                "instructions": "Choose a topic you know well, for example a local market, a school club or a family business. Write a one-page report of about 150 to 250 words with a title, two headings and one bulleted list. Then write, in your own words, which formatting features you used and why. You may paste your report here or share a link to a document that anyone with the link can view.",
+                "submission": "either"
+              },
+              "competencies": ["Can produce a formatted one-page report"],
+              "resources": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "web-development-basics",
+      "categorySlug": "web-and-mobile",
+      "title": "Web development basics",
+      "summary": "Learn how websites work and build your first page with HTML, CSS and JavaScript.",
+      "description": [
+        {
+          "type": "paragraph",
+          "text": "This course explains how the web works and teaches the three core languages of every website. You write real code in a plain text editor and see the result in your browser."
+        },
+        {
+          "type": "paragraph",
+          "text": "You finish with a quiz and a small web page that a member of the MDL team reviews."
+        }
+      ],
+      "level": "beginner",
+      "language": "en",
+      "status": "published",
+      "order": 4,
+      "tags": ["web", "html", "css", "javascript"],
+      "outcomes": [
+        "Explain how a browser gets a page from a server",
+        "Write and structure a page in HTML",
+        "Style a page with CSS",
+        "Add a simple interaction with JavaScript"
+      ],
+      "audience": "Beginners who are comfortable with the internet and want to start building websites.",
+      "prerequisites": ["internet-and-email"],
+      "instructors": [
+        {
+          "name": "MDL Academy Team",
+          "title": "Minds Digital Legacy"
+        }
+      ],
+      "unlockPolicy": {
+        "type": "open"
+      },
+      "sections": [
+        {
+          "title": "How the web works",
+          "summary": "What happens between typing an address and seeing a page.",
+          "lessons": [
+            {
+              "slug": "how-websites-work",
+              "title": "How a website reaches you",
+              "summary": "Browsers ask servers for pages, and servers send them back.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "When you type an address such as example.com, your browser asks a computer called a server for the page. The server sends back files, and the browser reads them and draws the page on your screen. This request and answer happens every time you open or refresh a page."
+                },
+                {
+                  "type": "list",
+                  "ordered": false,
+                  "items": [
+                    "HTML describes the content and structure of a page.",
+                    "CSS describes how it looks: colours, fonts and layout.",
+                    "JavaScript makes it react when you click, type or scroll."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "text": "You do not need any special program to start. A plain text editor and a web browser are enough."
+                }
+              ],
+              "competencies": ["Can explain how a browser gets a web page"],
+              "resources": []
+            },
+            {
+              "slug": "html-the-structure",
+              "title": "HTML: the structure of a page",
+              "summary": "Tags wrap content and tell the browser what it is.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "HTML uses tags in angle brackets. Most tags come in pairs: an opening tag and a closing tag with a slash. Everything between them belongs to that element."
+                },
+                {
+                  "type": "code",
+                  "language": "html",
+                  "text": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\">\n    <title>My first page</title>\n  </head>\n  <body>\n    <h1>Hello, Kigali</h1>\n    <p>This is my first web page.</p>\n  </body>\n</html>"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Save this text in a file called index.html and open it in your browser. The head holds information about the page, such as the title in the browser tab. The body holds what visitors see."
+                }
+              ],
+              "competencies": ["Can write the basic structure of an HTML page"],
+              "resources": []
+            }
+          ]
+        },
+        {
+          "title": "HTML in practice",
+          "summary": "Headings, text, links, lists, images and tables.",
+          "lessons": [
+            {
+              "slug": "headings-paragraphs-links",
+              "title": "Headings, paragraphs and links",
+              "summary": "The building blocks of most pages.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "Headings run from h1 (the most important) to h6. Use one h1 for the main title and h2 for sections. Paragraphs use the p tag. Links use the a tag with an href attribute holding the address."
+                },
+                {
+                  "type": "code",
+                  "language": "html",
+                  "text": "<h2>Our services</h2>\n<p>We teach digital skills.</p>\n<p>Read <a href=\"about.html\">about us</a> or visit\n<a href=\"https://www.wikipedia.org\">Wikipedia</a>.</p>"
+                },
+                {
+                  "type": "note",
+                  "text": "Write link text that makes sense on its own, such as \"read about us\", not \"click here\". It helps everyone, especially people using screen readers."
+                }
+              ],
+              "competencies": ["Can use headings, paragraphs and links"],
+              "resources": []
+            },
+            {
+              "slug": "lists-images-and-tables",
+              "title": "Lists, images and tables",
+              "summary": "Organise information and add pictures.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "Use ul for a bulleted list and ol for a numbered list, with an li tag for each item. Images use the img tag, which needs a src for the file and an alt text that describes the picture."
+                },
+                {
+                  "type": "code",
+                  "language": "html",
+                  "text": "<ul>\n  <li>Computers</li>\n  <li>Internet</li>\n</ul>\n<img src=\"team.jpg\" alt=\"Learners in a classroom in Kigali\">\n<table>\n  <tr><th>Course</th><th>Lessons</th></tr>\n  <tr><td>Web basics</td><td>10</td></tr>\n</table>"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Always write alt text. If the picture cannot load, or the visitor cannot see it, the alt text tells them what it shows. Use tables only for real tables of data, not for page layout."
+                }
+              ],
+              "competencies": ["Can add lists, images with alt text and simple tables"],
+              "resources": []
+            }
+          ]
+        },
+        {
+          "title": "CSS: making it look good",
+          "summary": "Colours, fonts and layout.",
+          "lessons": [
+            {
+              "slug": "css-selectors-and-colours",
+              "title": "Selectors, colours and fonts",
+              "summary": "A CSS rule says which elements to change and how.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "A CSS rule has a selector, which says what to style, and declarations in curly braces, which say how. You can put CSS in a style element in the head or in a separate .css file linked from the head."
+                },
+                {
+                  "type": "code",
+                  "language": "css",
+                  "text": "body {\n  font-family: Arial, sans-serif;\n  color: #222222;\n  background-color: #ffffff;\n}\n\nh1 {\n  color: #0b5ed7;\n}\n\n.highlight {\n  background-color: #fff3cd;\n}"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "A selector that starts with a dot, such as .highlight, matches every element whose class attribute is highlight. Choose text and background colours with strong contrast so the page is easy to read."
+                }
+              ],
+              "competencies": ["Can style a page with CSS selectors, colours and fonts"],
+              "resources": []
+            },
+            {
+              "slug": "layout-with-boxes",
+              "title": "Layout with the box model",
+              "summary": "Every element is a box with content, padding, border and margin.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "Each element is a rectangular box. Padding is space inside the border, and margin is space outside it. Setting widths and spacing lets you arrange content on the page."
+                },
+                {
+                  "type": "code",
+                  "language": "css",
+                  "text": ".card {\n  max-width: 320px;\n  padding: 16px;\n  margin: 16px auto;\n  border: 1px solid #cccccc;\n}\n\n.row {\n  display: flex;\n  gap: 16px;\n}"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "display: flex on a parent puts its children side by side, and gap sets the space between them. Make pages work on phones as well as computers by avoiding fixed large widths and testing with the browser window made narrow."
+                }
+              ],
+              "competencies": ["Can arrange content using padding, margin and flexbox"],
+              "resources": []
+            }
+          ]
+        },
+        {
+          "title": "A first look at JavaScript",
+          "summary": "Make a page respond to the visitor.",
+          "lessons": [
+            {
+              "slug": "what-javascript-does",
+              "title": "What JavaScript does",
+              "summary": "A program that runs in the browser and changes the page.",
+              "kind": "reading",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "JavaScript is a programming language that runs in the browser. It can read what a visitor types, react to a click and change the page without reloading it."
+                },
+                {
+                  "type": "code",
+                  "language": "html",
+                  "text": "<button id=\"greet\">Say hello</button>\n<p id=\"message\"></p>\n<script>\n  const button = document.getElementById(\"greet\");\n  button.addEventListener(\"click\", function () {\n    document.getElementById(\"message\").textContent = \"Hello from JavaScript!\";\n  });\n</script>"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "This code finds the button, waits for a click and then puts text in the paragraph. Change the words, save the file and refresh the browser to see the difference."
+                },
+                {
+                  "type": "note",
+                  "text": "Never put passwords or private information in JavaScript or HTML. Anyone who visits the page can read it."
+                }
+              ],
+              "competencies": ["Can explain what JavaScript adds to a web page"],
+              "resources": []
+            }
+          ]
+        },
+        {
+          "title": "Check your skills",
+          "summary": "A quiz and your first page.",
+          "lessons": [
+            {
+              "slug": "web-basics-check",
+              "title": "Quiz: web basics",
+              "summary": "Six questions on HTML, CSS and JavaScript.",
+              "kind": "quiz",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "Answer all six questions. You need 4 out of 6 to pass and you have three attempts."
+                }
+              ],
+              "quiz": {
+                "passMarkPercent": 67,
+                "maxAttempts": 3,
+                "questions": [
+                  {
+                    "id": "html-job",
+                    "prompt": "What does HTML do?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "Describes the content and structure of a page"
+                      },
+                      {
+                        "id": "b",
+                        "text": "Controls colours only"
+                      },
+                      {
+                        "id": "c",
+                        "text": "Stores passwords"
+                      },
+                      {
+                        "id": "d",
+                        "text": "Connects to the internet"
+                      }
+                    ],
+                    "correctOptionIds": ["a"]
+                  },
+                  {
+                    "id": "css-job",
+                    "prompt": "Which language controls colours, fonts and layout?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "CSS"
+                      },
+                      {
+                        "id": "b",
+                        "text": "HTML"
+                      },
+                      {
+                        "id": "c",
+                        "text": "JPEG"
+                      },
+                      {
+                        "id": "d",
+                        "text": "PDF"
+                      }
+                    ],
+                    "correctOptionIds": ["a"]
+                  },
+                  {
+                    "id": "alt",
+                    "prompt": "Why should every image have alt text?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "It describes the picture when it cannot be seen or loaded"
+                      },
+                      {
+                        "id": "b",
+                        "text": "It makes the picture larger"
+                      },
+                      {
+                        "id": "c",
+                        "text": "It is required to save the file"
+                      },
+                      {
+                        "id": "d",
+                        "text": "It hides the picture"
+                      }
+                    ],
+                    "correctOptionIds": ["a"]
+                  },
+                  {
+                    "id": "link",
+                    "prompt": "Which tag creates a link?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "<a href=\"...\">"
+                      },
+                      {
+                        "id": "b",
+                        "text": "<link>"
+                      },
+                      {
+                        "id": "c",
+                        "text": "<p>"
+                      },
+                      {
+                        "id": "d",
+                        "text": "<h1>"
+                      }
+                    ],
+                    "correctOptionIds": ["a"]
+                  },
+                  {
+                    "id": "separate",
+                    "prompt": "Which belong in a basic HTML page? Choose all that apply.",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "A title in the head"
+                      },
+                      {
+                        "id": "b",
+                        "text": "Visible content in the body"
+                      },
+                      {
+                        "id": "c",
+                        "text": "Your bank password"
+                      },
+                      {
+                        "id": "d",
+                        "text": "A main heading (h1)"
+                      }
+                    ],
+                    "correctOptionIds": ["a", "b", "d"]
+                  },
+                  {
+                    "id": "js",
+                    "prompt": "What can JavaScript do on a page?",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "Respond to a click and change the page"
+                      },
+                      {
+                        "id": "b",
+                        "text": "Only print the page"
+                      },
+                      {
+                        "id": "c",
+                        "text": "Nothing without a server"
+                      },
+                      {
+                        "id": "d",
+                        "text": "Replace the browser"
+                      }
+                    ],
+                    "correctOptionIds": ["a"]
+                  }
+                ]
+              },
+              "competencies": ["Can describe the roles of HTML, CSS and JavaScript"],
+              "resources": []
+            },
+            {
+              "slug": "assignment-your-first-page",
+              "title": "Task: your first web page",
+              "summary": "Build a small page about yourself or something you care about.",
+              "kind": "assignment",
+              "status": "published",
+              "required": true,
+              "isPreview": false,
+              "body": [
+                {
+                  "type": "paragraph",
+                  "text": "This task is reviewed by a person on the MDL team, who will reply with feedback."
+                }
+              ],
+              "assignment": {
+                "instructions": "Create a page called index.html with a title, an h1 heading, two paragraphs, a list of at least three items, one link and at least one CSS rule that changes a colour or font. Paste your complete HTML here (the CSS can be inside a style element). Do not include passwords or private details.",
+                "submission": "text"
+              },
+              "competencies": ["Can build and style a simple web page"],
+              "resources": []
             }
           ]
         }

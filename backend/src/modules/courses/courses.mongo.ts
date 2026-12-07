@@ -13,6 +13,7 @@ import type {
   ProgressRepository,
 } from "./courses.repository.js";
 import type {
+  AssignmentSpec,
   Category,
   ContentBlock,
   Course,
@@ -20,6 +21,8 @@ import type {
   Language,
   Lesson,
   LessonProgress,
+  QuizQuestion,
+  QuizSpec,
   Section,
   UploadVideoType,
 } from "./courses.types.js";
@@ -42,6 +45,7 @@ interface CategoryDoc {
 interface CourseDoc {
   _id: Id;
   slug: string;
+  ownerId?: Id | null;
   categoryId: Id;
   title: string;
   summary: string;
@@ -92,6 +96,16 @@ interface LessonDoc {
     durationSec?: number;
   } | null;
   body?: ContentBlock[];
+  quiz?: {
+    passMarkPercent?: number | null;
+    maxAttempts?: number | null;
+    questions?: QuizQuestion[] | null;
+  } | null;
+  assignment?: {
+    instructions?: string | null;
+    submission?: AssignmentSpec["submission"] | null;
+  } | null;
+  competencies?: string[];
   transcript?: { language?: Language; paragraphs?: string[] } | null;
   resources?: Lesson["resources"];
   createdAt: Date;
@@ -109,6 +123,7 @@ interface EnrolmentDoc {
   };
   enrolledAt: Date;
   completedAt?: Date | null;
+  competencies?: string[] | null;
   withdrawnAt?: Date | null;
   lastLessonId?: Id | null;
   lastActivityAt: Date;
@@ -137,6 +152,7 @@ export const toCategory = (d: CategoryDoc): Category => ({
 export const toCourse = (d: CourseDoc): Course => ({
   id: s(d._id),
   slug: d.slug,
+  ownerId: d.ownerId ? s(d.ownerId) : undefined,
   categoryId: s(d.categoryId),
   title: d.title,
   summary: d.summary,
@@ -185,6 +201,35 @@ function toVideo(v: LessonDoc["video"]): Lesson["video"] {
     : undefined;
 }
 
+function toQuiz(q: LessonDoc["quiz"]): QuizSpec | undefined {
+  if (
+    q === null ||
+    q === undefined ||
+    q.questions === null ||
+    q.questions === undefined ||
+    typeof q.passMarkPercent !== "number" ||
+    typeof q.maxAttempts !== "number"
+  )
+    return undefined;
+  return {
+    passMarkPercent: q.passMarkPercent,
+    maxAttempts: q.maxAttempts,
+    questions: q.questions.map((x) => ({
+      id: x.id,
+      prompt: x.prompt,
+      options: x.options.map((o) => ({ id: o.id, text: o.text })),
+      correctOptionIds: [...x.correctOptionIds],
+      explanation: x.explanation ?? undefined,
+    })),
+  };
+}
+
+function toAssignment(a: LessonDoc["assignment"]): AssignmentSpec | undefined {
+  return typeof a?.instructions === "string" && typeof a.submission === "string"
+    ? { instructions: a.instructions, submission: a.submission }
+    : undefined;
+}
+
 export const toLesson = (d: LessonDoc): Lesson => ({
   id: s(d._id),
   courseId: s(d.courseId),
@@ -199,6 +244,9 @@ export const toLesson = (d: LessonDoc): Lesson => ({
   isPreview: d.isPreview ?? false,
   video: toVideo(d.video),
   body: d.body ?? [],
+  quiz: toQuiz(d.quiz),
+  assignment: toAssignment(d.assignment),
+  competencies: d.competencies ?? [],
   transcript:
     d.transcript?.paragraphs && d.transcript.language
       ? { language: d.transcript.language, paragraphs: d.transcript.paragraphs }
@@ -216,6 +264,7 @@ const toEnrolment = (d: EnrolmentDoc): Enrolment => ({
   access: { state: d.access.state, unlockedAt: opt(d.access.unlockedAt), via: opt(d.access.via) },
   enrolledAt: d.enrolledAt,
   completedAt: opt(d.completedAt),
+  competencies: d.competencies ?? undefined,
   withdrawnAt: opt(d.withdrawnAt),
   lastLessonId: d.lastLessonId ? s(d.lastLessonId) : undefined,
   lastActivityAt: d.lastActivityAt,
@@ -330,16 +379,16 @@ export function createMongoEnrolmentRepository(): EnrolmentRepository {
         { $set: { lastLessonId: lessonId, lastActivityAt: at } },
       );
     },
-    async setCompleted(id, completedAt) {
+    async setCompleted(id, completedAt, competencies) {
       if (completedAt === undefined) {
         await EnrolmentModel.updateOne(
           { _id: id, status: "completed" },
-          { $set: { status: "active" }, $unset: { completedAt: 1 } },
+          { $set: { status: "active" }, $unset: { completedAt: 1, competencies: 1 } },
         );
       } else {
         await EnrolmentModel.updateOne(
           { _id: id, status: "active" },
-          { $set: { status: "completed", completedAt } },
+          { $set: { status: "completed", completedAt, competencies: competencies ?? [] } },
         );
       }
     },

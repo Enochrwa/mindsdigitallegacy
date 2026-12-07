@@ -14,6 +14,12 @@ import { memoryFeedback, memoryPilotInvites } from "./memory.pilot.js";
 import { PROVIDER_IDS, PROVIDER_LABEL } from "../modules/oauth/oauth.types.js";
 import type { ProviderAdapter, ProviderId } from "../modules/oauth/oauth.types.js";
 import {
+  memoryAgreements,
+  memoryCertificates,
+  memoryQuizAttempts,
+  memorySubmissions,
+} from "./memory.assessments.js";
+import {
   buildCatalogueData,
   memoryAudit,
   memoryAvatars,
@@ -160,6 +166,10 @@ const app = createApp({
   logger,
   leadRepository: growth.leads,
   catalogueAdmin: growth.catalogueAdmin,
+  quizAttempts: memoryQuizAttempts(),
+  submissions: memorySubmissions(),
+  certificates: memoryCertificates(),
+  instructorAgreements: memoryAgreements(),
   leadAdmin: growth.leads,
   referrals: growth.referrals,
   ...internshipDeps,

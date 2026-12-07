@@ -1,4 +1,10 @@
 import type {
+  LearnerAssignmentDto,
+  LearnerQuizDto,
+  QuizStateDto,
+  SubmissionDto,
+} from "../assessments/assessments.dto.js";
+import type {
   Category,
   ContentBlock,
   Course,
@@ -68,6 +74,14 @@ export interface LessonDto extends OutlineLessonDto {
   previous?: { slug: string; title: string };
   next?: { slug: string; title: string };
   progress?: { status: LessonProgress["status"]; positionSec?: number; completedAt?: string };
+  /** Skills this lesson shows once it is done. */
+  competencies: string[];
+  /** Quiz lessons: the questions without the answer key (see assessments.dto.ts). */
+  quiz?: LearnerQuizDto;
+  quizState?: QuizStateDto;
+  /** Assignment lessons. */
+  assignment?: LearnerAssignmentDto;
+  submission?: SubmissionDto;
 }
 
 export interface EnrolmentDto {
@@ -76,6 +90,8 @@ export interface EnrolmentDto {
   enrolledAt: string;
   completedAt?: string;
   progress: { completedRequired: number; requiredTotal: number; percent: number };
+  /** Skills shown so far: those of finished lessons, and the final record once the course is complete. */
+  competencies: string[];
   continueLesson?: { slug: string; title: string };
 }
 
@@ -117,6 +133,7 @@ export function toEnrolmentDto(
   enrolment: Enrolment,
   progress: EnrolmentDto["progress"],
   continueLesson: Lesson | undefined,
+  competencies: string[] = [],
 ): EnrolmentDto {
   return {
     status: enrolment.status,
@@ -129,6 +146,7 @@ export function toEnrolmentDto(
       ? {}
       : { completedAt: enrolment.completedAt.toISOString() }),
     progress,
+    competencies,
     ...(continueLesson === undefined
       ? {}
       : { continueLesson: { slug: continueLesson.slug, title: continueLesson.title } }),

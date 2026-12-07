@@ -44,7 +44,8 @@ export interface EnrolmentRepository {
   }): Promise<Enrolment>;
   withdraw(id: string, at: Date): Promise<void>;
   recordActivity(id: string, lessonId: string, at: Date): Promise<void>;
-  setCompleted(id: string, completedAt: Date | undefined): Promise<void>;
+  /** Marks the enrolment complete and records the competencies shown, or clears completion when `completedAt` is undefined. */
+  setCompleted(id: string, completedAt: Date | undefined, competencies?: string[]): Promise<void>;
   unlock(id: string, via: UnlockVia, at: Date): Promise<void>;
   /** Takes access back (an unlock was revoked). Progress is kept. */
   lock(id: string): Promise<void>;

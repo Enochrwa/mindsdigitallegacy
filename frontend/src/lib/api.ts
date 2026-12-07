@@ -51,7 +51,7 @@ interface ErrorEnvelope {
  * with a pasted video link, or with uploading a file, and what to do about it. Everything else gets our own wording.
  */
 const SPEAKING_CODES =
-  /^(NOT_YOUTUBE|YOUTUBE_[A-Z_]+|UPLOADS?_[A-Z_]+|FILE_TOO_LARGE|STORAGE_UNAVAILABLE)$/;
+  /^(NOT_YOUTUBE|YOUTUBE_[A-Z_]+|UPLOADS?_[A-Z_]+|FILE_TOO_LARGE|STORAGE_UNAVAILABLE|ATTEMPTS_EXHAUSTED|QUIZ_ALREADY_PASSED|ALREADY_ACCEPTED|COURSE_NOT_COMPLETE|AGREEMENT_REQUIRED|ASSESSED_LESSON)$/;
 
 function problemsOf(details: unknown): FieldProblem[] {
   if (!Array.isArray(details)) return [];
@@ -203,6 +203,14 @@ export const CATEGORY_LABEL: Record<AccountCategory, string> = {
   other: "Other",
 };
 
+export const SKILL_LEVELS = ["beginner", "intermediate", "advanced"] as const;
+export type SkillLevel = (typeof SKILL_LEVELS)[number];
+export const SKILL_LEVEL_LABEL: Record<SkillLevel, string> = {
+  beginner: "Beginner: I am just starting out",
+  intermediate: "Intermediate: I know the basics",
+  advanced: "Advanced: I want to go further",
+};
+
 export type Visibility = "public" | "members" | "private";
 export const SHAREABLE_FIELDS = [
   "email",
@@ -264,6 +272,9 @@ export interface Profile {
   bio: string | null;
   skills: string[];
   interests: string[];
+  /** Self-assessed starting level and goal (L5). Private: never part of a public profile. */
+  skillLevel: SkillLevel | null;
+  learningGoal: string | null;
   categories: AccountCategory[];
   privacy: Privacy;
   notifications: Notifications;
@@ -296,6 +307,8 @@ export interface ProfilePatch {
   bio?: string | null;
   skills?: string[];
   interests?: string[];
+  skillLevel?: SkillLevel | null;
+  learningGoal?: string | null;
   categories?: AccountCategory[];
 }
 

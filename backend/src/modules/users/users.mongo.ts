@@ -37,6 +37,8 @@ interface UserDoc {
   bio?: string | null;
   skills?: string[] | null;
   interests?: string[] | null;
+  skillLevel?: User["skillLevel"] | null;
+  learningGoal?: string | null;
   categories?: AccountCategory[] | null;
   privacy?: Partial<Omit<PrivacySettings, "show">> & { show?: Partial<PrivacySettings["show"]> };
   notifications?: Partial<NotificationPrefs> | null;
@@ -83,6 +85,8 @@ function toUser(doc: UserDoc): User {
     bio: doc.bio ?? undefined,
     skills: doc.skills ?? [],
     interests: doc.interests ?? [],
+    skillLevel: doc.skillLevel ?? undefined,
+    learningGoal: doc.learningGoal ?? undefined,
     categories: doc.categories ?? [],
     privacy: toPrivacy(doc),
     notifications: { ...defaultNotifications(), ...(doc.notifications ?? {}) },

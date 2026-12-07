@@ -116,7 +116,7 @@ export function SiteHeader() {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur-md">
+    <header className="print:hidden sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur-md">
       <div className="container-mdl flex h-16 items-center justify-between gap-4">
         <Logo />
         <nav className="hidden items-center gap-1 lg:flex">
@@ -179,7 +179,7 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="bg-primary text-primary-foreground">
+    <footer className="print:hidden bg-primary text-primary-foreground">
       <div className="zigzag-edge rotate-180 text-primary" aria-hidden="true" />
       <div className="container-mdl grid gap-10 py-14 md:grid-cols-4">
         <div className="md:col-span-2">

@@ -1,8 +1,14 @@
 import { Router } from "express";
 import { z } from "zod";
 import { AppError, notFound } from "../../core/errors.js";
+import { assignmentProblems, quizProblems } from "../assessments/assessments.rules.js";
+import { assignmentSchema, quizSchema } from "../courses/content.schema.js";
 import { SlugTakenError } from "../courses/courses.admin.js";
 import type { CourseFields, LessonFields } from "../courses/courses.admin.js";
+import { authLocals } from "../auth/auth.middleware.js";
+import { can } from "../auth/permissions.js";
+import { CURRENT_AGREEMENT_VERSION } from "../instructors/instructors.types.js";
+import { createCourseAccess } from "./course.access.js";
 import {
   COURSE_LEVELS,
   COURSE_STATUSES,
@@ -79,6 +85,9 @@ const lessonFields = z.strictObject({
   isPreview: z.boolean(),
   video: videoSchema.optional(),
   body: blocks,
+  quiz: quizSchema.optional(),
+  assignment: assignmentSchema.optional(),
+  competencies: z.array(text(120)).max(6).default([]),
   transcript: z
     .strictObject({ language: z.enum(LANGUAGES), paragraphs: z.array(text(2000)).min(1).max(200) })
     .optional(),
@@ -101,6 +110,19 @@ function lessonPublishProblems(l: Lesson): string[] {
   if (l.kind === "reading" && l.video !== undefined)
     out.push("A reading lesson cannot have a video.");
   if (l.kind === "reading" && l.body.length === 0) out.push("A reading lesson needs text.");
+  if (l.kind === "quiz") {
+    if (l.quiz === undefined) out.push("A quiz lesson needs its questions.");
+    else out.push(...quizProblems(l.quiz));
+    if (l.video !== undefined) out.push("A quiz lesson cannot have a video.");
+  } else if (l.quiz !== undefined) out.push("Only a quiz lesson can have questions.");
+  if (l.kind === "assignment") {
+    if (l.assignment === undefined) out.push("An assignment lesson needs its instructions.");
+    else out.push(...assignmentProblems(l.assignment));
+    if (l.video !== undefined) out.push("An assignment lesson cannot have a video.");
+  } else if (l.assignment !== undefined)
+    out.push("Only an assignment lesson can have instructions.");
+  if ((l.kind === "quiz" || l.kind === "assignment") && l.isPreview)
+    out.push("Quizzes and assignments need an enrolment, so they cannot be free previews.");
   return out;
 }
 
@@ -114,11 +136,27 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
   const router = Router();
   const repo = deps.catalogueAdmin;
   const idOf = (v: unknown): string => objectIdLike.parse(v);
+  const access = createCourseAccess(deps);
   const checkVideo = makeVideoChecker(deps);
   /** An uploaded file that no lesson uses any more is removed, so the bucket does not fill with orphans. */
   const dropFile = async (video: Lesson["video"]): Promise<void> => {
     if (video?.provider === "upload" && deps.store !== undefined)
       await deps.store.delete(video.objectKey).catch(() => undefined);
+  };
+
+  /** Who owns the course, for the console: a name and whether the agreement on record lets it be published. */
+  const ownerInfo = async (course: Course) => {
+    if (course.ownerId === undefined) return null;
+    const owner = await deps.users.findById(course.ownerId);
+    if (owner === null)
+      return { id: course.ownerId, name: "(removed account)", staff: false, agreementOk: false };
+    const staff = can(owner.roles, "courses:manage_all");
+    return {
+      id: owner.id,
+      name: owner.displayName,
+      staff,
+      agreementOk: staff || (await deps.agreements.hasVersion(owner.id, CURRENT_AGREEMENT_VERSION)),
+    };
   };
 
   const courseView = async (course: Course) => {
@@ -130,6 +168,7 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
     ]);
     return {
       course,
+      owner: await ownerInfo(course),
       category: categories.find((c) => c.id === course.categoryId)?.name,
       sections,
       lessons,
@@ -148,7 +187,7 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
     order: z.number().int().min(0).max(1000),
     visible: z.boolean(),
   });
-  router.post("/categories", ...guards.with("courses:write"), async (req, res) => {
+  router.post("/categories", ...guards.with("courses:manage_all"), async (req, res) => {
     const actor = actorOf(deps, req, res);
     const c = await repo.saveCategory(categoryBody.parse(req.body)).catch(conflict);
     await actor.record("admin.category.update", {
@@ -158,7 +197,7 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
     });
     res.status(201).json({ category: c });
   });
-  router.put("/categories/:id", ...guards.with("courses:write"), async (req, res) => {
+  router.put("/categories/:id", ...guards.with("courses:manage_all"), async (req, res) => {
     const actor = actorOf(deps, req, res);
     const c = await repo
       .saveCategory({ ...categoryBody.parse(req.body), id: idOf(req.params["id"]) })
@@ -181,32 +220,40 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
   });
   router.get("/courses", ...guards.with("courses:read"), async (req, res) => {
     const q = listQuery.parse(req.query);
+    const { user } = authLocals(res);
+    const scope = access.ownerScope(user);
     const [page, stats, categories] = await Promise.all([
-      repo.listCourses(q),
+      repo.listCourses({ ...q, ...(scope === undefined ? {} : { ownerId: scope }) }),
       deps.enrolments.statsByCourse(),
       repo.listCategories(),
     ]);
     res.json({
       ...page,
-      items: page.items.map((c) => ({
-        ...c,
-        categoryName: categories.find((x) => x.id === c.categoryId)?.name,
-        learners: stats[c.id] ?? { active: 0, completed: 0, withdrawn: 0, locked: 0 },
-      })),
+      items: await Promise.all(
+        page.items.map(async (c) => ({
+          ...c,
+          owner: await ownerInfo(c),
+          categoryName: categories.find((x) => x.id === c.categoryId)?.name,
+          learners: stats[c.id] ?? { active: 0, completed: 0, withdrawn: 0, locked: 0 },
+        })),
+      ),
       counts: await repo.countCourses(),
     });
   });
 
   router.get("/courses/:id", ...guards.with("courses:read"), async (req, res) => {
-    const course = await repo.findCourseById(idOf(req.params["id"]));
-    if (course === null) throw notFound();
+    const course = await access.course(authLocals(res).user, idOf(req.params["id"]));
     res.json(await courseView(course));
   });
 
   router.post("/courses", ...guards.with("courses:write"), async (req, res) => {
     const actor = actorOf(deps, req, res);
+    // The creator owns the course. An instructor therefore reaches exactly what they made.
     const created = await repo
-      .createCourse(courseFields.parse(req.body) as CourseFields, deps.now())
+      .createCourse(
+        { ...(courseFields.parse(req.body) as CourseFields), ownerId: actor.user.id },
+        deps.now(),
+      )
       .catch(conflict);
     await actor.record("admin.course.create", {
       targetType: "course",
@@ -219,6 +266,7 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
   router.put("/courses/:id", ...guards.with("courses:write"), async (req, res) => {
     const actor = actorOf(deps, req, res);
     const patch = courseFields.partial().parse(req.body) as Partial<CourseFields>;
+    await access.course(actor.user, idOf(req.params["id"]));
     const updated = await repo
       .updateCourse(idOf(req.params["id"]), patch, deps.now())
       .catch(conflict);
@@ -236,9 +284,9 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
     const actor = actorOf(deps, req, res);
     const { status } = z.strictObject({ status: z.enum(COURSE_STATUSES) }).parse(req.body);
     const id = idOf(req.params["id"]);
-    const course = await repo.findCourseById(id);
-    if (course === null) throw notFound();
+    const course = await access.course(actor.user, id);
     if (status === "published") {
+      await access.assertPublishable(course);
       const lessons = (await repo.listAllLessons(id)).filter((l) => l.status === "published");
       const problems = [
         ...(lessons.length === 0 ? ["Publish at least one lesson first."] : []),
@@ -264,6 +312,32 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
     res.json(await courseView(updated as Course));
   });
 
+  // ---- Owner (L6): reassigning a course is for staff with full course rights ----
+  router.put("/courses/:id/owner", ...guards.with("courses:manage_all"), async (req, res) => {
+    const actor = actorOf(deps, req, res);
+    const { ownerId } = z.strictObject({ ownerId: objectIdLike.nullable() }).parse(req.body);
+    const id = idOf(req.params["id"]);
+    await access.course(actor.user, id);
+    if (ownerId !== null) {
+      const target = await deps.users.findById(ownerId);
+      if (target === null || !can(target.roles, "courses:write"))
+        throw new AppError(
+          422,
+          "VALIDATION_ERROR",
+          "Choose an instructor or staff member who can edit courses.",
+          [{ path: "ownerId", message: "That account cannot own a course." }],
+        );
+    }
+    const updated = await repo.setCourseOwner(id, ownerId ?? undefined, deps.now());
+    if (updated === null) throw notFound();
+    await actor.record("admin.course.owner", {
+      targetType: "course",
+      targetId: id,
+      detail: ownerId === null ? "owner cleared" : "owner changed",
+    });
+    res.json(await courseView(updated));
+  });
+
   // ---- Sections ----
   const sectionBody = z.strictObject({
     title: text(120),
@@ -272,6 +346,7 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
   router.post("/courses/:id/sections", ...guards.with("courses:write"), async (req, res) => {
     const actor = actorOf(deps, req, res);
     const b = sectionBody.parse(req.body);
+    await access.course(actor.user, idOf(req.params["id"]));
     const s = await repo.createSection(
       idOf(req.params["id"]),
       b.title,
@@ -288,6 +363,7 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
   });
   router.put("/sections/:id", ...guards.with("courses:write"), async (req, res) => {
     const actor = actorOf(deps, req, res);
+    await access.courseOfSection(actor.user, idOf(req.params["id"]));
     const s = await repo.updateSection(
       idOf(req.params["id"]),
       sectionBody.partial().parse(req.body),
@@ -299,6 +375,7 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
   });
   router.delete("/sections/:id", ...guards.with("courses:write"), async (req, res) => {
     const actor = actorOf(deps, req, res);
+    await access.courseOfSection(actor.user, idOf(req.params["id"]));
     const r = await repo.deleteSection(idOf(req.params["id"]), deps.now());
     if (r === "not_found") throw notFound();
     if (r === "not_empty")
@@ -313,6 +390,7 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
 
   // ---- Lessons (full content, including drafts and video ids: staff only) ----
   router.get("/lessons/:id", ...guards.with("courses:read"), async (req, res) => {
+    await access.courseOfLesson(authLocals(res).user, idOf(req.params["id"]));
     const lesson = await repo.findLessonById(idOf(req.params["id"]));
     if (lesson === null) throw notFound();
     res.json({ lesson });
@@ -320,6 +398,7 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
   router.post("/courses/:id/lessons", ...guards.with("courses:write"), async (req, res) => {
     const actor = actorOf(deps, req, res);
     const parsed = lessonFields.parse(req.body);
+    await access.course(actor.user, idOf(req.params["id"]));
     const video = parsed.video === undefined ? undefined : await checkVideo(parsed.video);
     const lesson = await repo
       .createLesson(idOf(req.params["id"]), { ...parsed, video } as LessonFields, deps.now())
@@ -336,6 +415,7 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
     const actor = actorOf(deps, req, res);
     const raw = req.body as Record<string, unknown>;
     const parsedPatch = lessonFields.partial().parse(raw);
+    await access.courseOfLesson(actor.user, idOf(req.params["id"]));
     const patch = {
       ...parsedPatch,
       ...(parsedPatch.video === undefined ? {} : { video: await checkVideo(parsedPatch.video) }),
@@ -347,6 +427,8 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
       ...patch,
       ...(raw["video"] === null ? { video: undefined } : {}),
       ...(raw["transcript"] === null ? { transcript: undefined } : {}),
+      ...(raw["quiz"] === null ? { quiz: undefined } : {}),
+      ...(raw["assignment"] === null ? { assignment: undefined } : {}),
     };
     const lesson = await repo
       .updateLesson(idOf(req.params["id"]), withClears, deps.now())
@@ -368,6 +450,7 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
     const actor = actorOf(deps, req, res);
     const { status } = z.strictObject({ status: z.enum(LESSON_STATUSES) }).parse(req.body);
     const id = idOf(req.params["id"]);
+    await access.courseOfLesson(actor.user, id);
     const lesson = await repo.findLessonById(id);
     if (lesson === null) throw notFound();
     if (status === "published") {
@@ -398,6 +481,7 @@ export function createContentAdminRouter(deps: AdminDeps, guards: StaffGuards): 
       })
       .parse(req.body);
     const id = idOf(req.params["id"]);
+    await access.course(actor.user, id);
     if (!(await repo.reorderLessons(id, layout, deps.now())))
       throw new AppError(
         400,
