@@ -82,7 +82,11 @@ export function createProjectService(deps: ProjectsDeps) {
     }
   }
 
-  const system = (action: "project.review.submit" | "project.review.reminder", detail: string, targetId?: string) =>
+  const system = (
+    action: "project.review.submit" | "project.review.reminder",
+    detail: string,
+    targetId?: string,
+  ) =>
     audit.append({
       at: deps.now(),
       action,
@@ -117,7 +121,11 @@ export function createProjectService(deps: ProjectsDeps) {
       if (lead.kind !== "service_request")
         throw bad("Only service requests become projects.", "NOT_A_SERVICE_REQUEST");
       if (lead.status === "spam" || lead.beyondCompetence !== undefined)
-        throw new AppError(409, "LEAD_CLOSED", "This request was closed and cannot become a project.");
+        throw new AppError(
+          409,
+          "LEAD_CLOSED",
+          "This request was closed and cannot become a project.",
+        );
 
       const now = deps.now();
       const client =
@@ -152,7 +160,10 @@ export function createProjectService(deps: ProjectsDeps) {
         now,
       );
       await leads.markConverted(leadId, result.project.id, now);
-      const owner = result.project.clientId === client.id ? client : await clients.findById(result.project.clientId);
+      const owner =
+        result.project.clientId === client.id
+          ? client
+          : await clients.findById(result.project.clientId);
       return { project: result.project, client: owner ?? client, created: result.created };
     },
 
@@ -211,20 +222,25 @@ export function createProjectService(deps: ProjectsDeps) {
       const project = await mustFind(id);
       const ctx = { hasSignedAgreement: await documents.hasSignedAgreement(id) };
       const problem = stageProblem(project, to, options.closedReason, ctx);
-      if (problem !== null)
-        throw new AppError(409, problem, STAGE_PROBLEM_TEXT[problem]);
+      if (problem !== null) throw new AppError(409, problem, STAGE_PROBLEM_TEXT[problem]);
       const now = deps.now();
       const moved = await projects.moveStage(
         id,
         project.stage,
         { from: project.stage, to, by: actorId, at: now, reason: options.reason },
         {
-          ...(to === "closed" && options.closedReason ? { closedReason: options.closedReason } : {}),
+          ...(to === "closed" && options.closedReason
+            ? { closedReason: options.closedReason }
+            : {}),
           ...(to === "handover" ? { handoverAt: now } : {}),
         },
       );
       if (moved === null)
-        throw new AppError(409, "STALE_STAGE", "The project moved while you were working. Reload it.");
+        throw new AppError(
+          409,
+          "STALE_STAGE",
+          "The project moved while you were working. Reload it.",
+        );
       return moved;
     },
 
@@ -259,8 +275,7 @@ export function createProjectService(deps: ProjectsDeps) {
           `The file is larger than ${String(Math.floor(config.documentMaxBytes / (1024 * 1024)))} MB.`,
         );
       const format = sniffDocument(input.bytes, input.contentType);
-      if (format === null)
-        throw bad("Upload a PDF or a Word (.docx) file.", "UNSUPPORTED_FILE");
+      if (format === null) throw bad("Upload a PDF or a Word (.docx) file.", "UNSUPPORTED_FILE");
       if ((await documents.listForProject(projectId)).length >= MAX_DOCUMENTS_PER_PROJECT)
         throw bad("This project has too many documents.", "TOO_MANY_DOCUMENTS");
 
@@ -278,7 +293,11 @@ export function createProjectService(deps: ProjectsDeps) {
         return documents.create({ ...base, storage: "database" }, input.bytes, now);
       const doc = await documents.create({ ...base, storage: "bucket" }, undefined, now);
       try {
-        await store.put(documentKey(projectId, doc.id), input.bytes, DOCUMENT_CONTENT_TYPES[format]);
+        await store.put(
+          documentKey(projectId, doc.id),
+          input.bytes,
+          DOCUMENT_CONTENT_TYPES[format],
+        );
       } catch (err) {
         await documents.remove(doc.id); // no record without a file
         throw err;
@@ -306,7 +325,11 @@ export function createProjectService(deps: ProjectsDeps) {
       const updated = await documents.setStatus(documentId, doc.status, to, {
         ...(to === "sent" ? { sentAt: now } : {}),
         ...(to === "signed"
-          ? { signedAt: now, signedByName: signed.signedByName ?? "", signedOn: signed.signedOn ?? "" }
+          ? {
+              signedAt: now,
+              signedByName: signed.signedByName ?? "",
+              signedOn: signed.signedOn ?? "",
+            }
           : {}),
       });
       if (updated === null)
@@ -432,7 +455,10 @@ export function createProjectService(deps: ProjectsDeps) {
         reminded += 1;
       }
       if (reminded > 0 || skipped > 0)
-        await system("project.review.reminder", `reminded ${String(reminded)}, no owner ${String(skipped)}`);
+        await system(
+          "project.review.reminder",
+          `reminded ${String(reminded)}, no owner ${String(skipped)}`,
+        );
       return { reminded, skipped };
     },
   };

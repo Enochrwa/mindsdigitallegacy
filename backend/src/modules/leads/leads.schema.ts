@@ -27,7 +27,13 @@ export const BUDGET_BANDS = ["under_500k", "500k_2m", "2m_5m", "over_5m", "unsur
 export type BudgetBand = (typeof BUDGET_BANDS)[number];
 
 /** When the client would like to start. */
-export const TIMELINES = ["asap", "within_1_month", "1_3_months", "3_6_months", "flexible"] as const;
+export const TIMELINES = [
+  "asap",
+  "within_1_month",
+  "1_3_months",
+  "3_6_months",
+  "flexible",
+] as const;
 export type Timeline = (typeof TIMELINES)[number];
 
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);

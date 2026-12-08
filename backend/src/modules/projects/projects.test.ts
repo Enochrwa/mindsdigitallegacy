@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call -- supertest types response bodies as any */
+/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment -- supertest types response bodies as any */
 import { describe, expect, it } from "vitest";
 import { CSRF, harness } from "../../testing/harness.js";
 import { DOCUMENT_CONTENT_TYPES } from "./projects.rules.js";
@@ -28,10 +28,7 @@ async function setup(env: Record<string, string> = {}) {
   const support = await t.staff("support@example.rw", ["support"]);
   const editor = await t.staff("editor@example.rw", ["editor"]);
   const submit = async (email?: string, extra?: object) => {
-    const res = await t.api
-      .post("/api/v1/leads")
-      .set(CSRF)
-      .send(serviceRequest(email, extra));
+    const res = await t.api.post("/api/v1/leads").set(CSRF).send(serviceRequest(email, extra));
     expect(res.status).toBe(201);
     const lead = t.growth.leads.rows.at(-1);
     if (lead === undefined) throw new Error("no lead stored");
@@ -42,7 +39,11 @@ async function setup(env: Record<string, string> = {}) {
     const id = await submit(email);
     const res = await convert(id);
     expect(res.status).toBe(201);
-    return { leadId: id, projectId: res.body.project.id as string, clientId: res.body.client.id as string };
+    return {
+      leadId: id,
+      projectId: res.body.project.id as string,
+      clientId: res.body.client.id as string,
+    };
   };
   const upload = (
     cookie: string,
@@ -111,7 +112,9 @@ describe("B4: deeper intake and the beyond-competence reply", () => {
     const s = await setup();
     const id = await s.submit();
     expect((await s.support.post(`/leads/${id}/decline`, { reason: "x" })).status).toBe(400);
-    expect((await s.editor.post(`/leads/${id}/decline`, { reason: "not for us" })).status).toBe(403);
+    expect((await s.editor.post(`/leads/${id}/decline`, { reason: "not for us" })).status).toBe(
+      403,
+    );
     await s.t.api.post("/api/v1/leads").set(CSRF).send({
       kind: "contact",
       fullName: "Plain Contact",
@@ -130,7 +133,9 @@ describe("B4: deeper intake and the beyond-competence reply", () => {
     const s = await setup();
     const a = await s.submit("a@example.rw");
     expect((await s.convert(a)).status).toBe(201);
-    const declineConverted = await s.support.post(`/leads/${a}/decline`, { reason: "too late now" });
+    const declineConverted = await s.support.post(`/leads/${a}/decline`, {
+      reason: "too late now",
+    });
     expect(declineConverted.status).toBe(409);
     expect(declineConverted.body.error.code).toBe("ALREADY_CONVERTED");
 
@@ -150,7 +155,10 @@ describe("B1: converting a lead", () => {
     expect(res.status).toBe(201);
     expect(res.body.created).toBe(true);
     expect(res.body.project.stage).toBe("intake");
-    expect(res.body.client).toMatchObject({ name: "Kigali Clinics Ltd", contactName: "Grace Mukamana" });
+    expect(res.body.client).toMatchObject({
+      name: "Kigali Clinics Ltd",
+      contactName: "Grace Mukamana",
+    });
     expect(s.t.growth.leads.rows.find((l) => l.id === id)?.status).toBe("converted");
     const detail = await s.admin.get(`/projects/${res.body.project.id}`);
     expect(detail.body.project.intake).toMatchObject({
@@ -232,12 +240,16 @@ describe("B2: the project record", () => {
     for (const who of [s.support, s.editor]) {
       expect((await who.get("/projects")).status).toBe(403);
       expect((await who.get(`/projects/${projectId}`)).status).toBe(403);
-      expect((await who.put(`/projects/${projectId}`, { version: 1, title: "Hijack" })).status).toBe(403);
+      expect(
+        (await who.put(`/projects/${projectId}`, { version: 1, title: "Hijack" })).status,
+      ).toBe(403);
       expect((await who.post(`/projects/${projectId}/notes`, { text: "hi" })).status).toBe(403);
     }
     expect((await s.t.api.get("/api/v1/admin/projects")).status).toBe(401);
     const learner = await s.t.learner("learner@example.rw");
-    expect((await s.t.api.get("/api/v1/admin/projects").set("Cookie", learner.cookie)).status).toBe(403);
+    expect((await s.t.api.get("/api/v1/admin/projects").set("Cookie", learner.cookie)).status).toBe(
+      403,
+    );
   });
 
   it("edits scope, estimate, price, people and milestones, and works out profit and totals", async () => {
@@ -277,7 +289,9 @@ describe("B2: the project record", () => {
   it("refuses a stale form instead of overwriting a newer change", async () => {
     const s = await setup();
     const { projectId } = await s.project();
-    expect((await s.admin.put(`/projects/${projectId}`, { version: 1, title: "First edit" })).status).toBe(200);
+    expect(
+      (await s.admin.put(`/projects/${projectId}`, { version: 1, title: "First edit" })).status,
+    ).toBe(200);
     const stale = await s.admin.put(`/projects/${projectId}`, { version: 1, title: "Second edit" });
     expect(stale.status).toBe(409);
     expect(stale.body.error.code).toBe("STALE_VERSION");
@@ -295,16 +309,31 @@ describe("B2: the project record", () => {
     expect(over.status).toBe(400);
     expect(over.body.error.code).toBe("MILESTONES_EXCEED_PRICE");
     const learner = await s.t.learner("learner@example.rw");
-    const notStaff = await s.admin.put(`/projects/${projectId}`, { version: 1, ownerId: learner.id });
+    const notStaff = await s.admin.put(`/projects/${projectId}`, {
+      version: 1,
+      ownerId: learner.id,
+    });
     expect(notStaff.status).toBe(400);
   });
 
   it("rejects unknown fields and bad numbers", async () => {
     const s = await setup();
     const { projectId } = await s.project();
-    expect((await s.admin.put(`/projects/${projectId}`, { version: 1, stage: "closed" })).status).toBe(400);
-    expect((await s.admin.put(`/projects/${projectId}`, { version: 1, pricing: { quotedPriceRwf: -5 } })).status).toBe(400);
-    expect((await s.admin.put(`/projects/${projectId}`, { version: 1, pricing: { quotedPriceRwf: 1.5 } })).status).toBe(400);
+    expect(
+      (await s.admin.put(`/projects/${projectId}`, { version: 1, stage: "closed" })).status,
+    ).toBe(400);
+    expect(
+      (await s.admin.put(`/projects/${projectId}`, { version: 1, pricing: { quotedPriceRwf: -5 } }))
+        .status,
+    ).toBe(400);
+    expect(
+      (
+        await s.admin.put(`/projects/${projectId}`, {
+          version: 1,
+          pricing: { quotedPriceRwf: 1.5 },
+        })
+      ).status,
+    ).toBe(400);
   });
 
   it("records the actor in the audit trail", async () => {
@@ -319,7 +348,10 @@ describe("B2: the project record", () => {
   it("exports a CSV that neutralises spreadsheet formulas", async () => {
     const s = await setup();
     const { projectId } = await s.project();
-    await s.admin.put(`/projects/${projectId}`, { version: 1, title: "=HYPERLINK(\"http://evil\",\"x\")" });
+    await s.admin.put(`/projects/${projectId}`, {
+      version: 1,
+      title: '=HYPERLINK("http://evil","x")',
+    });
     const res = await s.admin.get("/projects/export.csv");
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toContain("text/csv");
@@ -340,7 +372,11 @@ describe("stages through the API", () => {
     const ok = await s.admin.post(`/projects/${projectId}/stage`, { to: "assessment" });
     expect(ok.status).toBe(200);
     expect(ok.body.project.stage).toBe("assessment");
-    expect(ok.body.project.stageHistory.at(-1)).toMatchObject({ from: "intake", to: "assessment", by: s.admin.id });
+    expect((ok.body.project.stageHistory as unknown[]).at(-1)).toMatchObject({
+      from: "intake",
+      to: "assessment",
+      by: s.admin.id,
+    });
   });
 
   it("needs a scope and price before the agreement stage", async () => {
@@ -351,7 +387,10 @@ describe("stages through the API", () => {
     const noScope = await s.admin.post(`/projects/${projectId}/stage`, { to: "agreement" });
     expect(noScope.body.error.code).toBe("SCOPE_REQUIRED");
     // intake -> assessment -> design: the record is at version 3.
-    const saved = await s.admin.put(`/projects/${projectId}`, { version: 3, scope: { included: ["Site"], excluded: [] } });
+    const saved = await s.admin.put(`/projects/${projectId}`, {
+      version: 3,
+      scope: { included: ["Site"], excluded: [] },
+    });
     expect(saved.status).toBe(200);
     const noPrice = await s.admin.post(`/projects/${projectId}/stage`, { to: "agreement" });
     expect(noPrice.body.error.code).toBe("PRICE_REQUIRED");
@@ -361,13 +400,21 @@ describe("stages through the API", () => {
     const s = await setup();
     const { projectId } = await s.project();
     await s.admin.put(`/projects/${projectId}`, { version: 1, status: "on_hold" });
-    expect((await s.admin.post(`/projects/${projectId}/stage`, { to: "assessment" })).body.error.code).toBe("NOT_ACTIVE");
+    expect(
+      (await s.admin.post(`/projects/${projectId}/stage`, { to: "assessment" })).body.error.code,
+    ).toBe("NOT_ACTIVE");
     const noReason = await s.admin.post(`/projects/${projectId}/stage`, { to: "closed" });
     expect(noReason.body.error.code).toBe("CLOSE_REASON_REQUIRED");
-    const closed = await s.admin.post(`/projects/${projectId}/stage`, { to: "closed", closedReason: "cancelled", reason: "client withdrew" });
+    const closed = await s.admin.post(`/projects/${projectId}/stage`, {
+      to: "closed",
+      closedReason: "cancelled",
+      reason: "client withdrew",
+    });
     expect(closed.status).toBe(200);
     expect(closed.body.project.closedReason).toBe("cancelled");
-    expect((await s.admin.post(`/projects/${projectId}/stage`, { to: "intake" })).body.error.code).toBe("PROJECT_CLOSED");
+    expect(
+      (await s.admin.post(`/projects/${projectId}/stage`, { to: "intake" })).body.error.code,
+    ).toBe("PROJECT_CLOSED");
   });
 });
 
@@ -398,8 +445,13 @@ describe("B3: proposals and agreements", () => {
     expect(up.body.document).toMatchObject({ kind: "agreement", status: "draft", format: "pdf" });
 
     // Draft and sent are not enough.
-    expect((await s.admin.post(`/projects/${projectId}/documents/${docId}/status`, { status: "sent" })).status).toBe(200);
-    expect((await s.admin.post(`/projects/${projectId}/stage`, { to: "build" })).body.error.code).toBe("AGREEMENT_NOT_SIGNED");
+    expect(
+      (await s.admin.post(`/projects/${projectId}/documents/${docId}/status`, { status: "sent" }))
+        .status,
+    ).toBe(200);
+    expect(
+      (await s.admin.post(`/projects/${projectId}/stage`, { to: "build" })).body.error.code,
+    ).toBe("AGREEMENT_NOT_SIGNED");
 
     const signed = await s.admin.post(`/projects/${projectId}/documents/${docId}/status`, {
       status: "signed",
@@ -414,23 +466,48 @@ describe("B3: proposals and agreements", () => {
   it("a signed proposal does not count: only an agreement opens the build", async () => {
     const s = await setup();
     const { projectId } = await atAgreement(s);
-    const up = await s.upload(s.admin.cookie, projectId, PDF, "application/pdf", "kind=proposal&name=Proposal.pdf");
+    const up = await s.upload(
+      s.admin.cookie,
+      projectId,
+      PDF,
+      "application/pdf",
+      "kind=proposal&name=Proposal.pdf",
+    );
     const id = up.body.document.id as string;
     await s.admin.post(`/projects/${projectId}/documents/${id}/status`, { status: "sent" });
-    await s.admin.post(`/projects/${projectId}/documents/${id}/status`, { status: "signed", signedByName: "Grace M", signedOn: "2026-12-01" });
-    expect((await s.admin.post(`/projects/${projectId}/stage`, { to: "build" })).body.error.code).toBe("AGREEMENT_NOT_SIGNED");
+    await s.admin.post(`/projects/${projectId}/documents/${id}/status`, {
+      status: "signed",
+      signedByName: "Grace M",
+      signedOn: "2026-12-01",
+    });
+    expect(
+      (await s.admin.post(`/projects/${projectId}/stage`, { to: "build" })).body.error.code,
+    ).toBe("AGREEMENT_NOT_SIGNED");
   });
 
   it("follows draft -> sent -> signed, needs signature details, and never changes a signed one", async () => {
     const s = await setup();
     const { projectId } = await atAgreement(s);
-    const id = (await s.upload(s.admin.cookie, projectId, DOCX, DOCUMENT_CONTENT_TYPES.docx, "kind=agreement&name=Agreement.docx")).body.document.id as string;
-    const st = (status: string, extra: object = {}) => s.admin.post(`/projects/${projectId}/documents/${id}/status`, { status, ...extra });
+    const id = (
+      await s.upload(
+        s.admin.cookie,
+        projectId,
+        DOCX,
+        DOCUMENT_CONTENT_TYPES.docx,
+        "kind=agreement&name=Agreement.docx",
+      )
+    ).body.document.id as string;
+    const st = (status: string, extra: object = {}) =>
+      s.admin.post(`/projects/${projectId}/documents/${id}/status`, { status, ...extra });
     expect((await st("signed", { signedByName: "G M", signedOn: "2026-12-01" })).status).toBe(409); // draft cannot jump
     expect((await st("sent")).status).toBe(200);
     expect((await st("signed")).body.error.code).toBe("SIGNATURE_DETAILS");
-    expect((await st("signed", { signedByName: "G M", signedOn: "2999-01-01" })).body.error.code).toBe("SIGNATURE_DETAILS");
-    expect((await st("signed", { signedByName: "Grace M", signedOn: "2026-12-01" })).status).toBe(200);
+    expect(
+      (await st("signed", { signedByName: "G M", signedOn: "2999-01-01" })).body.error.code,
+    ).toBe("SIGNATURE_DETAILS");
+    expect((await st("signed", { signedByName: "Grace M", signedOn: "2026-12-01" })).status).toBe(
+      200,
+    );
     expect((await st("draft")).status).toBe(409);
     const del = await s.admin.del(`/projects/${projectId}/documents/${id}`);
     expect(del.status).toBe(409);
@@ -440,7 +517,8 @@ describe("B3: proposals and agreements", () => {
   it("removes an unsigned document", async () => {
     const s = await setup();
     const { projectId } = await atAgreement(s);
-    const id = (await s.upload(s.admin.cookie, projectId, PDF, "application/pdf")).body.document.id as string;
+    const id = (await s.upload(s.admin.cookie, projectId, PDF, "application/pdf")).body.document
+      .id as string;
     expect((await s.admin.del(`/projects/${projectId}/documents/${id}`)).status).toBe(204);
     expect((await s.admin.get(`/projects/${projectId}`)).body.project.documents).toHaveLength(0);
   });
@@ -456,7 +534,12 @@ describe("B3: proposals and agreements", () => {
     expect(swapped.status).toBe(400);
     const wrongType = await s.upload(s.admin.cookie, projectId, PDF, "text/html");
     expect(wrongType.status).toBe(415);
-    const exe = await s.upload(s.admin.cookie, projectId, Buffer.from("MZ\x90\x00"), "application/x-msdownload");
+    const exe = await s.upload(
+      s.admin.cookie,
+      projectId,
+      Buffer.from("MZ\x90\x00"),
+      "application/x-msdownload",
+    );
     expect(exe.status).toBe(415);
     expect((await s.admin.get(`/projects/${projectId}`)).body.project.documents).toHaveLength(0);
   });
@@ -472,9 +555,24 @@ describe("B3: proposals and agreements", () => {
   it("refuses upload without a session, without the CSRF header, or without projects:manage", async () => {
     const s = await setup();
     const { projectId } = await atAgreement(s);
-    const anon = await s.t.api.put(`/api/v1/admin/project-files/${projectId}?kind=agreement&name=a.pdf`).set(CSRF).set("Content-Type", "application/pdf").send(PDF);
+    const anon = await s.t.api
+      .put(`/api/v1/admin/project-files/${projectId}?kind=agreement&name=a.pdf`)
+      .set(CSRF)
+      .set("Content-Type", "application/pdf")
+      .send(PDF);
     expect(anon.status).toBe(401);
-    expect((await s.upload(s.admin.cookie, projectId, PDF, "application/pdf", "kind=agreement&name=a.pdf", {})).status).toBe(403);
+    expect(
+      (
+        await s.upload(
+          s.admin.cookie,
+          projectId,
+          PDF,
+          "application/pdf",
+          "kind=agreement&name=a.pdf",
+          {},
+        )
+      ).status,
+    ).toBe(403);
     expect((await s.upload(s.support.cookie, projectId, PDF, "application/pdf")).status).toBe(403);
     expect((await s.upload(s.editor.cookie, projectId, PDF, "application/pdf")).status).toBe(403);
   });
@@ -482,7 +580,13 @@ describe("B3: proposals and agreements", () => {
   it("makes the stored file name safe and serves it as an attachment with no sniffing", async () => {
     const s = await setup();
     const { projectId } = await atAgreement(s);
-    const up = await s.upload(s.admin.cookie, projectId, PDF, "application/pdf", `kind=agreement&name=${encodeURIComponent("../../etc/pass\"wd<x>.exe")}`);
+    const up = await s.upload(
+      s.admin.cookie,
+      projectId,
+      PDF,
+      "application/pdf",
+      `kind=agreement&name=${encodeURIComponent('../../etc/pass"wd<x>.exe')}`,
+    );
     expect(up.status).toBe(201);
     expect(up.body.document.fileName).toBe("passwdx.pdf");
     const dl = await s.admin.get(`/projects/${projectId}/documents/${up.body.document.id}/file`);
@@ -492,16 +596,22 @@ describe("B3: proposals and agreements", () => {
     expect(dl.headers["x-content-type-options"]).toBe("nosniff");
     expect(dl.headers["cache-control"]).toContain("no-store");
     expect(Buffer.from(dl.body).subarray(0, 5).toString()).toBe("%PDF-");
-    expect((await s.support.get(`/projects/${projectId}/documents/${up.body.document.id}/file`)).status).toBe(403);
+    expect(
+      (await s.support.get(`/projects/${projectId}/documents/${up.body.document.id}/file`)).status,
+    ).toBe(403);
   });
 
   it("will not serve a document through another project's address", async () => {
     const s = await setup();
     const a = await atAgreement(s);
     const b = await s.project("other@example.rw");
-    const id = (await s.upload(s.admin.cookie, a.projectId, PDF, "application/pdf")).body.document.id as string;
+    const id = (await s.upload(s.admin.cookie, a.projectId, PDF, "application/pdf")).body.document
+      .id as string;
     expect((await s.admin.get(`/projects/${b.projectId}/documents/${id}/file`)).status).toBe(404);
-    expect((await s.admin.post(`/projects/${b.projectId}/documents/${id}/status`, { status: "sent" })).status).toBe(404);
+    expect(
+      (await s.admin.post(`/projects/${b.projectId}/documents/${id}/status`, { status: "sent" }))
+        .status,
+    ).toBe(404);
   });
 });
 
@@ -509,9 +619,14 @@ describe("B6: after delivery", () => {
   /** Moves a project through the build to handover. */
   async function toHandover(s: Awaited<ReturnType<typeof setup>>) {
     const p = await atAgreement(s);
-    const id = (await s.upload(s.admin.cookie, p.projectId, PDF, "application/pdf")).body.document.id as string;
+    const id = (await s.upload(s.admin.cookie, p.projectId, PDF, "application/pdf")).body.document
+      .id as string;
     await s.admin.post(`/projects/${p.projectId}/documents/${id}/status`, { status: "sent" });
-    await s.admin.post(`/projects/${p.projectId}/documents/${id}/status`, { status: "signed", signedByName: "Grace M", signedOn: "2026-12-01" });
+    await s.admin.post(`/projects/${p.projectId}/documents/${id}/status`, {
+      status: "signed",
+      signedByName: "Grace M",
+      signedOn: "2026-12-01",
+    });
     await s.admin.post(`/projects/${p.projectId}/stage`, { to: "build" });
     const res = await s.admin.post(`/projects/${p.projectId}/stage`, { to: "handover" });
     expect(res.status).toBe(200);
@@ -543,13 +658,18 @@ describe("B6: after delivery", () => {
     expect(preview.status).toBe(200);
     expect(preview.body).toEqual({ projectTitle: "Appointment booking system" });
 
-    const sent = await s.t.api.post(`/api/v1/reviews/${token}`).set(CSRF).send({ rating: 5, comment: "Great work", wouldRecommend: true });
+    const sent = await s.t.api
+      .post(`/api/v1/reviews/${token}`)
+      .set(CSRF)
+      .send({ rating: 5, comment: "Great work", wouldRecommend: true });
     expect(sent.status).toBe(201);
     const stored = (await s.admin.get(`/projects/${projectId}`)).body.project.review;
     expect(stored).toMatchObject({ rating: 5, comment: "Great work", wouldRecommend: true });
 
     // The link is spent.
-    expect((await s.t.api.post(`/api/v1/reviews/${token}`).set(CSRF).send({ rating: 1 })).status).toBe(404);
+    expect(
+      (await s.t.api.post(`/api/v1/reviews/${token}`).set(CSRF).send({ rating: 1 })).status,
+    ).toBe(404);
     expect((await s.t.api.get(`/api/v1/reviews/${token}`)).status).toBe(404);
     expect((await s.admin.get(`/projects/${projectId}`)).body.project.review.rating).toBe(5);
     expect(s.t.audit.events.some((e) => e.action === "project.review.submit")).toBe(true);
@@ -564,10 +684,14 @@ describe("B6: after delivery", () => {
     const { projectId } = await toHandover(s);
     await s.admin.post(`/projects/${projectId}/review-request`);
     const token = tokenFrom(s);
-    const reqs = s.t.delivery.reviewRequests as unknown as { all: Map<string, { expiresAt: Date }> };
+    const reqs = s.t.delivery.reviewRequests as unknown as {
+      all: Map<string, { expiresAt: Date }>;
+    };
     for (const r of reqs.all.values()) r.expiresAt = new Date(Date.now() - 1000);
     expect((await s.t.api.get(`/api/v1/reviews/${token}`)).status).toBe(404);
-    expect((await s.t.api.post(`/api/v1/reviews/${token}`).set(CSRF).send({ rating: 4 })).status).toBe(404);
+    expect(
+      (await s.t.api.post(`/api/v1/reviews/${token}`).set(CSRF).send({ rating: 4 })).status,
+    ).toBe(404);
   });
 
   it("validates the answer", async () => {
@@ -575,10 +699,19 @@ describe("B6: after delivery", () => {
     const { projectId } = await toHandover(s);
     await s.admin.post(`/projects/${projectId}/review-request`);
     const token = tokenFrom(s);
-    for (const bad of [{ rating: 0 }, { rating: 6 }, { rating: 3.5 }, { rating: "5" }, { comment: "no rating" }, { rating: 5, extra: 1 }])
+    for (const bad of [
+      { rating: 0 },
+      { rating: 6 },
+      { rating: 3.5 },
+      { rating: "5" },
+      { comment: "no rating" },
+      { rating: 5, extra: 1 },
+    ])
       expect((await s.t.api.post(`/api/v1/reviews/${token}`).set(CSRF).send(bad)).status).toBe(400);
     // Bad answers did not spend the link.
-    expect((await s.t.api.post(`/api/v1/reviews/${token}`).set(CSRF).send({ rating: 4 })).status).toBe(201);
+    expect(
+      (await s.t.api.post(`/api/v1/reviews/${token}`).set(CSRF).send({ rating: 4 })).status,
+    ).toBe(201);
   });
 
   it("a newer request replaces the older link, and an answered project cannot be asked again", async () => {
@@ -614,10 +747,16 @@ describe("B6: after delivery", () => {
     const { projectId } = await toHandover(s);
     await s.admin.post(`/projects/${projectId}/review-request`);
     const token = tokenFrom(s);
-    const evil = await s.t.api.post(`/api/v1/reviews/${token}`).set("Origin", "https://evil.example").send({ rating: 5 });
+    const evil = await s.t.api
+      .post(`/api/v1/reviews/${token}`)
+      .set("Origin", "https://evil.example")
+      .send({ rating: 5 });
     expect(evil.status).toBe(403);
     // The refused request did not spend the link.
-    const ok = await s.t.api.post(`/api/v1/reviews/${token}`).set("Origin", "https://app.example.rw").send({ rating: 5 });
+    const ok = await s.t.api
+      .post(`/api/v1/reviews/${token}`)
+      .set("Origin", "https://app.example.rw")
+      .send({ rating: 5 });
     expect(ok.status).toBe(201);
   });
 
@@ -627,7 +766,9 @@ describe("B6: after delivery", () => {
     const owner = s.admin.id;
     const { projectId } = await toHandover(s);
     await s.admin.put(`/projects/${projectId}`, { version: 7, ownerId: owner });
-    const project = (s.t.delivery.projects as unknown as { all: Map<string, { handoverAt?: Date }> }).all.get(projectId);
+    const project = (
+      s.t.delivery.projects as unknown as { all: Map<string, { handoverAt?: Date }> }
+    ).all.get(projectId);
     if (project) project.handoverAt = clock;
     const svc = (await import("./projects.service.js")).createProjectService({
       clients: s.t.delivery.clients,
@@ -658,14 +799,26 @@ describe("B6: after delivery", () => {
     const { projectId } = await toHandover(s);
     await s.admin.put(`/projects/${projectId}`, { version: 7, ownerId: s.admin.id });
     await s.admin.post(`/projects/${projectId}/review-request`);
-    await s.t.api.post(`/api/v1/reviews/${tokenFrom(s)}`).set(CSRF).send({ rating: 5 });
-    const p = (s.t.delivery.projects as unknown as { all: Map<string, { handoverAt?: Date }> }).all.get(projectId);
+    await s.t.api
+      .post(`/api/v1/reviews/${tokenFrom(s)}`)
+      .set(CSRF)
+      .send({ rating: 5 });
+    const p = (
+      s.t.delivery.projects as unknown as { all: Map<string, { handoverAt?: Date }> }
+    ).all.get(projectId);
     if (p) p.handoverAt = new Date("2020-01-01T00:00:00Z");
     const { createProjectService } = await import("./projects.service.js");
     const svc = createProjectService({
-      clients: s.t.delivery.clients, projects: s.t.delivery.projects, documents: s.t.delivery.projectDocuments,
-      reviews: s.t.delivery.reviewRequests, leads: s.t.growth.leads, users: s.t.users, mailer: s.t.mailer, audit: s.t.audit,
-      config: { documentMaxBytes: 1_000_000, reviewReminderDays: 14, reviewLinkDays: 14 }, now: () => new Date(),
+      clients: s.t.delivery.clients,
+      projects: s.t.delivery.projects,
+      documents: s.t.delivery.projectDocuments,
+      reviews: s.t.delivery.reviewRequests,
+      leads: s.t.growth.leads,
+      users: s.t.users,
+      mailer: s.t.mailer,
+      audit: s.t.audit,
+      config: { documentMaxBytes: 1_000_000, reviewReminderDays: 14, reviewLinkDays: 14 },
+      now: () => new Date(),
     });
     expect(await svc.runReminders()).toEqual({ reminded: 0, skipped: 0 });
   });

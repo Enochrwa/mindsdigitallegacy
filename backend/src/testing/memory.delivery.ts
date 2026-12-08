@@ -104,8 +104,7 @@ export function memoryOrganisations(): OrganisationRepository & {
       return Promise.resolve(o);
     },
     findById: (id) => Promise.resolve(all.get(id) ?? null),
-    list: () =>
-      Promise.resolve([...all.values()].sort((a, b) => a.name.localeCompare(b.name))),
+    list: () => Promise.resolve([...all.values()].sort((a, b) => a.name.localeCompare(b.name))),
     update(id, patch, now) {
       const o = all.get(id);
       if (!o) return Promise.resolve(null);
@@ -142,8 +141,7 @@ export function memoryMemberships(): MembershipRepository & { all: Map<string, M
     findByHash: (h) => Promise.resolve([...all.values()].find((m) => m.tokenHash === h) ?? null),
     listForOrganisation: (orgId) =>
       Promise.resolve([...all.values()].filter((m) => m.organisationId === orgId)),
-    listForUser: (userId) =>
-      Promise.resolve([...all.values()].filter((m) => m.userId === userId)),
+    listForUser: (userId) => Promise.resolve([...all.values()].filter((m) => m.userId === userId)),
     accept(h, userId, share, now) {
       const m = [...all.values()].find((x) => x.tokenHash === h);
       if (m?.status !== "invited" || m.expiresAt <= now) return Promise.resolve(null);

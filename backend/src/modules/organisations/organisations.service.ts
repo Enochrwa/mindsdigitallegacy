@@ -85,7 +85,11 @@ export function createOrganisationService(deps: OrganisationsDeps) {
 
   const expiry = (): Date => new Date(deps.now().getTime() + deps.inviteDays * 24 * 3600_000);
 
-  async function sendInvite(org: Organisation, m: { email: string; name?: string | undefined }, token: string) {
+  async function sendInvite(
+    org: Organisation,
+    m: { email: string; name?: string | undefined },
+    token: string,
+  ) {
     await mailer.sendDelivery(m.email, m.name ?? "there", "organisation_invite", {
       subject: org.name,
       path: `/organisation/invite/${token}`,
@@ -116,10 +120,7 @@ export function createOrganisationService(deps: OrganisationsDeps) {
     }
   }
 
-  async function learningOf(
-    userId: string,
-    courses: Course[],
-  ): Promise<MemberLearning | null> {
+  async function learningOf(userId: string, courses: Course[]): Promise<MemberLearning | null> {
     const user = await users.findById(userId);
     if (user === null || user.deletedAt !== undefined) return null;
     const enrolments = await deps.enrolments.listForUser(userId);
@@ -142,7 +143,12 @@ export function createOrganisationService(deps: OrganisationsDeps) {
       rows.push({
         slug: course.slug,
         title: course.title,
-        status: e.status === "completed" ? "completed" : e.status === "withdrawn" ? "withdrawn" : "active",
+        status:
+          e.status === "completed"
+            ? "completed"
+            : e.status === "withdrawn"
+              ? "withdrawn"
+              : "active",
         completedAt: e.completedAt?.toISOString(),
         quizzes,
       });
@@ -206,7 +212,9 @@ export function createOrganisationService(deps: OrganisationsDeps) {
 
     async update(
       id: string,
-      patch: Partial<Pick<Organisation, "name" | "contactName" | "contactEmail" | "courseSlugs" | "status">>,
+      patch: Partial<
+        Pick<Organisation, "name" | "contactName" | "contactEmail" | "courseSlugs" | "status">
+      >,
     ): Promise<Organisation> {
       if (patch.courseSlugs !== undefined) await coursesOf(patch.courseSlugs);
       const updated = await organisations.update(id, patch, deps.now());
@@ -218,11 +226,20 @@ export function createOrganisationService(deps: OrganisationsDeps) {
     async addManager(id: string, email: string): Promise<Organisation> {
       const org = await mustFind(id);
       const user = await users.findByEmail(normaliseEmail(email));
-      if (user?.emailVerifiedAt === undefined || user.suspendedAt !== undefined || user.deletedAt !== undefined)
+      if (
+        user?.emailVerifiedAt === undefined ||
+        user.suspendedAt !== undefined ||
+        user.deletedAt !== undefined
+      )
         throw bad("There is no verified account with that email address.", "NO_SUCH_ACCOUNT");
       if (org.managerIds.includes(user.id)) return org;
-      if (org.managerIds.length >= MAX_MANAGERS) throw bad("Too many managers.", "TOO_MANY_MANAGERS");
-      const updated = await organisations.update(id, { managerIds: [...org.managerIds, user.id] }, deps.now());
+      if (org.managerIds.length >= MAX_MANAGERS)
+        throw bad("Too many managers.", "TOO_MANY_MANAGERS");
+      const updated = await organisations.update(
+        id,
+        { managerIds: [...org.managerIds, user.id] },
+        deps.now(),
+      );
       if (updated === null) throw notFound();
       return updated;
     },
@@ -280,12 +297,14 @@ export function createOrganisationService(deps: OrganisationsDeps) {
 
     /** Withdraws an invitation, or removes a member and takes back the access the organisation gave them. */
     async removeMember(membershipId: string, actorId: string): Promise<void> {
-      const m = await members.findById(membershipId);
-      if (m === null) throw notFound();
+      const found = await members.findById(membershipId);
+      if (found === null) throw notFound();
+      // Read what we need BEFORE revoking: the stored row changes under us.
+      const wasJoined = found.status === "joined";
+      const { userId, organisationId } = found;
       const revoked = await members.revoke(membershipId, deps.now());
       if (revoked === null) throw notFound();
-      if (m.status === "joined" && m.userId !== undefined)
-        await revokeGrants(m.userId, m.organisationId, actorId);
+      if (wasJoined && userId !== undefined) await revokeGrants(userId, organisationId, actorId);
     },
 
     report: async (id: string): Promise<OrganisationReport> => report(await mustFind(id)),
@@ -304,7 +323,9 @@ export function createOrganisationService(deps: OrganisationsDeps) {
     /* ----- Learners ----- */
 
     /** What the person sees before deciding. Unknown, used and expired links look the same. */
-    async previewInvitation(token: string): Promise<{ organisationName: string; courses: string[] }> {
+    async previewInvitation(
+      token: string,
+    ): Promise<{ organisationName: string; courses: string[] }> {
       const m = await members.findByHash(hashToken(token));
       if (m?.status !== "invited" || m.expiresAt <= deps.now()) throw notFound();
       const org = await organisations.findById(m.organisationId);
@@ -319,7 +340,8 @@ export function createOrganisationService(deps: OrganisationsDeps) {
      * that the invitation exists.
      */
     async accept(token: string, user: User, shareProgress: boolean): Promise<Membership> {
-      if (user.emailVerifiedAt === undefined) throw bad("Confirm your email address first.", "EMAIL_NOT_VERIFIED");
+      if (user.emailVerifiedAt === undefined)
+        throw bad("Confirm your email address first.", "EMAIL_NOT_VERIFIED");
       const hash = hashToken(token);
       const found = await members.findByHash(hash);
       if (found === null || found.email !== normaliseEmail(user.email)) throw notFound();
@@ -346,10 +368,19 @@ export function createOrganisationService(deps: OrganisationsDeps) {
       return out;
     },
 
-    async setSharing(membershipId: string, userId: string, shareProgress: boolean): Promise<Membership> {
+    async setSharing(
+      membershipId: string,
+      userId: string,
+      shareProgress: boolean,
+    ): Promise<Membership> {
       const updated = await members.setSharing(membershipId, userId, shareProgress);
       if (updated === null) throw notFound();
-      await system("organisation.sharing", userId, updated.organisationId, shareProgress ? "sharing" : "not sharing");
+      await system(
+        "organisation.sharing",
+        userId,
+        updated.organisationId,
+        shareProgress ? "sharing" : "not sharing",
+      );
       return updated;
     },
 

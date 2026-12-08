@@ -2,13 +2,7 @@ import { Types, trusted } from "mongoose";
 import { escapeRegex } from "../../core/page.js";
 import type { Page, PageRequest } from "../../core/page.js";
 import { LeadModel } from "./leads.model.js";
-import type {
-  BeyondCompetence,
-  Lead,
-  LeadNote,
-  LeadPriority,
-  LeadStatus,
-} from "./leads.model.js";
+import type { BeyondCompetence, Lead, LeadNote, LeadPriority, LeadStatus } from "./leads.model.js";
 import type { LeadKind } from "./leads.schema.js";
 
 export interface LeadListQuery extends PageRequest {
@@ -70,7 +64,7 @@ interface LeadDoc {
   beyondCompetence?: {
     reason?: string | null;
     at?: Date | null;
-    by?: unknown;
+    by?: Types.ObjectId | null;
     repliedAt?: Date | null;
   } | null;
   projectId?: unknown;
@@ -79,8 +73,13 @@ interface LeadDoc {
 }
 
 function toBeyondCompetence(d: LeadDoc["beyondCompetence"]): BeyondCompetence | undefined {
-  if (!d?.reason || !d.at || d.by === undefined || d.by === null) return undefined;
-  return { reason: d.reason, at: d.at, by: String(d.by), repliedAt: d.repliedAt ?? undefined };
+  if (!d?.reason || !d.at || !d.by) return undefined;
+  return {
+    reason: d.reason,
+    at: d.at,
+    by: String(d.by),
+    repliedAt: d.repliedAt ?? undefined,
+  };
 }
 
 function toLead(d: LeadDoc): Lead {
@@ -89,7 +88,10 @@ function toLead(d: LeadDoc): Lead {
     ...(rest as unknown as Lead),
     id: String(_id),
     beyondCompetence: toBeyondCompetence(beyondCompetence),
-    projectId: projectId === undefined || projectId === null ? undefined : String(projectId),
+    projectId:
+      projectId === undefined || projectId === null
+        ? undefined
+        : (projectId as { toString(): string }).toString(),
     priority: d.priority ?? "normal",
     assignedTo: assignedTo instanceof Types.ObjectId ? assignedTo.toString() : undefined,
     tags: d.tags ?? [],
@@ -214,7 +216,7 @@ export function createMongoLeadAdminRepository(): LeadAdminRepository {
         },
         { returnDocument: "after" },
       ).lean();
-      return d === null ? null : toLead(d as unknown as LeadDoc);
+      return d === null ? null : toLead(d);
     },
     async claimReply(id, at) {
       if (!Types.ObjectId.isValid(id)) return false;
@@ -235,7 +237,7 @@ export function createMongoLeadAdminRepository(): LeadAdminRepository {
         { $set: { status: "converted", statusChangedAt: at, projectId } },
         { returnDocument: "after" },
       ).lean();
-      return d === null ? null : toLead(d as unknown as LeadDoc);
+      return d === null ? null : toLead(d);
     },
     async countByStatus() {
       const rows = await LeadModel.aggregate<{ _id: LeadStatus; n: number }>([

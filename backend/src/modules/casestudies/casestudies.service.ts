@@ -76,8 +76,7 @@ export function createCaseStudyService({ caseStudies, now }: CaseStudyDeps) {
       const cs = await mustFind(id);
       if (cs.status === "published") return cs;
       const problems = publishProblems(cs);
-      if (problems.length > 0)
-        throw new AppError(409, "NOT_PUBLISHABLE", problems.join(" "));
+      if (problems.length > 0) throw new AppError(409, "NOT_PUBLISHABLE", problems.join(" "));
       const published = await caseStudies.setStatus(id, "draft", "published", now());
       return published ?? (await mustFind(id));
     },

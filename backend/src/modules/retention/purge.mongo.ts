@@ -9,6 +9,7 @@ import { createMongoExtras } from "../internships/internships.extras.mongo.js";
 import { OAuthIdentityModel } from "../oauth/oauth.model.js";
 import { ApplicationModel, PlacementModel } from "../internships/internships.model.js";
 import { QuizAttemptModel, SubmissionModel } from "../assessments/assessments.model.js";
+import { createMongoMembershipRepository } from "../organisations/organisations.mongo.js";
 import { CertificateModel } from "../certificates/certificates.model.js";
 import { AgreementModel } from "../instructors/instructors.model.js";
 import { EnrolmentModel, ProgressModel } from "../courses/courses.model.js";
@@ -32,6 +33,10 @@ import type { PurgeCounts, PurgeStore } from "./purge.js";
  *  - referral rows where they were the referrer: kept (they hold the invitee's data, not theirs); the
  *    referrer id is an opaque id that no longer resolves to anyone.
  *  - feedback messages: deleted. Pilot invitations: kept as "used" (the cohort count) but the account link is removed.
+ *  - organisation memberships (Sprint 9): deleted, including the person's sharing choice. Invitations nobody has
+ *    answered are not tied to an account and expire on their own. Staff ids on projects, case studies and
+ *    organisations are opaque ids that no longer resolve to anyone. Clients are businesses we worked for, not
+ *    accounts, and are not touched here (docs/07-data-model.md has their retention rule).
  *  - audit events: kept as the security record; they hold ids, never emails.
  *  - the user row: deleted last.
  */
@@ -105,6 +110,8 @@ export function createMongoPurgeStore(
       // count but forgets which account used it.
       counts["feedback"] = await createMongoFeedbackRepository().removeForUser(userId);
       counts["pilotInvitesForgotten"] = await createMongoPilotInviteRepository().forgetUser(userId);
+      counts["organisationMemberships"] =
+        await createMongoMembershipRepository().forgetUser(userId);
 
       // Last: if anything above threw, the soft-deleted row remains and the next run finishes the job.
       counts["users"] = (await UserModel.deleteOne({ _id: id })).deletedCount;

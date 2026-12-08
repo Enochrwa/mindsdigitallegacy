@@ -9,44 +9,78 @@ const isDup = (e: unknown): boolean =>
   typeof e === "object" && e !== null && "code" in e && e.code === 11000;
 const opt = <T>(v: T | null | undefined): T | undefined => v ?? undefined;
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- lean documents are mapped field by field below */
-const toCaseStudy = (d: any): CaseStudy => ({
-  id: String(d._id),
-  slug: d.slug,
-  title: d.title,
-  sector: d.sector,
-  summary: d.summary ?? "",
-  challenge: opt(d.challenge),
-  approach: opt(d.approach),
-  result: opt(d.result),
-  evidenceUrl: opt(d.evidenceUrl),
-  clientName: opt(d.clientName),
-  projectId: d.projectId ? String(d.projectId) : undefined,
-  consent: d.consent?.givenBy
-    ? {
-        givenBy: d.consent.givenBy,
-        givenOn: d.consent.givenOn,
-        method: d.consent.method,
-        reference: opt(d.consent.reference),
-        allowsClientName: d.consent.allowsClientName === true,
-        recordedBy: String(d.consent.recordedBy),
-        recordedAt: d.consent.recordedAt,
-        withdrawnAt: opt(d.consent.withdrawnAt),
-      }
-    : undefined,
-  status: d.status,
-  publishedAt: opt(d.publishedAt),
-  version: d.version,
-  createdBy: String(d.createdBy),
-  createdAt: d.createdAt,
-  updatedAt: d.updatedAt,
-});
-/* eslint-enable @typescript-eslint/no-explicit-any */
+interface CaseStudyDoc {
+  _id: { toString(): string };
+  slug: string;
+  title: string;
+  sector: string;
+  summary?: string | null;
+  challenge?: string | null;
+  approach?: string | null;
+  result?: string | null;
+  evidenceUrl?: string | null;
+  clientName?: string | null;
+  projectId?: { toString(): string } | null;
+  consent?: {
+    givenBy?: string | null;
+    givenOn?: string | null;
+    method?: NonNullable<CaseStudy["consent"]>["method"] | null;
+    reference?: string | null;
+    allowsClientName?: boolean | null;
+    recordedBy?: { toString(): string } | null;
+    recordedAt?: Date | null;
+    withdrawnAt?: Date | null;
+  } | null;
+  status: CaseStudy["status"];
+  publishedAt?: Date | null;
+  version: number;
+  createdBy: { toString(): string };
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const toCaseStudy = (d: CaseStudyDoc): CaseStudy => {
+  const c = d.consent;
+  const consent =
+    c?.givenBy && c.givenOn && c.method && c.recordedBy && c.recordedAt
+      ? {
+          givenBy: c.givenBy,
+          givenOn: c.givenOn,
+          method: c.method,
+          reference: opt(c.reference),
+          allowsClientName: c.allowsClientName === true,
+          recordedBy: c.recordedBy.toString(),
+          recordedAt: c.recordedAt,
+          withdrawnAt: opt(c.withdrawnAt),
+        }
+      : undefined;
+  return {
+    id: d._id.toString(),
+    slug: d.slug,
+    title: d.title,
+    sector: d.sector,
+    summary: d.summary ?? "",
+    challenge: opt(d.challenge),
+    approach: opt(d.approach),
+    result: opt(d.result),
+    evidenceUrl: opt(d.evidenceUrl),
+    clientName: opt(d.clientName),
+    projectId: d.projectId ? d.projectId.toString() : undefined,
+    consent,
+    status: d.status,
+    publishedAt: opt(d.publishedAt),
+    version: d.version,
+    createdBy: d.createdBy.toString(),
+    createdAt: d.createdAt,
+    updatedAt: d.updatedAt,
+  };
+};
+const as = <T>(d: unknown): T => d as T;
 
 export function createMongoCaseStudyRepository(): CaseStudyRepository {
   const one = async (filter: Record<string, unknown>): Promise<CaseStudy | null> => {
     const d = await CaseStudyModel.findOne(filter as never).lean();
-    return d === null ? null : toCaseStudy(d);
+    return d === null ? null : toCaseStudy(as<CaseStudyDoc>(d));
   };
   return {
     async create(input, now) {
@@ -58,7 +92,7 @@ export function createMongoCaseStudyRepository(): CaseStudyRepository {
           createdAt: now,
           updatedAt: now,
         });
-        return toCaseStudy(d.toObject());
+        return toCaseStudy(as<CaseStudyDoc>(d.toObject()));
       } catch (e) {
         if (isDup(e)) throw new DuplicateSlugError();
         throw e;
@@ -67,9 +101,9 @@ export function createMongoCaseStudyRepository(): CaseStudyRepository {
     findById: (id) => (oid(id) ? one({ _id: id }) : Promise.resolve(null)),
     findPublishedBySlug: (slug) => one({ slug, status: "published" }),
     async listPublished() {
-      return (await CaseStudyModel.find({ status: "published" }).sort({ publishedAt: -1 }).lean()).map(
-        toCaseStudy,
-      );
+      return (
+        await CaseStudyModel.find({ status: "published" }).sort({ publishedAt: -1 }).lean()
+      ).map((d) => toCaseStudy(as<CaseStudyDoc>(d)));
     },
     async list(q) {
       const filter: Record<string, unknown> = {};
@@ -83,7 +117,12 @@ export function createMongoCaseStudyRepository(): CaseStudyRepository {
           .lean(),
         CaseStudyModel.countDocuments(filter as never),
       ]);
-      return { items: docs.map(toCaseStudy), total, page: q.page, pageSize: q.pageSize };
+      return {
+        items: docs.map((d) => toCaseStudy(as<CaseStudyDoc>(d))),
+        total,
+        page: q.page,
+        pageSize: q.pageSize,
+      };
     },
     async update(id, version, patch, now) {
       if (!oid(id)) return null;
@@ -102,7 +141,7 @@ export function createMongoCaseStudyRepository(): CaseStudyRepository {
         },
         { returnDocument: "after" },
       ).lean();
-      return d === null ? null : toCaseStudy(d);
+      return d === null ? null : toCaseStudy(as<CaseStudyDoc>(d));
     },
     async setStatus(id, from, to, now) {
       if (!oid(id)) return null;
@@ -114,7 +153,7 @@ export function createMongoCaseStudyRepository(): CaseStudyRepository {
         },
         { returnDocument: "after" },
       ).lean();
-      return d === null ? null : toCaseStudy(d);
+      return d === null ? null : toCaseStudy(as<CaseStudyDoc>(d));
     },
     async withdrawConsent(id, now) {
       if (!oid(id)) return null;
@@ -126,7 +165,7 @@ export function createMongoCaseStudyRepository(): CaseStudyRepository {
         },
         { returnDocument: "after" },
       ).lean();
-      return d === null ? null : toCaseStudy(d);
+      return d === null ? null : toCaseStudy(as<CaseStudyDoc>(d));
     },
     async remove(id) {
       if (!oid(id)) return false;

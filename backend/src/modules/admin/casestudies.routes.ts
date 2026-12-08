@@ -5,7 +5,11 @@ import {
   caseStudyEditSchema,
   caseStudyQuery,
 } from "../casestudies/casestudies.schema.js";
-import type { CaseStudy, CaseStudyConsent, CaseStudyContent } from "../casestudies/casestudies.types.js";
+import type {
+  CaseStudy,
+  CaseStudyConsent,
+  CaseStudyContent,
+} from "../casestudies/casestudies.types.js";
 import { publishProblems } from "../casestudies/casestudies.rules.js";
 import { actorOf } from "./admin.context.js";
 import type { AdminDeps, StaffGuards } from "./admin.context.js";
@@ -52,7 +56,10 @@ export function createCaseStudiesAdminRouter(deps: AdminDeps, guards: StaffGuard
     const { version, consent, ...rest } = caseStudyEditSchema.parse(req.body);
     const patch: Partial<CaseStudyContent> & { consent?: CaseStudyConsent } = {};
     // `null` means "clear this field"; the repository unsets what it is given as undefined.
-    for (const [key, value] of Object.entries(rest) as [keyof CaseStudyContent, string | null | undefined][]) {
+    for (const [key, value] of Object.entries(rest) as [
+      keyof CaseStudyContent,
+      string | null | undefined,
+    ][]) {
       if (value === undefined) continue;
       (patch as Record<string, unknown>)[key] = value === null ? undefined : value;
     }
@@ -78,31 +85,58 @@ export function createCaseStudiesAdminRouter(deps: AdminDeps, guards: StaffGuard
     res.json({ caseStudy: staffDto(cs) });
   });
 
-  router.post("/case-studies/:id/publish", ...guards.with("casestudies:manage"), async (req, res) => {
-    const actor = actorOf(deps, req, res);
-    const cs = await svc.publish(idOf(req.params["id"]));
-    await actor.record("admin.casestudy.publish", { targetType: "case_study", targetId: cs.id, detail: "published" });
-    res.json({ caseStudy: staffDto(cs) });
-  });
+  router.post(
+    "/case-studies/:id/publish",
+    ...guards.with("casestudies:manage"),
+    async (req, res) => {
+      const actor = actorOf(deps, req, res);
+      const cs = await svc.publish(idOf(req.params["id"]));
+      await actor.record("admin.casestudy.publish", {
+        targetType: "case_study",
+        targetId: cs.id,
+        detail: "published",
+      });
+      res.json({ caseStudy: staffDto(cs) });
+    },
+  );
 
-  router.post("/case-studies/:id/unpublish", ...guards.with("casestudies:manage"), async (req, res) => {
-    const actor = actorOf(deps, req, res);
-    const cs = await svc.unpublish(idOf(req.params["id"]));
-    await actor.record("admin.casestudy.publish", { targetType: "case_study", targetId: cs.id, detail: "unpublished" });
-    res.json({ caseStudy: staffDto(cs) });
-  });
+  router.post(
+    "/case-studies/:id/unpublish",
+    ...guards.with("casestudies:manage"),
+    async (req, res) => {
+      const actor = actorOf(deps, req, res);
+      const cs = await svc.unpublish(idOf(req.params["id"]));
+      await actor.record("admin.casestudy.publish", {
+        targetType: "case_study",
+        targetId: cs.id,
+        detail: "unpublished",
+      });
+      res.json({ caseStudy: staffDto(cs) });
+    },
+  );
 
-  router.post("/case-studies/:id/withdraw-consent", ...guards.with("casestudies:manage"), async (req, res) => {
-    const actor = actorOf(deps, req, res);
-    const cs = await svc.withdrawConsent(idOf(req.params["id"]));
-    await actor.record("admin.casestudy.publish", { targetType: "case_study", targetId: cs.id, detail: "consent withdrawn, unpublished" });
-    res.json({ caseStudy: staffDto(cs) });
-  });
+  router.post(
+    "/case-studies/:id/withdraw-consent",
+    ...guards.with("casestudies:manage"),
+    async (req, res) => {
+      const actor = actorOf(deps, req, res);
+      const cs = await svc.withdrawConsent(idOf(req.params["id"]));
+      await actor.record("admin.casestudy.publish", {
+        targetType: "case_study",
+        targetId: cs.id,
+        detail: "consent withdrawn, unpublished",
+      });
+      res.json({ caseStudy: staffDto(cs) });
+    },
+  );
 
   router.delete("/case-studies/:id", ...guards.with("casestudies:manage"), async (req, res) => {
     const actor = actorOf(deps, req, res);
     await svc.remove(idOf(req.params["id"]));
-    await actor.record("admin.casestudy.delete", { targetType: "case_study", targetId: idOf(req.params["id"]) });
+    await actor.record("admin.casestudy.delete", {
+      targetType: "case_study",
+      targetId: idOf(req.params["id"]),
+    });
     res.status(204).end();
   });
 

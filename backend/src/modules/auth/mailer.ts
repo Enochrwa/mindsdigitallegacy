@@ -64,10 +64,7 @@ export interface Mailer {
 }
 
 export type DeliveryMail =
-  | "lead_declined"
-  | "satisfaction_request"
-  | "review_due"
-  | "organisation_invite";
+  "lead_declined" | "satisfaction_request" | "review_due" | "organisation_invite";
 
 export type SecurityNotice =
   | "password_changed"

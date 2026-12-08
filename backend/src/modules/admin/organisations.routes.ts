@@ -42,7 +42,10 @@ export function createOrganisationsAdminRouter(deps: AdminDeps, guards: StaffGua
   router.post("/organisations", ...guards.with("organisations:manage"), async (req, res) => {
     const actor = actorOf(deps, req, res);
     const org = await svc.create(organisationCreateSchema.parse(req.body), actor.user.id);
-    await actor.record("admin.organisation.create", { targetType: "organisation", targetId: org.id });
+    await actor.record("admin.organisation.create", {
+      targetType: "organisation",
+      targetId: org.id,
+    });
     res.status(201).json(await detail(org.id));
   });
 
@@ -68,17 +71,21 @@ export function createOrganisationsAdminRouter(deps: AdminDeps, guards: StaffGua
     res.json(await detail(org.id));
   });
 
-  router.post("/organisations/:id/managers", ...guards.with("organisations:manage"), async (req, res) => {
-    const actor = actorOf(deps, req, res);
-    const { email } = managerSchema.parse(req.body);
-    const org = await svc.addManager(idOf(req.params["id"]), email);
-    await actor.record("admin.organisation.member", {
-      targetType: "organisation",
-      targetId: org.id,
-      detail: "manager added",
-    });
-    res.status(201).json(await detail(org.id));
-  });
+  router.post(
+    "/organisations/:id/managers",
+    ...guards.with("organisations:manage"),
+    async (req, res) => {
+      const actor = actorOf(deps, req, res);
+      const { email } = managerSchema.parse(req.body);
+      const org = await svc.addManager(idOf(req.params["id"]), email);
+      await actor.record("admin.organisation.member", {
+        targetType: "organisation",
+        targetId: org.id,
+        detail: "manager added",
+      });
+      res.status(201).json(await detail(org.id));
+    },
+  );
 
   router.delete(
     "/organisations/:id/managers/:userId",
@@ -95,20 +102,24 @@ export function createOrganisationsAdminRouter(deps: AdminDeps, guards: StaffGua
     },
   );
 
-  router.post("/organisations/:id/invitations", ...guards.with("organisations:manage"), async (req, res) => {
-    const actor = actorOf(deps, req, res);
-    const { entries } = inviteSchema.parse(req.body);
-    const result = await svc.invite(
-      idOf(req.params["id"]),
-      entries.map((e) => ({ email: e.email, name: e.name })),
-    );
-    await actor.record("admin.organisation.invite", {
-      targetType: "organisation",
-      targetId: idOf(req.params["id"]),
-      detail: `invited ${String(result.invited)}, skipped ${String(result.skipped)}`,
-    });
-    res.status(201).json({ ...result, ...(await detail(idOf(req.params["id"]))) });
-  });
+  router.post(
+    "/organisations/:id/invitations",
+    ...guards.with("organisations:manage"),
+    async (req, res) => {
+      const actor = actorOf(deps, req, res);
+      const { entries } = inviteSchema.parse(req.body);
+      const result = await svc.invite(
+        idOf(req.params["id"]),
+        entries.map((e) => ({ email: e.email, name: e.name })),
+      );
+      await actor.record("admin.organisation.invite", {
+        targetType: "organisation",
+        targetId: idOf(req.params["id"]),
+        detail: `invited ${String(result.invited)}, skipped ${String(result.skipped)}`,
+      });
+      res.status(201).json({ ...result, ...(await detail(idOf(req.params["id"]))) });
+    },
+  );
 
   router.post(
     "/organisations/:id/members/:memberId/resend",
@@ -141,9 +152,13 @@ export function createOrganisationsAdminRouter(deps: AdminDeps, guards: StaffGua
   );
 
   /** The same consent-limited report a manager gets: staff do not see more than the organisation does. */
-  router.get("/organisations/:id/report", ...guards.with("organisations:read"), async (req, res) => {
-    res.json({ report: await svc.report(idOf(req.params["id"])) });
-  });
+  router.get(
+    "/organisations/:id/report",
+    ...guards.with("organisations:read"),
+    async (req, res) => {
+      res.json({ report: await svc.report(idOf(req.params["id"])) });
+    },
+  );
 
   router.get(
     "/organisations/:id/report.csv",

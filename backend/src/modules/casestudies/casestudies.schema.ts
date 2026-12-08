@@ -58,4 +58,7 @@ export const caseStudyQuery = z.strictObject({
   q: z.string().trim().max(100).optional(),
 });
 
-export const slugParam = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(70);
+export const slugParam = z
+  .string()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  .max(70);

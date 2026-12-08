@@ -117,8 +117,12 @@ describe("money", () => {
   });
 
   it("computes expected profit or loss, and says nothing when a figure is missing", () => {
-    expect(expectedProfitRwf({ pricing: { quotedPriceRwf: 900 }, estimate: { internalCostRwf: 600 } })).toBe(300);
-    expect(expectedProfitRwf({ pricing: { quotedPriceRwf: 500 }, estimate: { internalCostRwf: 650 } })).toBe(-150);
+    expect(
+      expectedProfitRwf({ pricing: { quotedPriceRwf: 900 }, estimate: { internalCostRwf: 600 } }),
+    ).toBe(300);
+    expect(
+      expectedProfitRwf({ pricing: { quotedPriceRwf: 500 }, estimate: { internalCostRwf: 650 } }),
+    ).toBe(-150);
     expect(expectedProfitRwf({ pricing: {}, estimate: { internalCostRwf: 650 } })).toBeUndefined();
     expect(expectedProfitRwf({ pricing: { quotedPriceRwf: 500 }, estimate: {} })).toBeUndefined();
   });
@@ -188,7 +192,12 @@ describe("documents", () => {
         { kind: "agreement", status: "sent" },
       ]),
     ).toBe("sent");
-    expect(agreementState([{ kind: "agreement", status: "signed" }, { kind: "agreement", status: "draft" }])).toBe("signed");
+    expect(
+      agreementState([
+        { kind: "agreement", status: "signed" },
+        { kind: "agreement", status: "draft" },
+      ]),
+    ).toBe("signed");
   });
 });
 

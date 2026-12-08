@@ -2,7 +2,12 @@ import { z } from "zod";
 import { ORGANISATION_STATUSES } from "./organisations.types.js";
 
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
-const slug = z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80);
+const slug = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  .max(80);
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
 export const organisationCreateSchema = z.strictObject({

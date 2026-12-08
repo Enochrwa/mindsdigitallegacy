@@ -74,39 +74,48 @@ export function createProjectsAdminRouter(deps: AdminDeps, guards: StaffGuards):
   });
 
   /** Registered before ":id" so "export.csv" is never read as an id. */
-  router.get(
-    "/projects/export.csv",
-    ...guards.with("export:data"),
-    async (req, res) => {
-      const actor = actorOf(deps, req, res);
-      if (!can(actor.user.roles, "projects:read"))
-        throw new AppError(403, "FORBIDDEN", "You are not allowed to do that.");
-      const { page, clients } = await svc.list({ ...projectQuery.parse(req.query), page: 1, pageSize: 100 });
-      const csv = toCsv(
-        ["projectId", "title", "client", "stage", "status", "quotedPriceRwf", "internalCostRwf", "createdAt"],
-        page.items.map((p) => [
-          p.id,
-          p.title,
-          clients.get(p.clientId)?.name,
-          p.stage,
-          p.status,
-          p.pricing.quotedPriceRwf,
-          p.estimate.internalCostRwf,
-          p.createdAt,
-        ]),
-      );
-      await actor.record("admin.export", {
-        targetType: "projects",
-        detail: `${String(page.items.length)} rows (first page of 100)`,
-      });
-      res.setHeader("Content-Type", "text/csv; charset=utf-8");
-      res.setHeader(
-        "Content-Disposition",
-        `attachment; filename="mdl-projects-${deps.now().toISOString().slice(0, 10)}.csv"`,
-      );
-      res.send(csv);
-    },
-  );
+  router.get("/projects/export.csv", ...guards.with("export:data"), async (req, res) => {
+    const actor = actorOf(deps, req, res);
+    if (!can(actor.user.roles, "projects:read"))
+      throw new AppError(403, "FORBIDDEN", "You are not allowed to do that.");
+    const { page, clients } = await svc.list({
+      ...projectQuery.parse(req.query),
+      page: 1,
+      pageSize: 100,
+    });
+    const csv = toCsv(
+      [
+        "projectId",
+        "title",
+        "client",
+        "stage",
+        "status",
+        "quotedPriceRwf",
+        "internalCostRwf",
+        "createdAt",
+      ],
+      page.items.map((p) => [
+        p.id,
+        p.title,
+        clients.get(p.clientId)?.name,
+        p.stage,
+        p.status,
+        p.pricing.quotedPriceRwf,
+        p.estimate.internalCostRwf,
+        p.createdAt,
+      ]),
+    );
+    await actor.record("admin.export", {
+      targetType: "projects",
+      detail: `${String(page.items.length)} rows (first page of 100)`,
+    });
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="mdl-projects-${deps.now().toISOString().slice(0, 10)}.csv"`,
+    );
+    res.send(csv);
+  });
 
   /* ----- One project (B2) ----- */
 

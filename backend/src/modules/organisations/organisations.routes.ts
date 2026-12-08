@@ -5,11 +5,7 @@ import { notFound } from "../../core/errors.js";
 import { authLocals, requireAuth } from "../auth/auth.middleware.js";
 import type { AuthService } from "../auth/auth.service.js";
 import { toCsv } from "../admin/admin.shared.js";
-import {
-  acceptSchema,
-  inviteTokenParam,
-  sharingSchema,
-} from "./organisations.schema.js";
+import { acceptSchema, inviteTokenParam, sharingSchema } from "./organisations.schema.js";
 import { reportRows } from "./organisations.rules.js";
 import type { OrganisationService } from "./organisations.service.js";
 import type { Membership } from "./organisations.types.js";
@@ -60,7 +56,11 @@ export function createOrganisationsRouter({
   router.post("/invitations/:token/accept", inviteLimiter, required, async (req, res) => {
     const { user } = authLocals(res);
     const { shareProgress } = acceptSchema.parse(req.body);
-    const m = await organisations.accept(inviteTokenParam.parse(req.params["token"]), user, shareProgress);
+    const m = await organisations.accept(
+      inviteTokenParam.parse(req.params["token"]),
+      user,
+      shareProgress,
+    );
     res.status(201).json({ membership: membershipDto(m) });
   });
 

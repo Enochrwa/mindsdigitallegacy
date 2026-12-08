@@ -27,7 +27,13 @@ interface Deps {
  * Mounted BEFORE the JSON-only parser (the body is the file itself). A signed-in staff member with a fresh second
  * factor and `projects:manage` is required first, so an anonymous or cross-site request never gets its body read.
  */
-export function createProjectUploadRouter({ admin, projects, audit, maxBytes, limiter }: Deps): Router {
+export function createProjectUploadRouter({
+  admin,
+  projects,
+  audit,
+  maxBytes,
+  limiter,
+}: Deps): Router {
   const router = Router();
   const guards = createStaffGuards(admin);
   router.put(
@@ -59,7 +65,11 @@ export function createProjectUploadRouter({ admin, projects, audit, maxBytes, li
         requestId: getRequestId(res),
         ipPrefix: ipPrefix(contextOf(req, getRequestId(res)).ip),
         outcome: "success",
-        meta: { targetType: "project", targetId: document.projectId, detail: `${document.kind} uploaded` },
+        meta: {
+          targetType: "project",
+          targetId: document.projectId,
+          detail: `${document.kind} uploaded`,
+        },
       });
       res.status(201).json({ document: documentDto(document) });
     },

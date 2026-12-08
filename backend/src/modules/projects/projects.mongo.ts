@@ -26,8 +26,100 @@ const isDup = (e: unknown): boolean =>
   typeof e === "object" && e !== null && "code" in e && e.code === 11000;
 const opt = <T>(v: T | null | undefined): T | undefined => v ?? undefined;
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- lean documents are mapped field by field below */
-const toClient = (d: any): Client => ({
+interface ClientDoc {
+  _id: Id;
+  name: string;
+  contactName: string;
+  email: string;
+  phone?: string | null;
+  sector?: string | null;
+  sourceLeadId?: Id | null;
+  createdBy: Id;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface ProjectDoc {
+  _id: Id;
+  clientId: Id;
+  title: string;
+  stage: Project["stage"];
+  status: Project["status"];
+  closedReason?: Project["closedReason"] | null;
+  closedAt?: Date | null;
+  sourceLeadId?: Id | null;
+  intake: {
+    service: string;
+    sector?: string | null;
+    currentProcess?: string | null;
+    budgetBand?: Project["intake"]["budgetBand"] | null;
+    timeline?: Project["intake"]["timeline"] | null;
+    message?: string | null;
+  };
+  scope?: { included?: string[]; excluded?: string[] } | null;
+  estimate?: { hours?: number | null; internalCostRwf?: number | null } | null;
+  pricing?: { quotedPriceRwf?: number | null } | null;
+  ownerId?: Id | null;
+  memberIds?: Id[];
+  internPlacementIds?: string[];
+  organisationId?: Id | null;
+  milestones?: {
+    id: string;
+    title: string;
+    amountRwf: number;
+    dueOn?: string | null;
+    status: Project["milestones"][number]["status"];
+  }[];
+  notes?: { id: string; kind: Project["notes"][number]["kind"]; text: string; by: Id; at: Date }[];
+  stageHistory?: {
+    from: Project["stage"];
+    to: Project["stage"];
+    by: Id;
+    at: Date;
+    reason?: string | null;
+  }[];
+  handoverAt?: Date | null;
+  reviewReminderAt?: Date | null;
+  review?: {
+    rating?: number | null;
+    comment?: string | null;
+    wouldRecommend?: boolean | null;
+    submittedAt?: Date | null;
+  } | null;
+  version: number;
+  createdBy: Id;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface DocumentDoc {
+  _id: Id;
+  projectId: Id;
+  kind: ProjectDocument["kind"];
+  fileName: string;
+  format: ProjectDocument["format"];
+  size: number;
+  status: ProjectDocument["status"];
+  sentAt?: Date | null;
+  signedAt?: Date | null;
+  signedByName?: string | null;
+  signedOn?: string | null;
+  storage: ProjectDocument["storage"];
+  data?: Uint8Array | null;
+  uploadedBy: Id;
+  createdAt: Date;
+}
+
+interface ReviewRequestDoc {
+  _id: Id;
+  projectId: Id;
+  tokenHash: string;
+  expiresAt: Date;
+  usedAt?: Date | null;
+  createdAt: Date;
+}
+
+const toClient = (d: ClientDoc): Client => ({
   id: str(d._id),
   name: d.name,
   contactName: d.contactName,
@@ -40,7 +132,7 @@ const toClient = (d: any): Client => ({
   updatedAt: d.updatedAt,
 });
 
-const toProject = (d: any): Project => ({
+const toProject = (d: ProjectDoc): Project => ({
   id: str(d._id),
   clientId: str(d.clientId),
   title: d.title,
@@ -64,21 +156,21 @@ const toProject = (d: any): Project => ({
   memberIds: (d.memberIds ?? []).map(str),
   internPlacementIds: d.internPlacementIds ?? [],
   organisationId: d.organisationId ? str(d.organisationId) : undefined,
-  milestones: (d.milestones ?? []).map((m: any) => ({
+  milestones: (d.milestones ?? []).map((m) => ({
     id: m.id,
     title: m.title,
     amountRwf: m.amountRwf,
     dueOn: opt(m.dueOn),
     status: m.status,
   })),
-  notes: (d.notes ?? []).map((n: any) => ({
+  notes: (d.notes ?? []).map((n) => ({
     id: n.id,
     kind: n.kind,
     text: n.text,
     by: str(n.by),
     at: n.at,
   })),
-  stageHistory: (d.stageHistory ?? []).map((h: any) => ({
+  stageHistory: (d.stageHistory ?? []).map((h) => ({
     from: h.from,
     to: h.to,
     by: str(h.by),
@@ -87,21 +179,22 @@ const toProject = (d: any): Project => ({
   })),
   handoverAt: opt(d.handoverAt),
   reviewReminderAt: opt(d.reviewReminderAt),
-  review: d.review?.rating
-    ? {
-        rating: d.review.rating,
-        comment: opt(d.review.comment),
-        wouldRecommend: opt(d.review.wouldRecommend),
-        submittedAt: d.review.submittedAt,
-      }
-    : undefined,
+  review:
+    d.review?.rating && d.review.submittedAt
+      ? {
+          rating: d.review.rating,
+          comment: opt(d.review.comment),
+          wouldRecommend: opt(d.review.wouldRecommend),
+          submittedAt: d.review.submittedAt,
+        }
+      : undefined,
   version: d.version,
   createdBy: str(d.createdBy),
   createdAt: d.createdAt,
   updatedAt: d.updatedAt,
 });
 
-const toDocument = (d: any): ProjectDocument => ({
+const toDocument = (d: DocumentDoc): ProjectDocument => ({
   id: str(d._id),
   projectId: str(d.projectId),
   kind: d.kind,
@@ -118,7 +211,7 @@ const toDocument = (d: any): ProjectDocument => ({
   createdAt: d.createdAt,
 });
 
-const toReviewRequest = (d: any): ReviewRequest => ({
+const toReviewRequest = (d: ReviewRequestDoc): ReviewRequest => ({
   id: str(d._id),
   projectId: str(d.projectId),
   tokenHash: d.tokenHash,
@@ -126,24 +219,26 @@ const toReviewRequest = (d: any): ReviewRequest => ({
   usedAt: opt(d.usedAt),
   createdAt: d.createdAt,
 });
-/* eslint-enable @typescript-eslint/no-explicit-any */
+
+/** Mongoose's inferred lean type is wider than ours; these are the shapes the schemas above store. */
+const as = <T>(d: unknown): T => d as T;
 
 export function createMongoClientRepository(): ClientRepository {
   return {
     async create(input, now) {
       const d = await ClientModel.create({ ...input, createdAt: now, updatedAt: now });
-      return toClient(d.toObject());
+      return toClient(as<ClientDoc>(d.toObject()));
     },
     async findById(id) {
       if (!oid(id)) return null;
       const d = await ClientModel.findById(id).lean();
-      return d === null ? null : toClient(d);
+      return d === null ? null : toClient(as<ClientDoc>(d));
     },
     async findByEmail(email) {
       const d = await ClientModel.findOne({ email: email.trim().toLowerCase() })
         .sort({ createdAt: 1 })
         .lean();
-      return d === null ? null : toClient(d);
+      return d === null ? null : toClient(as<ClientDoc>(d));
     },
     async findMany(ids) {
       const valid = ids.filter(oid);
@@ -158,7 +253,7 @@ export function createMongoClientRepository(): ClientRepository {
 export function createMongoProjectRepository(): ProjectRepository {
   const one = async (filter: Record<string, unknown>): Promise<Project | null> => {
     const d = await ProjectModel.findOne(filter as never).lean();
-    return d === null ? null : toProject(d);
+    return d === null ? null : toProject(as<ProjectDoc>(d));
   };
   return {
     async createFromLead(input, now) {
@@ -175,7 +270,7 @@ export function createMongoProjectRepository(): ProjectRepository {
           createdAt: now,
           updatedAt: now,
         });
-        return { project: toProject(d.toObject()), created: true };
+        return { project: toProject(as<ProjectDoc>(d.toObject())), created: true };
       } catch (e) {
         if (!isDup(e)) throw e;
         const existing = await one({ sourceLeadId: input.sourceLeadId });
@@ -184,7 +279,8 @@ export function createMongoProjectRepository(): ProjectRepository {
       }
     },
     findById: (id) => (oid(id) ? one({ _id: id }) : Promise.resolve(null)),
-    findBySourceLead: (leadId) => (oid(leadId) ? one({ sourceLeadId: leadId }) : Promise.resolve(null)),
+    findBySourceLead: (leadId) =>
+      oid(leadId) ? one({ sourceLeadId: leadId }) : Promise.resolve(null),
     async list(q) {
       const filter: Record<string, unknown> = {};
       if (q.stage) filter["stage"] = q.stage;
@@ -200,7 +296,12 @@ export function createMongoProjectRepository(): ProjectRepository {
           .lean(),
         ProjectModel.countDocuments(filter as never),
       ]);
-      return { items: docs.map(toProject), total, page: q.page, pageSize: q.pageSize };
+      return {
+        items: docs.map((d) => toProject(as<ProjectDoc>(d))),
+        total,
+        page: q.page,
+        pageSize: q.pageSize,
+      };
     },
     async countByStage() {
       const rows = await ProjectModel.aggregate<{ _id: Stage; n: number }>([
@@ -228,7 +329,8 @@ export function createMongoProjectRepository(): ProjectRepository {
       if (edit.pricing !== undefined) assign("pricing.quotedPriceRwf", edit.pricing.quotedPriceRwf);
       if (edit.ownerId !== undefined) assign("ownerId", edit.ownerId);
       if (edit.memberIds !== undefined) set["memberIds"] = edit.memberIds;
-      if (edit.internPlacementIds !== undefined) set["internPlacementIds"] = edit.internPlacementIds;
+      if (edit.internPlacementIds !== undefined)
+        set["internPlacementIds"] = edit.internPlacementIds;
       if (edit.organisationId !== undefined) assign("organisationId", edit.organisationId);
       if (edit.milestones !== undefined) set["milestones"] = edit.milestones;
       const d = await ProjectModel.findOneAndUpdate(
@@ -240,7 +342,7 @@ export function createMongoProjectRepository(): ProjectRepository {
         },
         { returnDocument: "after" },
       ).lean();
-      return d === null ? null : toProject(d);
+      return d === null ? null : toProject(as<ProjectDoc>(d));
     },
     async moveStage(id, from, change, patch) {
       if (!oid(id)) return null;
@@ -250,7 +352,9 @@ export function createMongoProjectRepository(): ProjectRepository {
           $set: {
             stage: change.to,
             updatedAt: change.at,
-            ...(patch.closedReason ? { closedReason: patch.closedReason, closedAt: change.at } : {}),
+            ...(patch.closedReason
+              ? { closedReason: patch.closedReason, closedAt: change.at }
+              : {}),
             ...(patch.handoverAt ? { handoverAt: patch.handoverAt } : {}),
           },
           $push: { stageHistory: change },
@@ -258,7 +362,7 @@ export function createMongoProjectRepository(): ProjectRepository {
         },
         { returnDocument: "after" },
       ).lean();
-      return d === null ? null : toProject(d);
+      return d === null ? null : toProject(as<ProjectDoc>(d));
     },
     async addNote(id, note, now) {
       if (!oid(id)) return null;
@@ -267,7 +371,7 @@ export function createMongoProjectRepository(): ProjectRepository {
         { $push: { notes: note }, $set: { updatedAt: now } },
         { returnDocument: "after" },
       ).lean();
-      return d === null ? null : toProject(d);
+      return d === null ? null : toProject(as<ProjectDoc>(d));
     },
     async setReview(id, review, now) {
       if (!oid(id)) return null;
@@ -276,7 +380,7 @@ export function createMongoProjectRepository(): ProjectRepository {
         { $set: { review, updatedAt: now } },
         { returnDocument: "after" },
       ).lean();
-      return d === null ? null : toProject(d);
+      return d === null ? null : toProject(as<ProjectDoc>(d));
     },
     async claimReviewReminder(id, now) {
       if (!oid(id)) return false;
@@ -297,7 +401,7 @@ export function createMongoProjectRepository(): ProjectRepository {
         .sort({ handoverAt: 1 })
         .limit(limit)
         .lean();
-      return docs.map(toProject);
+      return docs.map((d) => toProject(as<ProjectDoc>(d)));
     },
   };
 }
@@ -311,23 +415,24 @@ export function createMongoProjectDocumentRepository(): ProjectDocumentRepositor
         createdAt: now,
         ...(bytes === undefined ? {} : { data: bytes }),
       });
-      return toDocument(d.toObject());
+      return toDocument(as<DocumentDoc>(d.toObject()));
     },
     async findById(id) {
       if (!oid(id)) return null;
       const d = await ProjectDocumentModel.findById(id).lean();
-      return d === null ? null : toDocument(d);
+      return d === null ? null : toDocument(as<DocumentDoc>(d));
     },
     async listForProject(projectId) {
       if (!oid(projectId)) return [];
       return (await ProjectDocumentModel.find({ projectId }).sort({ createdAt: 1 }).lean()).map(
-        toDocument,
+        (d) => toDocument(as<DocumentDoc>(d)),
       );
     },
     async bytes(id) {
       if (!oid(id)) return null;
-      const d = await ProjectDocumentModel.findById(id).select("+data").lean();
-      return d?.data ? Buffer.from(d.data as unknown as Uint8Array) : null;
+      // Not `.lean()`: a lean read returns a BSON Binary, which Buffer.from turns into an empty buffer.
+      const d = await ProjectDocumentModel.findById(id).select("+data");
+      return d?.data ? Buffer.from(d.data) : null;
     },
     async setStatus(id, from, to, patch) {
       if (!oid(id)) return null;
@@ -336,7 +441,7 @@ export function createMongoProjectDocumentRepository(): ProjectDocumentRepositor
         { $set: { status: to, ...patch } },
         { returnDocument: "after" },
       ).lean();
-      return d === null ? null : toDocument(d);
+      return d === null ? null : toDocument(as<DocumentDoc>(d));
     },
     async remove(id) {
       if (!oid(id)) return false;
@@ -349,7 +454,8 @@ export function createMongoProjectDocumentRepository(): ProjectDocumentRepositor
     async hasSignedAgreement(projectId) {
       if (!oid(projectId)) return false;
       return (
-        (await ProjectDocumentModel.exists({ projectId, kind: "agreement", status: "signed" })) !== null
+        (await ProjectDocumentModel.exists({ projectId, kind: "agreement", status: "signed" })) !==
+        null
       );
     },
   };
@@ -359,7 +465,7 @@ export function createMongoReviewRequestRepository(): ReviewRequestRepository {
   return {
     async create(input, now) {
       const d = await ReviewRequestModel.create({ ...input, createdAt: now });
-      return toReviewRequest(d.toObject());
+      return toReviewRequest(as<ReviewRequestDoc>(d.toObject()));
     },
     async expireOpen(projectId, now) {
       if (!oid(projectId)) return;
@@ -370,7 +476,7 @@ export function createMongoReviewRequestRepository(): ReviewRequestRepository {
     },
     async findByHash(tokenHash) {
       const d = await ReviewRequestModel.findOne({ tokenHash }).lean();
-      return d === null ? null : toReviewRequest(d);
+      return d === null ? null : toReviewRequest(as<ReviewRequestDoc>(d));
     },
     async consume(tokenHash, now) {
       const d = await ReviewRequestModel.findOneAndUpdate(
@@ -382,7 +488,7 @@ export function createMongoReviewRequestRepository(): ReviewRequestRepository {
         { $set: { usedAt: now } },
         { returnDocument: "after" },
       ).lean();
-      return d === null ? null : toReviewRequest(d);
+      return d === null ? null : toReviewRequest(as<ReviewRequestDoc>(d));
     },
     async release(id) {
       if (!oid(id)) return;

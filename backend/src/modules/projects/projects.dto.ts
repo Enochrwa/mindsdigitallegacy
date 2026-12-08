@@ -1,4 +1,9 @@
-import { agreementState, expectedProfitRwf, milestoneTotals, nextStages } from "./projects.rules.js";
+import {
+  agreementState,
+  expectedProfitRwf,
+  milestoneTotals,
+  nextStages,
+} from "./projects.rules.js";
 import type { Client, Project, ProjectDocument } from "./projects.types.js";
 
 /** Staff-only. Chosen field by field, so a field added to the record later is not exposed by accident. */
