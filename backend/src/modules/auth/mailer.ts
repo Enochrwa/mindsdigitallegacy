@@ -50,7 +50,24 @@ export interface Mailer {
     postingTitle: string,
     kind: InternshipMail,
   ): Promise<void>;
+  /**
+   * Fixed-text mail for client delivery and organisation training (Sprint 9). `subject` is the one staff-entered
+   * name the text mentions (a project title or an organisation name); `path` is a site path such as
+   * `/review/<token>`, added to the web address. Carries no other personal data.
+   */
+  sendDelivery(
+    to: string,
+    name: string,
+    kind: DeliveryMail,
+    opts?: { subject?: string; path?: string },
+  ): Promise<void>;
 }
+
+export type DeliveryMail =
+  | "lead_declined"
+  | "satisfaction_request"
+  | "review_due"
+  | "organisation_invite";
 
 export type SecurityNotice =
   | "password_changed"
@@ -103,5 +120,6 @@ export function createLogMailer(logger: Logger, webBaseUrl: string, production: 
       emit(`internship_reminder_${kind}`, `/internships/${slug}`),
     sendInternshipUpdate: (_to, _name, _title, kind) =>
       emit(`internship_${kind}`, "/account/internships"),
+    sendDelivery: (_to, _name, kind, opts) => emit(`delivery_${kind}`, opts?.path),
   };
 }

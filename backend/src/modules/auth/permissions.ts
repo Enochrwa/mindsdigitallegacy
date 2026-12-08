@@ -41,6 +41,14 @@ export const PERMISSIONS = [
   "pilot:manage",
   "feedback:read",
   "feedback:manage",
+  /** Client records, projects, agreements and reviews (Sprint 9). Staff who handle leads do not get this by default. */
+  "projects:read",
+  "projects:manage",
+  /** Create, edit and publish case studies. Publishing needs the client's consent on record. */
+  "casestudies:manage",
+  /** See organisations and their consent-limited training reports. */
+  "organisations:read",
+  "organisations:manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -54,6 +62,7 @@ const BY_ROLE: Partial<Record<Role, readonly Permission[]>> = {
     "courses:manage_all",
     "assignments:review",
     "certificates:read",
+    "casestudies:manage",
   ],
   // Guest instructors: the console, but only their own courses and learners' work on them.
   instructor: ["admin:access", "courses:read", "courses:write", "assignments:review"],

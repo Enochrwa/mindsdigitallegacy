@@ -55,6 +55,14 @@ import type {
 import { createAccessService } from "./modules/access/access.service.js";
 import type { EntitlementRepository, UnlockCodeRepository } from "./modules/access/access.types.js";
 import { createAdminRouter } from "./modules/admin/admin.routes.js";
+import { createCaseStudiesRouter } from "./modules/casestudies/casestudies.routes.js";
+import { createCaseStudyService } from "./modules/casestudies/casestudies.service.js";
+import type { DeliveryRepositories } from "./modules/delivery/delivery.repositories.js";
+import { createOrganisationsRouter } from "./modules/organisations/organisations.routes.js";
+import { createOrganisationService } from "./modules/organisations/organisations.service.js";
+import { createReviewRouter } from "./modules/projects/projects.routes.js";
+import { createProjectService } from "./modules/projects/projects.service.js";
+import { createProjectUploadRouter } from "./modules/projects/projects.upload.routes.js";
 import { createSecretBox } from "./modules/admin/totp.js";
 import type { CatalogueAdminRepository } from "./modules/courses/courses.admin.js";
 import type { LeadAdminRepository } from "./modules/leads/leads.admin.js";
@@ -120,6 +128,8 @@ export interface AppDeps {
   settings: SettingsRepository;
   pilotInvites: PilotInviteRepository;
   feedback: FeedbackRepository;
+  /** Clients, projects, case studies and group training (Sprint 9). */
+  delivery: DeliveryRepositories;
   mailer: Mailer;
   /** Private media bucket. Without it lesson videos cannot be uploaded (YouTube links still work). */
   objectStore?: ObjectStore | undefined;
@@ -226,8 +236,10 @@ export function createApp(deps: AppDeps): Express {
   app.use(createLimiter({ windowMs: 60_000, limit: env.RATE_LIMIT_GENERAL_PER_MINUTE }));
   app.use(originGuard(env.CORS_ORIGINS));
   // Every body is JSON except a profile photo upload, whose body is the image itself (see avatar.routes.ts).
+  // Same for a proposal or agreement upload by staff (see projects.upload.routes.ts).
   app.use((req, res, next) =>
-    req.path === "/api/v1/users/me/avatar" && req.method === "PUT"
+    req.method === "PUT" &&
+    (req.path === "/api/v1/users/me/avatar" || req.path.startsWith("/api/v1/admin/project-files/"))
       ? next()
       : requireJson(req, res, next),
   );
@@ -450,6 +462,52 @@ export function createApp(deps: AppDeps): Express {
     now,
   });
   const strictLimiter = sharedLimiter("staff-strict", 15 * 60_000, 20);
+  const delivery = deps.delivery;
+  const documentMaxBytes = env.PROJECT_DOCUMENT_MAX_MB * 1_048_576;
+  const projectService = createProjectService({
+    clients: delivery.clients,
+    projects: delivery.projects,
+    documents: delivery.projectDocuments,
+    reviews: delivery.reviewRequests,
+    leads: deps.leadAdmin,
+    users: deps.users,
+    mailer: deps.mailer,
+    audit: deps.audit,
+    store: deps.objectStore,
+    config: {
+      documentMaxBytes,
+      reviewReminderDays: env.PROJECT_REVIEW_REMINDER_DAYS,
+      reviewLinkDays: env.PROJECT_REVIEW_LINK_DAYS,
+    },
+    now,
+  });
+  const caseStudyService = createCaseStudyService({ caseStudies: delivery.caseStudies, now });
+  const organisationService = createOrganisationService({
+    organisations: delivery.organisations,
+    members: delivery.members,
+    users: deps.users,
+    mailer: deps.mailer,
+    audit: deps.audit,
+    access,
+    entitlements: deps.entitlements,
+    catalogue: deps.catalogue,
+    enrolments: deps.enrolments,
+    quizAttempts: deps.quizAttempts,
+    certificates: deps.certificates,
+    inviteDays: 14,
+    now,
+  });
+  // The upload must be mounted before the admin router, and its body is the file, not JSON.
+  app.use(
+    "/api/v1/admin/project-files",
+    createProjectUploadRouter({
+      admin: { auth, cookie, now },
+      projects: projectService,
+      audit: deps.audit,
+      maxBytes: documentMaxBytes,
+      limiter: sharedLimiter("project-upload", 15 * 60_000, 60),
+    }),
+  );
   app.use(
     "/api/v1/admin",
     createAdminRouter({
@@ -476,6 +534,10 @@ export function createApp(deps: AppDeps): Express {
       pilot,
       feedback: deps.feedback,
       feedbackService,
+      projects: projectService,
+      caseStudies: caseStudyService,
+      organisations: organisationService,
+      mailer: deps.mailer,
       readout: createReadoutService({
         users: deps.users,
         referrals: deps.referrals,
@@ -497,6 +559,25 @@ export function createApp(deps: AppDeps): Express {
       store: deps.objectStore,
       uploadMaxBytes: env.VIDEO_UPLOAD_MAX_MB * 1_048_576,
       strictLimiter,
+      now,
+    }),
+  );
+  app.use("/api/v1/case-studies", createCaseStudiesRouter(caseStudyService));
+  app.use(
+    "/api/v1/reviews",
+    createReviewRouter({
+      projects: projectService,
+      limiter: sharedLimiter("project-review", 15 * 60_000, 30),
+    }),
+  );
+  app.use(
+    "/api/v1/organisations",
+    createOrganisationsRouter({
+      auth,
+      cookie,
+      organisations: organisationService,
+      limiter: createLimiter({ windowMs: 60_000, limit: env.RATE_LIMIT_LEARNING_PER_MINUTE }),
+      inviteLimiter: sharedLimiter("organisation-invite", 15 * 60_000, 30),
       now,
     }),
   );
@@ -591,6 +672,7 @@ export function createApp(deps: AppDeps): Express {
           connectedAt: i.createdAt.toISOString(),
         })),
       exportFeedback: (userId) => deps.feedback.listForUser(userId),
+      exportOrganisations: (userId) => organisationService.exportForUser(userId),
       exportInternships: async (userId) => {
         const [apps, placed] = await Promise.all([
           internships.myApplications(userId),

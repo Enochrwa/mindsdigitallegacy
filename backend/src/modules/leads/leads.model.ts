@@ -1,6 +1,6 @@
 import { Schema, model } from "mongoose";
-import { AGE_BRACKETS, LEAD_KINDS } from "./leads.schema.js";
-import type { LeadKind } from "./leads.schema.js";
+import { AGE_BRACKETS, BUDGET_BANDS, LEAD_KINDS, TIMELINES } from "./leads.schema.js";
+import type { BudgetBand, LeadKind, Timeline } from "./leads.schema.js";
 
 export interface NewLead {
   kind: LeadKind;
@@ -11,6 +11,11 @@ export interface NewLead {
   message?: string | undefined;
   service?: string | undefined;
   budget?: string | undefined;
+  /** Deeper intake for service requests (Sprint 9, B4). */
+  sector?: string | undefined;
+  currentProcess?: string | undefined;
+  budgetBand?: BudgetBand | undefined;
+  timeline?: Timeline | undefined;
   partnerType?: string | undefined;
   interest?: string | undefined;
   ageBracket?: (typeof AGE_BRACKETS)[number] | undefined;
@@ -41,11 +46,26 @@ export interface LeadNote {
   text: string;
 }
 
+/**
+ * Staff judged the request to be outside what MDL can do well (proposal section 11: specialist work goes to
+ * qualified partners or is declined). The reason is internal; the sender only ever gets a fixed polite reply.
+ */
+export interface BeyondCompetence {
+  reason: string;
+  at: Date;
+  by: string;
+  /** Set once the fixed reply has gone out, so a second click never sends a second mail. */
+  repliedAt?: Date | undefined;
+}
+
 /** A stored lead as staff see it. */
 export interface Lead extends NewLead {
   id: string;
   status: LeadStatus;
   priority: LeadPriority;
+  beyondCompetence?: BeyondCompetence | undefined;
+  /** The project this request became (Sprint 9, B1). Absent until converted. */
+  projectId?: string | undefined;
   assignedTo?: string | undefined;
   tags: string[];
   followUpAt?: Date | undefined;
@@ -73,6 +93,10 @@ const leadSchema = new Schema(
     message: { type: String, trim: true, maxlength: 2000 },
     service: { type: String, trim: true, maxlength: 100 },
     budget: { type: String, trim: true, maxlength: 50 },
+    sector: { type: String, trim: true, maxlength: 60 },
+    currentProcess: { type: String, trim: true, maxlength: 1000 },
+    budgetBand: { type: String, enum: BUDGET_BANDS },
+    timeline: { type: String, enum: TIMELINES },
     partnerType: { type: String, trim: true, maxlength: 60 },
     interest: { type: String, trim: true, maxlength: 100 },
     ageBracket: { type: String, enum: AGE_BRACKETS },
@@ -82,6 +106,13 @@ const leadSchema = new Schema(
       acceptedAt: { type: Date, required: true },
     },
     status: { type: String, enum: LEAD_STATUSES, default: "new" },
+    beyondCompetence: {
+      reason: { type: String, trim: true, maxlength: 300 },
+      at: { type: Date },
+      by: { type: Schema.Types.ObjectId },
+      repliedAt: { type: Date },
+    },
+    projectId: { type: Schema.Types.ObjectId },
     priority: { type: String, enum: LEAD_PRIORITIES, default: "normal" },
     assignedTo: { type: Schema.Types.ObjectId },
     tags: {

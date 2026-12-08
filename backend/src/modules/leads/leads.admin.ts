@@ -2,7 +2,13 @@ import { Types, trusted } from "mongoose";
 import { escapeRegex } from "../../core/page.js";
 import type { Page, PageRequest } from "../../core/page.js";
 import { LeadModel } from "./leads.model.js";
-import type { Lead, LeadNote, LeadPriority, LeadStatus } from "./leads.model.js";
+import type {
+  BeyondCompetence,
+  Lead,
+  LeadNote,
+  LeadPriority,
+  LeadStatus,
+} from "./leads.model.js";
 import type { LeadKind } from "./leads.schema.js";
 
 export interface LeadListQuery extends PageRequest {
@@ -35,6 +41,15 @@ export interface LeadAdminRepository {
   update(id: string, patch: LeadPatch, at: Date): Promise<Lead | null>;
   addNote(id: string, by: string, text: string, at: Date): Promise<LeadNote | null>;
   remove(id: string): Promise<boolean>;
+  /**
+   * Closes a service request as outside what MDL can do well. Atomic: succeeds only for a lead that is not yet
+   * declined and not converted, so two staff clicking at once record one decision. Returns null otherwise.
+   */
+  decline(id: string, input: { reason: string; by: string; at: Date }): Promise<Lead | null>;
+  /** Marks the fixed reply as sent. True for exactly one caller, so the mail goes out once however often this runs. */
+  claimReply(id: string, at: Date): Promise<boolean>;
+  /** Records that the lead became a project. */
+  markConverted(id: string, projectId: string, at: Date): Promise<Lead | null>;
   countByStatus(): Promise<Record<LeadStatus, number>>;
   countByKind(): Promise<Record<string, number>>;
   byDay(since: Date): Promise<{ day: string; count: number }[]>;
@@ -52,15 +67,29 @@ interface LeadDoc {
   followUpAt?: Date | null;
   notes?: { _id: unknown; at: Date; by: unknown; text: string }[] | null;
   statusChangedAt?: Date | null;
+  beyondCompetence?: {
+    reason?: string | null;
+    at?: Date | null;
+    by?: unknown;
+    repliedAt?: Date | null;
+  } | null;
+  projectId?: unknown;
   createdAt: Date;
   [key: string]: unknown;
 }
 
+function toBeyondCompetence(d: LeadDoc["beyondCompetence"]): BeyondCompetence | undefined {
+  if (!d?.reason || !d.at || d.by === undefined || d.by === null) return undefined;
+  return { reason: d.reason, at: d.at, by: String(d.by), repliedAt: d.repliedAt ?? undefined };
+}
+
 function toLead(d: LeadDoc): Lead {
-  const { _id, assignedTo, notes, ...rest } = d;
+  const { _id, assignedTo, notes, beyondCompetence, projectId, ...rest } = d;
   return {
     ...(rest as unknown as Lead),
     id: String(_id),
+    beyondCompetence: toBeyondCompetence(beyondCompetence),
+    projectId: projectId === undefined || projectId === null ? undefined : String(projectId),
     priority: d.priority ?? "normal",
     assignedTo: assignedTo instanceof Types.ObjectId ? assignedTo.toString() : undefined,
     tags: d.tags ?? [],
@@ -167,6 +196,46 @@ export function createMongoLeadAdminRepository(): LeadAdminRepository {
     async remove(id) {
       if (!Types.ObjectId.isValid(id)) return false;
       return (await LeadModel.deleteOne({ _id: id })).deletedCount === 1;
+    },
+    async decline(id, { reason, by, at }) {
+      if (!Types.ObjectId.isValid(id)) return null;
+      const d = await LeadModel.findOneAndUpdate(
+        {
+          _id: id,
+          status: trusted({ $ne: "converted" }),
+          "beyondCompetence.at": trusted({ $exists: false }),
+        } as never,
+        {
+          $set: {
+            status: "closed",
+            statusChangedAt: at,
+            beyondCompetence: { reason, at, by },
+          },
+        },
+        { returnDocument: "after" },
+      ).lean();
+      return d === null ? null : toLead(d as unknown as LeadDoc);
+    },
+    async claimReply(id, at) {
+      if (!Types.ObjectId.isValid(id)) return false;
+      const r = await LeadModel.updateOne(
+        {
+          _id: id,
+          "beyondCompetence.at": trusted({ $exists: true }),
+          "beyondCompetence.repliedAt": trusted({ $exists: false }),
+        } as never,
+        { $set: { "beyondCompetence.repliedAt": at } },
+      );
+      return r.modifiedCount === 1;
+    },
+    async markConverted(id, projectId, at) {
+      if (!Types.ObjectId.isValid(id) || !Types.ObjectId.isValid(projectId)) return null;
+      const d = await LeadModel.findOneAndUpdate(
+        { _id: id },
+        { $set: { status: "converted", statusChangedAt: at, projectId } },
+        { returnDocument: "after" },
+      ).lean();
+      return d === null ? null : toLead(d as unknown as LeadDoc);
     },
     async countByStatus() {
       const rows = await LeadModel.aggregate<{ _id: LeadStatus; n: number }>([

@@ -46,6 +46,8 @@ import { createMongoAvatars } from "./modules/users/avatar.mongo.js";
 import { oauthSettings, oauthStartupReport } from "./modules/oauth/oauth.config.js";
 import { createProviders } from "./modules/oauth/providers.js";
 import { createMongoExtras } from "./modules/internships/internships.extras.mongo.js";
+import { createMongoDelivery } from "./modules/delivery/delivery.mongo.js";
+import { createProjectService } from "./modules/projects/projects.service.js";
 import { createExtrasService } from "./modules/internships/internships.extras.service.js";
 import { createPurgeService, schedule } from "./modules/retention/purge.js";
 import { createMongoPurgeStore } from "./modules/retention/purge.mongo.js";
@@ -128,6 +130,34 @@ async function main(): Promise<void> {
         )
       : undefined;
 
+  // Projects: remind the owner once, some days after handover, to ask the client how it went (Sprint 9, B6).
+  const delivery = createMongoDelivery();
+  const projectHousekeeping = createProjectService({
+    clients: delivery.clients,
+    projects: delivery.projects,
+    documents: delivery.projectDocuments,
+    reviews: delivery.reviewRequests,
+    leads: createMongoLeadAdminRepository(),
+    users: createMongoUserRepository(),
+    mailer,
+    audit,
+    store,
+    config: {
+      documentMaxBytes: env.PROJECT_DOCUMENT_MAX_MB * 1_048_576,
+      reviewReminderDays: env.PROJECT_REVIEW_REMINDER_DAYS,
+      reviewLinkDays: env.PROJECT_REVIEW_LINK_DAYS,
+    },
+    now: () => new Date(),
+  });
+  const projectTimer =
+    env.MONGODB_URI !== undefined && env.PROJECT_AUTOMATION_INTERVAL_MINUTES > 0
+      ? schedule(
+          () => projectHousekeeping.runReminders(),
+          env.PROJECT_AUTOMATION_INTERVAL_MINUTES * 60_000,
+          logger,
+        )
+      : undefined;
+
   // Without a database the limits stay in this process's memory.
   const rateStore =
     env.MONGODB_URI === undefined ? createMemoryRateStore() : createMongoRateStore();
@@ -172,6 +202,7 @@ async function main(): Promise<void> {
     settings: createMongoSettingsRepository(),
     pilotInvites: createMongoPilotInviteRepository(),
     feedback: createMongoFeedbackRepository(),
+    delivery,
     enrolments: createMongoEnrolmentRepository(),
     progress: createMongoProgressRepository(),
     mailer,
@@ -205,6 +236,7 @@ async function main(): Promise<void> {
     logger.info({ signal }, "shutting down");
     purgeTimer?.stop();
     housekeepingTimer?.stop();
+    projectTimer?.stop();
     monitorTimer?.stop();
     const force = setTimeout(() => {
       logger.error("forced shutdown after grace period");

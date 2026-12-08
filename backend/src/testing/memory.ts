@@ -378,6 +378,7 @@ export interface SentMail {
     | "reminder"
     | "email_change"
     | "pilot_invite"
+    | "delivery"
     | "security";
   /** For operations alerts: which rule. */
   detail?: string;
@@ -385,6 +386,9 @@ export interface SentMail {
   code?: string;
   /** For internship mails: which update was sent. */
   update?: string;
+  /** For delivery mails (Sprint 9): the site path in the link, the staff-entered title, and the kind. */
+  path?: string;
+  subject?: string;
   to: string;
   token?: string;
 }
@@ -411,6 +415,16 @@ export function memoryMailer(): Mailer & { sent: SentMail[] } {
     },
     sendPilotInvite(to, _name, code) {
       sent.push({ kind: "pilot_invite", to, code });
+      return Promise.resolve();
+    },
+    sendDelivery(to, _name, kind, opts) {
+      sent.push({
+        kind: "delivery",
+        to,
+        update: kind,
+        ...(opts?.path === undefined ? {} : { path: opts.path }),
+        ...(opts?.subject === undefined ? {} : { subject: opts.subject }),
+      });
       return Promise.resolve();
     },
     sendTwoStepCode(to, _name, code) {

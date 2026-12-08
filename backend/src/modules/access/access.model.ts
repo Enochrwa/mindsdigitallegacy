@@ -12,7 +12,7 @@ const entitlementSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, required: true },
     scope: { type: scopeSchema, required: true },
-    via: { type: String, enum: ["referral", "code", "admin"], required: true },
+    via: { type: String, enum: ["referral", "code", "admin", "organisation"], required: true },
     sourceId: { type: String, maxlength: 40 },
     grantedBy: { type: Schema.Types.ObjectId },
     note: { type: String, maxlength: 300 },

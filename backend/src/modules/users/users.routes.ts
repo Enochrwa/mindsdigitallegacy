@@ -56,6 +56,8 @@ interface Deps {
   exportInternships?: (userId: string) => Promise<unknown>;
   /** The person's own feedback messages (Sprint 7). */
   exportFeedback?: (userId: string) => Promise<unknown>;
+  /** Groups the person joined through an organisation, and whether they share progress with it (Sprint 9). */
+  exportOrganisations?: (userId: string) => Promise<unknown>;
   /** Adds the linked sign-in providers (which ones, and the email each showed). */
   exportSignInMethods?: (userId: string) => Promise<unknown>;
   /** Adds the reusable internship profile, saved internships, alert and unsent drafts. */
@@ -122,6 +124,7 @@ export function createUsersRouter({
   exportLearning,
   exportInternships,
   exportFeedback,
+  exportOrganisations,
   exportSignInMethods,
   exportInternshipExtras,
   now = () => new Date(),
@@ -237,6 +240,8 @@ export function createUsersRouter({
       learning: exportLearning === undefined ? undefined : await exportLearning(user.id),
       internships: exportInternships === undefined ? undefined : await exportInternships(user.id),
       feedback: exportFeedback === undefined ? undefined : await exportFeedback(user.id),
+      organisations:
+        exportOrganisations === undefined ? undefined : await exportOrganisations(user.id),
       internshipExtras:
         exportInternshipExtras === undefined ? undefined : await exportInternshipExtras(user.id),
       signInMethods:

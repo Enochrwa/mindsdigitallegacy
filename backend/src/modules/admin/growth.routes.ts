@@ -3,6 +3,7 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { AppError, notFound } from "../../core/errors.js";
 import { UNLOCK_CODE_KINDS } from "../access/access.types.js";
+import { declineLead } from "../leads/leads.decline.js";
 import { LEAD_PRIORITIES, LEAD_STATUSES } from "../leads/leads.model.js";
 import { LEAD_KINDS } from "../leads/leads.schema.js";
 import { REFERRAL_STATUSES, REJECT_REASONS } from "../referrals/referrals.types.js";
@@ -94,6 +95,27 @@ export function createGrowthAdminRouter(deps: AdminDeps, guards: StaffGuards): R
       detail: "note added",
     });
     res.status(201).json({ note });
+  });
+
+  /**
+   * "Beyond our competence" (B4): closes a service request and sends the sender one fixed polite reply.
+   * The reason stays internal and is never put in the mail.
+   */
+  router.post("/leads/:id/decline", ...guards.with("leads:write"), async (req, res) => {
+    const actor = actorOf(deps, req, res);
+    const { reason } = z
+      .strictObject({ reason: z.string().trim().min(3).max(300) })
+      .parse(req.body);
+    const result = await declineLead(
+      { leads: deps.leads, mailer: deps.mailer, now: deps.now },
+      { id: idOf(req.params["id"]), reason, by: actor.user.id },
+    );
+    await actor.record("admin.lead.decline", {
+      targetType: "lead",
+      targetId: result.lead.id,
+      detail: result.replied ? "reply sent" : "already declined",
+    });
+    res.json({ lead: result.lead, replied: result.replied });
   });
 
   /** Deleting a lead is the "erase me" path for people who ask us to remove their request. Admin only. */

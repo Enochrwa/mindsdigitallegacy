@@ -21,7 +21,7 @@ export interface AccessDeps {
 }
 
 const invalidCode = (): AppError => new AppError(400, "INVALID_CODE", "This code is not valid.");
-const PRIORITY: EntitlementVia[] = ["admin", "code", "referral"];
+const PRIORITY: EntitlementVia[] = ["admin", "organisation", "code", "referral"];
 
 /**
  * The one place that turns "this person earned or was given access" into unlocked enrolments, and back.

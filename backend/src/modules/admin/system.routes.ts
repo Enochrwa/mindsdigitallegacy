@@ -60,6 +60,20 @@ export const ADMIN_MODULES: readonly {
     group: "Growth",
   },
   {
+    key: "projects",
+    label: "Projects",
+    path: "/admin/projects",
+    permission: "projects:read",
+    group: "Growth",
+  },
+  {
+    key: "case-studies",
+    label: "Case studies",
+    path: "/admin/case-studies",
+    permission: "casestudies:manage",
+    group: "Growth",
+  },
+  {
     key: "unlock-codes",
     label: "Unlock codes",
     path: "/admin/unlock-codes",
@@ -85,6 +99,13 @@ export const ADMIN_MODULES: readonly {
     label: "Certificates",
     path: "/admin/certificates",
     permission: "certificates:read",
+    group: "Academy",
+  },
+  {
+    key: "organisations",
+    label: "Organisations",
+    path: "/admin/organisations",
+    permission: "organisations:read",
     group: "Academy",
   },
   {

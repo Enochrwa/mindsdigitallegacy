@@ -358,6 +358,30 @@ export function memoryLeads(): LeadRepository & LeadAdminRepository & { rows: Le
       if (i >= 0) rows.splice(i, 1);
       return Promise.resolve(i >= 0);
     },
+    decline(id, { reason, by, at }) {
+      const l = rows.find((x) => x.id === id);
+      if (!l || l.status === "converted" || l.beyondCompetence !== undefined)
+        return Promise.resolve(null);
+      l.status = "closed";
+      l.statusChangedAt = at;
+      l.beyondCompetence = { reason, by, at };
+      return Promise.resolve(l);
+    },
+    claimReply(id, at) {
+      const l = rows.find((x) => x.id === id);
+      if (l?.beyondCompetence === undefined || l.beyondCompetence.repliedAt !== undefined)
+        return Promise.resolve(false);
+      l.beyondCompetence.repliedAt = at;
+      return Promise.resolve(true);
+    },
+    markConverted(id, projectId, at) {
+      const l = rows.find((x) => x.id === id);
+      if (!l) return Promise.resolve(null);
+      l.status = "converted";
+      l.statusChangedAt = at;
+      l.projectId = projectId;
+      return Promise.resolve(l);
+    },
     countByStatus() {
       const out: Record<LeadStatus, number> = {
         new: 0,

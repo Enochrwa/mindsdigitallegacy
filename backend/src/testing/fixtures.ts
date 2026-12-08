@@ -19,6 +19,7 @@ import { memoryGrowthDeps } from "./memory.growth.js";
 import { memoryInternshipDeps } from "./memory.internships.js";
 import { memoryOAuthIdentities } from "./memory.oauth.js";
 import { memoryFeedback, memoryPilotInvites } from "./memory.pilot.js";
+import { memoryDeliveryDeps } from "./memory.delivery.js";
 import type { ProviderAdapter, ProviderId } from "../modules/oauth/oauth.types.js";
 import { loadAcademyContentSync } from "../modules/courses/content.load.js";
 import {
@@ -73,6 +74,7 @@ export function buildTestApp(options: Options = {}) {
   );
   const growth = memoryGrowthDeps(catalogueData);
   const internshipDeps = memoryInternshipDeps();
+  const deliveryDeps = memoryDeliveryDeps();
   const oauthIdentities = memoryOAuthIdentities();
   const avatars = memoryAvatars();
   const repository: LeadRepository = options.repository ?? {
@@ -110,6 +112,7 @@ export function buildTestApp(options: Options = {}) {
     leadAdmin: growth.leads,
     referrals: growth.referrals,
     ...internshipDeps,
+    ...deliveryDeps,
     oauthProviders: options.oauthProviders ?? new Map<ProviderId, ProviderAdapter>(),
     oauthIdentities,
     avatars,
@@ -148,6 +151,7 @@ export function buildTestApp(options: Options = {}) {
     pilotInvites,
     feedback,
     internships: internshipDeps,
+    delivery: deliveryDeps.delivery,
     oauthIdentities,
     avatars,
     catalogueData,
