@@ -208,3 +208,32 @@ Verified by building and testing in my environment:
 - The sync tool reports exactly the differences between the monorepo and each deployment repository.
 
 **Not verified (I cannot reach your Render or Vercel accounts):** the live behaviour of the forwarder and cookies in your browser, the `TRUST_PROXY` value for Vercel's forwarded headers, that Bun installs from `npx` inside Vercel's build image, and Render's behaviour with `NODE_VERSION=24`. Section 5 and section 7 are the checks for these; if one fails, the troubleshooting table says what to change.
+
+## 13. When visitors in Rwanda cannot reach `vercel.app`
+
+**Symptom:** the deployment shows _Ready_, but the browser times out, and a VPN or phone hotspot on another operator fixes it.
+Other users in Rwanda have reported that connections to Vercel's edge ranges `64.29.17.0/24` and `216.198.79.0/24` time out
+([report](https://community.vercel.com/t/mtn-rwanda-cannot-reach-vercel-edge-ips-64-29-17-x-216-198-79-x-while-legacy-vercel-ips-work/48856)).
+Changing the `vercel.app` name does not help.
+
+**Confirm it** on the affected connection:
+
+```bash
+nslookup mindsdigitallegacy.vercel.app
+curl -4 -v --max-time 15 -o /dev/null https://mindsdigitallegacy.vercel.app
+```
+
+**Workaround: serve the website from Cloudflare Workers** (the API stays on Render, the code is the same):
+
+```bash
+cd frontend
+npx wrangler@4 login
+API_PROXY_TARGET=https://mindsdigitallegacyserver.onrender.com NODE_ENV=production npm run deploy:cloudflare
+```
+
+Wrangler prints the address (`https://mdl-web.<your-subdomain>.workers.dev`). Then, in Render, add that address to `CORS_ORIGINS`
+(comma separated), set `WEB_BASE_URL` and `API_PUBLIC_URL` to it, and update the redirect address of each sign-in provider.
+
+- The deploy is manual: run it again after each release.
+- Add `VITE_MEDIA_ORIGIN` to the command if lesson videos are stored in R2, and add the new address to the bucket's CORS rule.
+- The free Workers plan allows 10 ms of CPU per request. If pages fail with error 1102, use the paid plan.
