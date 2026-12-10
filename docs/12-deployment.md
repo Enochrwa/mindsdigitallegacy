@@ -223,17 +223,52 @@ nslookup mindsdigitallegacy.vercel.app
 curl -4 -v --max-time 15 -o /dev/null https://mindsdigitallegacy.vercel.app
 ```
 
-**Workaround: serve the website from Cloudflare Workers** (the API stays on Render, the code is the same):
+**Workaround: serve the website from Cloudflare Workers** (the API stays on Render, the code is the same).
+The Worker is called **`mindsdigitallegacy`**, address `https://mindsdigitallegacy.labsenoch.workers.dev`. That name is set in
+`frontend/wrangler.jsonc` and pinned by a test (`src/lib/wrangler-config.test.ts`): `wrangler deploy` creates or updates the Worker
+with exactly that name, so a different name publishes a second Worker instead of updating this one (that is how `mdl-web` appeared).
+
+### 13.1 Automatic deploys from Git (the normal way)
+
+The Worker is connected to `Enochrwa/MDLFrontend`, the synced copy of `frontend/` (section 8), so every merge to the monorepo `main`
+redeploys it, exactly like Vercel. Settings in Cloudflare > Workers & Pages > `mindsdigitallegacy` > Settings > **Build**:
+
+| Setting                 | Value                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| Git repository / branch | `Enochrwa/MDLFrontend`, `main`                                                             |
+| Root directory          | empty (`/`): the repository root is the website                                            |
+| Build command           | `npx --yes bun@1.4.4 install --frozen-lockfile --ignore-scripts && npm run build`          |
+| Deploy command          | `npx wrangler deploy`                                                                      |
+| **Build** variables     | `API_PROXY_TARGET` = `https://mindsdigitallegacyserver.onrender.com`                       |
+|                         | `VITE_SITE_URL` = `https://mindsdigitallegacy.labsenoch.workers.dev` (link preview images) |
+
+`API_PROXY_TARGET` must be a **build** variable (Settings > Build > Variables and secrets), not a runtime variable under
+Settings > Variables and Secrets: the forwarder for `/api/*` is written into the site when it is built. The build guard detects
+Workers Builds (`WORKERS_CI=1`) and stops with `[check-env] ERROR` if it is missing; a healthy build log shows
+`[check-env] mode: cloudflare workers builds (main); API: proxied to https://mindsdigitallegacyserver.onrender.com`.
+
+Do not edit `MDLFrontend` directly: the next sync overwrites it (section 8). Change `frontend/` in the monorepo.
+
+### 13.2 Manual deploy from your computer (only if the Git build is broken)
 
 ```bash
 cd frontend
 npx wrangler@4 login
-API_PROXY_TARGET=https://mindsdigitallegacyserver.onrender.com NODE_ENV=production npm run deploy:cloudflare
+API_PROXY_TARGET=https://mindsdigitallegacyserver.onrender.com VITE_SITE_URL=https://mindsdigitallegacy.labsenoch.workers.dev NODE_ENV=production npm run deploy:cloudflare
 ```
 
-Wrangler prints the address (`https://mdl-web.<your-subdomain>.workers.dev`). Then, in Render, add that address to `CORS_ORIGINS`
-(comma separated), set `WEB_BASE_URL` and `API_PUBLIC_URL` to it, and update the redirect address of each sign-in provider.
+Wrangler must print `Uploaded mindsdigitallegacy` and the address above. The next Git build replaces a manual deploy.
 
-- The deploy is manual: run it again after each release.
-- Add `VITE_MEDIA_ORIGIN` to the command if lesson videos are stored in R2, and add the new address to the bucket's CORS rule.
+### 13.3 Render and sign-in providers (you do this once)
+
+In Render, add `https://mindsdigitallegacy.labsenoch.workers.dev` to `CORS_ORIGINS` (comma separated). If the Workers address is
+the one people use, set `WEB_BASE_URL` and `API_PUBLIC_URL` to it and register
+`https://mindsdigitallegacy.labsenoch.workers.dev/api/v1/auth/oauth/<provider>/callback` with each sign-in provider
+(providers accept several callback addresses, so the Vercel one can stay).
+
+### 13.4 Notes
+
+- Add `VITE_MEDIA_ORIGIN` as a build variable if lesson videos are stored in R2, and add the Workers address to the bucket's CORS rule.
 - The free Workers plan allows 10 ms of CPU per request. If pages fail with error 1102, use the paid plan.
+- **Remove the stray `mdl-web` Worker** created by the old name: Workers & Pages > `mdl-web` > Settings > Delete
+  (or `npx wrangler@4 delete --name mdl-web`). Nothing points at it.
