@@ -315,7 +315,7 @@ Check from an MTN connection: `curl -4 -I https://mindsdigitallegacy.co.rw` answ
 | ------------------- | ------------------------------------------------------------------------------ |
 | `API_PROXY_TARGET`  | unchanged: `https://mindsdigitallegacyserver.onrender.com`                     |
 | `VITE_SITE_URL`     | `https://mindsdigitallegacy.co.rw`                                             |
-| `VITE_LEGACY_HOSTS` | `mindsdigitallegacy-sigma.vercel.app,mindsdigitallegacy.labsenoch.workers.dev` |
+| `VITE_LEGACY_HOSTS` | `mindsdigitallegacy.vercel.app,mindsdigitallegacy.labsenoch.workers.dev` |
 
 If you keep the Cloudflare Worker running, set the same two `VITE_` values as its build variables so its visitors are
 sent to the domain too. Redeploy without the build cache. Visitors on an old address get a 308 to the same page on the
@@ -324,7 +324,7 @@ domain (`src/lib/canonical-host.ts`); `/api/...` is never redirected.
 ### 14.4 Render
 
 `WEB_BASE_URL` and `API_PUBLIC_URL` = `https://mindsdigitallegacy.co.rw`;
-`CORS_ORIGINS` = `https://mindsdigitallegacy.co.rw,https://mindsdigitallegacy.labsenoch.workers.dev,https://mindsdigitallegacy-sigma.vercel.app`.
+`CORS_ORIGINS` = `https://mindsdigitallegacy.co.rw,https://mindsdigitallegacy.labsenoch.workers.dev,https://mindsdigitallegacy.vercel.app`.
 Save and let it redeploy. Links in emails (verify, reset, invites) then use the domain.
 
 ### 14.5 Everything else that names the address
