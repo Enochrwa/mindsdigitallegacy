@@ -10,6 +10,7 @@
     "dev": "vite dev",
     "prebuild": "node scripts/check-env.mjs",
     "build": "vite build",
+    "deploy:cloudflare": "npm run build && npx --yes wrangler@4 deploy",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
