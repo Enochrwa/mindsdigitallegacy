@@ -272,3 +272,78 @@ the one people use, set `WEB_BASE_URL` and `API_PUBLIC_URL` to it and register
 - The free Workers plan allows 10 ms of CPU per request. If pages fail with error 1102, use the paid plan.
 - **Remove the stray `mdl-web` Worker** created by the old name: Workers & Pages > `mdl-web` > Settings > Delete
   (or `npx wrangler@4 delete --name mdl-web`). Nothing points at it.
+
+## 14. Custom domain `mindsdigitallegacy.co.rw` (Newday → Cloudflare DNS → Vercel + Render)
+
+> Added 2026-12-10, the day the domain was registered with Newday (hanohost.net). Auto-renew is on; next due 2027-12-08.
+
+**The trap.** Vercel's dashboard now suggests `A 216.198.79.1` and a project-specific `*.vercel-dns-0xx.com` CNAME.
+Those resolve to the newer edge ranges that time out from MTN Rwanda (section 13). Use Vercel's **legacy, general
+records** instead, which others on affected networks confirmed work.
+
+### 14.1 Add the domain in Vercel
+
+Project > Settings > **Domains** > add `mindsdigitallegacy.co.rw` and `www.mindsdigitallegacy.co.rw`. Make the bare
+domain primary and set `www` to **redirect** to it (308).
+
+### 14.2 DNS on Cloudflare (Newday only registers the domain)
+
+1. Cloudflare > **Add a domain** > `mindsdigitallegacy.co.rw` > Free plan. If you use Newday email, make sure its `MX`
+   and mail TXT records appear in Cloudflare's imported list before the next step.
+2. Newday > Domains > wrench > **Nameservers** > custom > Cloudflare's two. Do not buy Newday's SSL.
+3. Cloudflare > DNS > Records (delete any imported `@`/`www` records that point at Newday parking):
+
+| Type    | Name  | Value                  | Proxy status              |
+| ------- | ----- | ---------------------- | ------------------------- |
+| `A`     | `@`   | `76.76.21.21`          | **DNS only** (grey cloud) |
+| `CNAME` | `www` | `cname.vercel-dns.com` | **DNS only** (grey cloud) |
+
+Grey cloud is Vercel's supported setup: Vercel issues the certificate and serves the site; Cloudflare only answers DNS.
+No record is needed for Render: the browser never calls it, the website forwards `/api` to it.
+
+**If MTN still times out on 76.76.21.21**, switch both records to **Proxied** (orange cloud). Visitors then connect to
+Cloudflare's addresses, and Cloudflare reaches Vercel over its own network. When proxied: SSL/TLS mode **Full
+(strict)**; turn **off** Rocket Loader and Email Address Obfuscation (both inject scripts the enforced CSP blocks); add a
+Cache Rule that bypasses cache for `/api/*`; and redo the `TRUST_PROXY` check in section 7, because there is now one more
+proxy in front of the API and visitors may show up as Cloudflare addresses.
+
+Check from an MTN connection: `curl -4 -I https://mindsdigitallegacy.co.rw` answers within 15 seconds.
+
+### 14.3 Vercel environment variables (Production only, not Preview)
+
+| Key                 | Value                                                                          |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `API_PROXY_TARGET`  | unchanged: `https://mindsdigitallegacyserver.onrender.com`                     |
+| `VITE_SITE_URL`     | `https://mindsdigitallegacy.co.rw`                                             |
+| `VITE_LEGACY_HOSTS` | `mindsdigitallegacy-sigma.vercel.app,mindsdigitallegacy.labsenoch.workers.dev` |
+
+If you keep the Cloudflare Worker running, set the same two `VITE_` values as its build variables so its visitors are
+sent to the domain too. Redeploy without the build cache. Visitors on an old address get a 308 to the same page on the
+domain (`src/lib/canonical-host.ts`); `/api/...` is never redirected.
+
+### 14.4 Render
+
+`WEB_BASE_URL` and `API_PUBLIC_URL` = `https://mindsdigitallegacy.co.rw`;
+`CORS_ORIGINS` = `https://mindsdigitallegacy.co.rw,https://mindsdigitallegacy.labsenoch.workers.dev,https://mindsdigitallegacy-sigma.vercel.app`.
+Save and let it redeploy. Links in emails (verify, reset, invites) then use the domain.
+
+### 14.5 Everything else that names the address
+
+| Where                      | Change                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Sign-in providers (doc 11) | Add `https://mindsdigitallegacy.co.rw/api/v1/auth/oauth/<provider>/callback`; Google: authorised domain |
+| Email (section 5, doc 06)  | Sender `no-reply@mindsdigitallegacy.co.rw`; the provider's SPF and DKIM, plus DMARC `p=none`, in DNS    |
+| R2 bucket CORS (doc 14)    | Add `https://mindsdigitallegacy.co.rw` to `AllowedOrigins` if lesson-video upload is on                 |
+| GitHub > Actions variables | `PRODUCTION_WEB_URL` = the domain (uptime and deploy smoke checks)                                      |
+| Google Search Console      | Verify the domain with a TXT record (also clears Google sign-in's "unverified app" screen)              |
+| Videos (C9)                | `npm run videos:check`, then play an unlisted lesson on the domain                                      |
+
+### 14.6 Check it
+
+1. `https://mindsdigitallegacy.co.rw/api/v1/health` shows `{"status":"ok"}` on both an MTN and an Airtel connection.
+2. `https://www.mindsdigitallegacy.co.rw/courses` and the vercel.app address both land on `https://mindsdigitallegacy.co.rw/courses`.
+3. Register, receive the email, the link opens on the domain, sign in; the `__Host-mdl_sid` cookie is on the domain.
+4. Sign in with each enabled provider, then run the section 5 smoke test.
+5. After a month with no traffic on the old addresses, remove them from `CORS_ORIGINS`.
+6. If MTN users still time out, check the domain still resolves to `76.76.21.21` (someone may have switched it to
+   the dashboard's suggested records). The Cloudflare Worker (section 13) remains the fallback.

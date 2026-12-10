@@ -81,6 +81,25 @@ export function checkEnv(env) {
     );
   }
 
+  // Old addresses that should send visitors to the custom domain (src/lib/canonical-host.ts, docs/12 section 14).
+  const legacy = (env["VITE_LEGACY_HOSTS"] ?? "")
+    .split(",")
+    .map((h) => h.trim())
+    .filter((h) => h !== "");
+  if (legacy.length > 0) {
+    const bad = legacy.filter((h) => !/^[a-z0-9.-]+(:\d{1,5})?$/i.test(h));
+    if (bad.length > 0) {
+      errors.push(
+        `VITE_LEGACY_HOSTS must be host names only, comma separated, no https:// or path (got "${bad.join(", ")}").`,
+      );
+    }
+    if (siteUrl === "") {
+      warnings.push(
+        "VITE_LEGACY_HOSTS is set but VITE_SITE_URL is not, so nobody is redirected. Set VITE_SITE_URL to the custom domain.",
+      );
+    }
+  }
+
   const api =
     proxy !== ""
       ? `proxied to ${proxy}`

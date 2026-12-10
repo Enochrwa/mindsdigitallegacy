@@ -26,12 +26,14 @@ services:
         value: "2"
       # The website's public address. Because the website forwards /api to this service, the browser,
       # the sign-in cookie and sign-in provider callbacks all use the website's address.
+      # Custom domain since 2026-12-10 (docs/12 section 14). The old addresses stay in CORS_ORIGINS only while
+      # they still redirect; the website sends their visitors to the custom domain before any sign-in happens.
       - key: WEB_BASE_URL
-        value: https://mindsdigitallegacy-sigma.vercel.app
+        value: https://mindsdigitallegacy.co.rw
       - key: CORS_ORIGINS
-        value: https://mindsdigitallegacy-sigma.vercel.app
+        value: https://mindsdigitallegacy.co.rw,https://mindsdigitallegacy.labsenoch.workers.dev,https://mindsdigitallegacy-sigma.vercel.app
       - key: API_PUBLIC_URL
-        value: https://mindsdigitallegacy-sigma.vercel.app
+        value: https://mindsdigitallegacy.co.rw
       # Secrets: Render asks for these when the blueprint is applied, and never stores them in git.
       - key: MONGODB_URI
         sync: false

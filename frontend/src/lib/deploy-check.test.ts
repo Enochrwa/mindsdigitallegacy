@@ -123,4 +123,29 @@ describe("build-time environment check", () => {
     // Development may point at the local site.
     expect(run({ VITE_SITE_URL: "http://localhost:3000" }).errors).toEqual([]);
   });
+
+  it("checks the list of old addresses that redirect to the custom domain", () => {
+    const prod = {
+      WORKERS_CI: "1",
+      API_PROXY_TARGET: "https://api.example.com",
+      VITE_SITE_URL: "https://mindsdigitallegacy.co.rw",
+    };
+    expect(
+      run({
+        ...prod,
+        VITE_LEGACY_HOSTS:
+          "mindsdigitallegacy.labsenoch.workers.dev, mindsdigitallegacy-sigma.vercel.app",
+      }).errors,
+    ).toEqual([]);
+    expect(run({ ...prod, VITE_LEGACY_HOSTS: "https://old.example/" }).errors.join(" ")).toContain(
+      "VITE_LEGACY_HOSTS",
+    );
+    expect(
+      run({
+        WORKERS_CI: "1",
+        API_PROXY_TARGET: "https://api.example.com",
+        VITE_LEGACY_HOSTS: "old.example",
+      }).warnings.join(" "),
+    ).toContain("VITE_LEGACY_HOSTS");
+  });
 });
