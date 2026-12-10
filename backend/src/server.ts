@@ -103,6 +103,7 @@ async function main(): Promise<void> {
             apiKey: env.EMAIL_API_KEY,
             fromEmail: env.EMAIL_FROM,
             fromName: env.EMAIL_FROM_NAME,
+            replyTo: env.EMAIL_REPLY_TO,
             webBaseUrl: env.WEB_BASE_URL,
           },
           logger,

@@ -13,8 +13,23 @@ export interface ContactDetails {
   hours?: string;
 }
 
+/** The official domain (registered 2026-12-10) and its mailboxes. Inbound mail is routed by Cloudflare (docs/12 s15). */
+export const DOMAIN = "mindsdigitallegacy.co.rw";
+
+export const MAILBOXES = {
+  /** General enquiries: shown on the contact page and in the footer. */
+  info: `info@${DOMAIN}`,
+  /** Learners and account help; also the Reply-To on every email the API sends. */
+  support: `support@${DOMAIN}`,
+  /** Requests about personal data (Law No. 058/2021): access, correction, deletion. */
+  privacy: `privacy@${DOMAIN}`,
+  /** Vulnerability reports (SECURITY.md, /.well-known/security.txt). */
+  security: `security@${DOMAIN}`,
+} as const;
+
 export const CONTACT: ContactDetails = {
   location: "Kigali, Rwanda",
+  email: MAILBOXES.info,
 };
 
 export type ContactKey = keyof ContactDetails;

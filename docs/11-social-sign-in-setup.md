@@ -36,7 +36,7 @@ no contacts, files or pages are read.
 | Public web address of the site                                 | For example `https://mindsdigitallegacy.com` (called **WEB** below)                                     |
 | Public address of the API                                      | For example `https://api.mindsdigitallegacy.com` (called **API** below). Set it as `API_PUBLIC_URL`     |
 | A live **privacy policy** page and **terms** page              | Google, Facebook and LinkedIn ask for these. MDL already has `/privacy`; add `/terms` before going live |
-| A support email on your own domain                             | For example `support@mindsdigitallegacy.com`. Providers show it to people                               |
+| A support email on your own domain                             | For example `support@mindsdigitallegacy.co.rw`. Providers show it to people                             |
 | A square **logo** (at least 120 x 120 px; 512 x 512 is safest) | Used on every consent screen                                                                            |
 | The company (Organisation) account, not a personal one         | Create every app under a shared organisation or a shared mailbox so it survives if one founder leaves   |
 | A password manager or secret store                             | Client secrets are shown **once**. Never paste them into chat, email, tickets or git                    |
@@ -109,7 +109,7 @@ character; see section 13.1 if a provider says the address does not match.
 5. **Audience:** choose **External** (anyone with a Google account). **Next**.
 6. **Contact information:** your developer email. **Next**, accept the policy, **Create**.
 7. **Branding** (left menu): upload the logo, fill **Application home page** (WEB), **Privacy policy link** (`WEB/privacy`),
-   **Terms of service link**, and add your domain under **Authorized domains** (for example `mindsdigitallegacy.com`). **Save**.
+   **Terms of service link**, and add your domain under **Authorized domains** (`mindsdigitallegacy.co.rw`). **Save**.
 8. **Data Access** (left menu) > **Add or remove scopes**. Tick only: `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`. **Update**, **Save**. Do **not** add any other scope.
 9. **Clients** (left menu) > **Create client**:
    - **Application type:** _Web application_. **Name:** `MDL web sign-in (production)`.
@@ -194,7 +194,7 @@ Good to know:
    - **App ID** = `OAUTH_FACEBOOK_CLIENT_ID`.
    - **App secret** > **Show** (re-enter your Facebook password) = `OAUTH_FACEBOOK_CLIENT_SECRET`.
    - **Privacy Policy URL:** `WEB/privacy`; **Terms of Service URL:** `WEB/terms`; **App icon:** 1024 x 1024 px.
-   - **User data deletion:** choose **Data deletion instructions URL** and point to a page that explains deletion. Suggested text for that page: "Sign in to MDL, open My account, and choose Delete my account. Your data is removed after the grace period. Email support@mindsdigitallegacy.com if you cannot sign in."
+   - **User data deletion:** choose **Data deletion instructions URL** and point to a page that explains deletion. Suggested text for that page: "Sign in to MDL, open My account, and choose Delete my account. Your data is removed after the grace period. Email support@mindsdigitallegacy.co.rw if you cannot sign in."
    - **Category:** Education. **Save changes**.
 6. **Go live:** at the top of the dashboard switch **App mode** from **Development** to **Live**. In Development mode only the people listed under **App roles** (admins, developers, testers) can sign in, which is perfect for testing first.
 7. Test: add yourself under **App roles > Roles**, open the site in a private window, and try **Sign in with Facebook**.
