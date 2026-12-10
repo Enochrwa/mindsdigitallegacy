@@ -273,7 +273,7 @@ the one people use, set `WEB_BASE_URL` and `API_PUBLIC_URL` to it and register
 - **Remove the stray `mdl-web` Worker** created by the old name: Workers & Pages > `mdl-web` > Settings > Delete
   (or `npx wrangler@4 delete --name mdl-web`). Nothing points at it.
 
-## 14. Custom domain `mindsdigitallegacy.co.rw` (on Vercel)
+## 14. Custom domain `mindsdigitallegacy.co.rw` (Newday → Cloudflare DNS → Vercel + Render)
 
 > Added 2026-12-10, the day the domain was registered with Newday (hanohost.net). Auto-renew is on; next due 2027-12-08.
 
@@ -286,20 +286,28 @@ records** instead, which others on affected networks confirmed work.
 Project > Settings > **Domains** > add `mindsdigitallegacy.co.rw` and `www.mindsdigitallegacy.co.rw`. Make the bare
 domain primary and set `www` to **redirect** to it (308).
 
-### 14.2 DNS at Newday (client area > Domains > wrench > DNS management)
+### 14.2 DNS on Cloudflare (Newday only registers the domain)
 
-Keep Newday's nameservers. Delete any existing `A`/`AAAA` on `@` and any `www` record pointing at Newday parking, then add:
+1. Cloudflare > **Add a domain** > `mindsdigitallegacy.co.rw` > Free plan. If you use Newday email, make sure its `MX`
+   and mail TXT records appear in Cloudflare's imported list before the next step.
+2. Newday > Domains > wrench > **Nameservers** > custom > Cloudflare's two. Do not buy Newday's SSL.
+3. Cloudflare > DNS > Records (delete any imported `@`/`www` records that point at Newday parking):
 
-| Type    | Name  | Value                  |
-| ------- | ----- | ---------------------- |
-| `A`     | `@`   | `76.76.21.21`          |
-| `CNAME` | `www` | `cname.vercel-dns.com` |
+| Type    | Name  | Value                  | Proxy status              |
+| ------- | ----- | ---------------------- | ------------------------- |
+| `A`     | `@`   | `76.76.21.21`          | **DNS only** (grey cloud) |
+| `CNAME` | `www` | `cname.vercel-dns.com` | **DNS only** (grey cloud) |
 
-Leave `MX` and mail TXT records alone if you use Newday email. Do **not** buy Newday's SSL: Vercel issues the
-certificate once DNS resolves. If the Vercel domain card asks for a `_vercel` TXT record, add it.
+Grey cloud is Vercel's supported setup: Vercel issues the certificate and serves the site; Cloudflare only answers DNS.
+No record is needed for Render: the browser never calls it, the website forwards `/api` to it.
 
-From an MTN connection: `nslookup mindsdigitallegacy.co.rw` must return `76.76.21.21`, and
-`curl -4 -I https://mindsdigitallegacy.co.rw` must answer within 15 seconds.
+**If MTN still times out on 76.76.21.21**, switch both records to **Proxied** (orange cloud). Visitors then connect to
+Cloudflare's addresses, and Cloudflare reaches Vercel over its own network. When proxied: SSL/TLS mode **Full
+(strict)**; turn **off** Rocket Loader and Email Address Obfuscation (both inject scripts the enforced CSP blocks); add a
+Cache Rule that bypasses cache for `/api/*`; and redo the `TRUST_PROXY` check in section 7, because there is now one more
+proxy in front of the API and visitors may show up as Cloudflare addresses.
+
+Check from an MTN connection: `curl -4 -I https://mindsdigitallegacy.co.rw` answers within 15 seconds.
 
 ### 14.3 Vercel environment variables (Production only, not Preview)
 
