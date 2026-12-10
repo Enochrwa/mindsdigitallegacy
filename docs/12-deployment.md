@@ -228,10 +228,10 @@ curl -4 -v --max-time 15 -o /dev/null https://mindsdigitallegacy.vercel.app
 ```bash
 cd frontend
 npx wrangler@4 login
-API_PROXY_TARGET=https://mindsdigitallegacyserver.onrender.com NODE_ENV=production npm run deploy:cloudflare
+API_PROXY_TARGET=https://mindsdigitallegacyserver.onrender.com NODE_ENV=production npm run deploy:cloudflare -- --keep-vars
 ```
 
-Wrangler prints the address (`https://mdl-web.<your-subdomain>.workers.dev`). Then, in Render, add that address to `CORS_ORIGINS`
+Wrangler prints the address (`https://mindsdigitallegacy.labsenoch.workers.dev`). Then, in Render, add that address to `CORS_ORIGINS`
 (comma separated), set `WEB_BASE_URL` and `API_PUBLIC_URL` to it, and update the redirect address of each sign-in provider.
 
 - The deploy is manual: run it again after each release.
