@@ -273,42 +273,45 @@ the one people use, set `WEB_BASE_URL` and `API_PUBLIC_URL` to it and register
 - **Remove the stray `mdl-web` Worker** created by the old name: Workers & Pages > `mdl-web` > Settings > Delete
   (or `npx wrangler@4 delete --name mdl-web`). Nothing points at it.
 
-## 14. Custom domain `mindsdigitallegacy.co.rw`
+## 14. Custom domain `mindsdigitallegacy.co.rw` (on Vercel)
 
 > Added 2026-12-10, the day the domain was registered with Newday (hanohost.net). Auto-renew is on; next due 2027-12-08.
 
-**Where it points.** Serve the domain from the **Cloudflare Worker**, not Vercel. Vercel's custom-domain address
-(`216.198.79.x`) is one of the ranges that time out on some Rwandan networks (section 13), so a domain pointed at
-Vercel would fail for the same visitors.
+**The trap.** Vercel's dashboard now suggests `A 216.198.79.1` and a project-specific `*.vercel-dns-0xx.com` CNAME.
+Those resolve to the newer edge ranges that time out from MTN Rwanda (section 13). Use Vercel's **legacy, general
+records** instead, which others on affected networks confirmed work.
 
-### 14.1 Move DNS to Cloudflare (you do this once)
+### 14.1 Add the domain in Vercel
 
-1. Cloudflare > **Add a domain** > `mindsdigitallegacy.co.rw` > Free plan. Cloudflare lists the records it found and
-   gives you **two nameservers**.
-2. If you use email on this domain with Newday (cPanel webmail), make sure its `MX`, `SPF` (TXT) and `mail`
-   records are in Cloudflare's list **before** the next step, or mail stops.
-3. Newday client area > Domains > the wrench next to the domain > **Nameservers** > use custom nameservers > paste
-   Cloudflare's two in place of Newday's. A `.rw` change can take from minutes to a day.
-4. Do **not** buy Newday's SSL certificate (the red padlock in the client area). Cloudflare issues the certificate
-   for free once the domain is attached to the Worker.
+Project > Settings > **Domains** > add `mindsdigitallegacy.co.rw` and `www.mindsdigitallegacy.co.rw`. Make the bare
+domain primary and set `www` to **redirect** to it (308).
 
-### 14.2 Attach the domain to the Worker
+### 14.2 DNS at Newday (client area > Domains > wrench > DNS management)
 
-Workers & Pages > `mindsdigitallegacy` > Settings > **Domains & Routes** > Add > **Custom domain**: add
-`mindsdigitallegacy.co.rw`, then `www.mindsdigitallegacy.co.rw` too (the site sends `www` to the bare domain).
-SSL/TLS > Overview: **Full (strict)**. Edge Certificates: **Always Use HTTPS** on.
+Keep Newday's nameservers. Delete any existing `A`/`AAAA` on `@` and any `www` record pointing at Newday parking, then add:
 
-### 14.3 Build variables (Worker > Settings > Build > Variables and secrets)
+| Type    | Name  | Value                  |
+| ------- | ----- | ---------------------- |
+| `A`     | `@`   | `76.76.21.21`          |
+| `CNAME` | `www` | `cname.vercel-dns.com` |
+
+Leave `MX` and mail TXT records alone if you use Newday email. Do **not** buy Newday's SSL: Vercel issues the
+certificate once DNS resolves. If the Vercel domain card asks for a `_vercel` TXT record, add it.
+
+From an MTN connection: `nslookup mindsdigitallegacy.co.rw` must return `76.76.21.21`, and
+`curl -4 -I https://mindsdigitallegacy.co.rw` must answer within 15 seconds.
+
+### 14.3 Vercel environment variables (Production only, not Preview)
 
 | Key                 | Value                                                                          |
 | ------------------- | ------------------------------------------------------------------------------ |
 | `API_PROXY_TARGET`  | unchanged: `https://mindsdigitallegacyserver.onrender.com`                     |
 | `VITE_SITE_URL`     | `https://mindsdigitallegacy.co.rw`                                             |
-| `VITE_LEGACY_HOSTS` | `mindsdigitallegacy.labsenoch.workers.dev,mindsdigitallegacy-sigma.vercel.app` |
+| `VITE_LEGACY_HOSTS` | `mindsdigitallegacy-sigma.vercel.app,mindsdigitallegacy.labsenoch.workers.dev` |
 
-Set the same `VITE_SITE_URL` and `VITE_LEGACY_HOSTS` on Vercel (Production only, not Preview) so the vercel.app
-address also forwards people. Redeploy both. A visitor on an old address gets a 308 to the same page on the domain
-(`src/lib/canonical-host.ts`); `/api/...` is never redirected.
+If you keep the Cloudflare Worker running, set the same two `VITE_` values as its build variables so its visitors are
+sent to the domain too. Redeploy without the build cache. Visitors on an old address get a 308 to the same page on the
+domain (`src/lib/canonical-host.ts`); `/api/...` is never redirected.
 
 ### 14.4 Render
 
@@ -330,7 +333,9 @@ Save and let it redeploy. Links in emails (verify, reset, invites) then use the 
 ### 14.6 Check it
 
 1. `https://mindsdigitallegacy.co.rw/api/v1/health` shows `{"status":"ok"}` on both an MTN and an Airtel connection.
-2. `https://www.mindsdigitallegacy.co.rw/courses` and the workers.dev address both land on `https://mindsdigitallegacy.co.rw/courses`.
+2. `https://www.mindsdigitallegacy.co.rw/courses` and the vercel.app address both land on `https://mindsdigitallegacy.co.rw/courses`.
 3. Register, receive the email, the link opens on the domain, sign in; the `__Host-mdl_sid` cookie is on the domain.
 4. Sign in with each enabled provider, then run the section 5 smoke test.
 5. After a month with no traffic on the old addresses, remove them from `CORS_ORIGINS`.
+6. If MTN users still time out, check the domain still resolves to `76.76.21.21` (someone may have switched it to
+   the dashboard's suggested records). The Cloudflare Worker (section 13) remains the fallback.
