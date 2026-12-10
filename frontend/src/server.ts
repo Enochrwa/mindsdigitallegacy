@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { canonicalRedirect } from "./lib/canonical-host";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -49,6 +50,15 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    // Old addresses (workers.dev, vercel.app, www.) go to the custom domain first: sign-in only works there.
+    const target = canonicalRedirect(
+      request.url,
+      import.meta.env["VITE_SITE_URL"] as string | undefined,
+      import.meta.env["VITE_LEGACY_HOSTS"] as string | undefined,
+    );
+    if (target !== undefined) {
+      return new Response(null, { status: 308, headers: { location: target } });
+    }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

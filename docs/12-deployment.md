@@ -272,3 +272,65 @@ the one people use, set `WEB_BASE_URL` and `API_PUBLIC_URL` to it and register
 - The free Workers plan allows 10 ms of CPU per request. If pages fail with error 1102, use the paid plan.
 - **Remove the stray `mdl-web` Worker** created by the old name: Workers & Pages > `mdl-web` > Settings > Delete
   (or `npx wrangler@4 delete --name mdl-web`). Nothing points at it.
+
+## 14. Custom domain `mindsdigitallegacy.co.rw`
+
+> Added 2026-12-10, the day the domain was registered with Newday (hanohost.net). Auto-renew is on; next due 2027-12-08.
+
+**Where it points.** Serve the domain from the **Cloudflare Worker**, not Vercel. Vercel's custom-domain address
+(`216.198.79.x`) is one of the ranges that time out on some Rwandan networks (section 13), so a domain pointed at
+Vercel would fail for the same visitors.
+
+### 14.1 Move DNS to Cloudflare (you do this once)
+
+1. Cloudflare > **Add a domain** > `mindsdigitallegacy.co.rw` > Free plan. Cloudflare lists the records it found and
+   gives you **two nameservers**.
+2. If you use email on this domain with Newday (cPanel webmail), make sure its `MX`, `SPF` (TXT) and `mail`
+   records are in Cloudflare's list **before** the next step, or mail stops.
+3. Newday client area > Domains > the wrench next to the domain > **Nameservers** > use custom nameservers > paste
+   Cloudflare's two in place of Newday's. A `.rw` change can take from minutes to a day.
+4. Do **not** buy Newday's SSL certificate (the red padlock in the client area). Cloudflare issues the certificate
+   for free once the domain is attached to the Worker.
+
+### 14.2 Attach the domain to the Worker
+
+Workers & Pages > `mindsdigitallegacy` > Settings > **Domains & Routes** > Add > **Custom domain**: add
+`mindsdigitallegacy.co.rw`, then `www.mindsdigitallegacy.co.rw` too (the site sends `www` to the bare domain).
+SSL/TLS > Overview: **Full (strict)**. Edge Certificates: **Always Use HTTPS** on.
+
+### 14.3 Build variables (Worker > Settings > Build > Variables and secrets)
+
+| Key                 | Value                                                                          |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `API_PROXY_TARGET`  | unchanged: `https://mindsdigitallegacyserver.onrender.com`                     |
+| `VITE_SITE_URL`     | `https://mindsdigitallegacy.co.rw`                                             |
+| `VITE_LEGACY_HOSTS` | `mindsdigitallegacy.labsenoch.workers.dev,mindsdigitallegacy-sigma.vercel.app` |
+
+Set the same `VITE_SITE_URL` and `VITE_LEGACY_HOSTS` on Vercel (Production only, not Preview) so the vercel.app
+address also forwards people. Redeploy both. A visitor on an old address gets a 308 to the same page on the domain
+(`src/lib/canonical-host.ts`); `/api/...` is never redirected.
+
+### 14.4 Render
+
+`WEB_BASE_URL` and `API_PUBLIC_URL` = `https://mindsdigitallegacy.co.rw`;
+`CORS_ORIGINS` = `https://mindsdigitallegacy.co.rw,https://mindsdigitallegacy.labsenoch.workers.dev,https://mindsdigitallegacy-sigma.vercel.app`.
+Save and let it redeploy. Links in emails (verify, reset, invites) then use the domain.
+
+### 14.5 Everything else that names the address
+
+| Where                      | Change                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Sign-in providers (doc 11) | Add `https://mindsdigitallegacy.co.rw/api/v1/auth/oauth/<provider>/callback`; Google: authorised domain |
+| Email (section 5, doc 06)  | Sender `no-reply@mindsdigitallegacy.co.rw`; the provider's SPF and DKIM, plus DMARC `p=none`, in DNS    |
+| R2 bucket CORS (doc 14)    | Add `https://mindsdigitallegacy.co.rw` to `AllowedOrigins` if lesson-video upload is on                 |
+| GitHub > Actions variables | `PRODUCTION_WEB_URL` = the domain (uptime and deploy smoke checks)                                      |
+| Google Search Console      | Verify the domain with a TXT record (also clears Google sign-in's "unverified app" screen)              |
+| Videos (C9)                | `npm run videos:check`, then play an unlisted lesson on the domain                                      |
+
+### 14.6 Check it
+
+1. `https://mindsdigitallegacy.co.rw/api/v1/health` shows `{"status":"ok"}` on both an MTN and an Airtel connection.
+2. `https://www.mindsdigitallegacy.co.rw/courses` and the workers.dev address both land on `https://mindsdigitallegacy.co.rw/courses`.
+3. Register, receive the email, the link opens on the domain, sign in; the `__Host-mdl_sid` cookie is on the domain.
+4. Sign in with each enabled provider, then run the section 5 smoke test.
+5. After a month with no traffic on the old addresses, remove them from `CORS_ORIGINS`.
