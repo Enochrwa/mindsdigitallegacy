@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHero } from "@/components/site/Layout";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/api";
 import { ContactDetails } from "@/components/site/ContactDetails";
-import { CONTACT } from "@/lib/company";
+import { CONTACT, MAILBOXES } from "@/lib/company";
 import {
   COMPLIANCE,
   LEGAL,
@@ -46,7 +46,12 @@ export const Route = createFileRoute("/privacy")({
           <h2 className="text-xl font-bold text-primary">Who we are</h2>
           <p className="mt-2">
             {companyName()}, {CONTACT.location}, decides why and how your data is used (the data
-            controller). A named data protection officer will be published here before launch.
+            controller). A named data protection officer will be published here before launch. For
+            any question or request about your personal data, write to{" "}
+            <a className="underline" href={`mailto:${MAILBOXES.privacy}`}>
+              {MAILBOXES.privacy}
+            </a>
+            .
           </p>
         </div>
         <div>
@@ -123,7 +128,11 @@ export const Route = createFileRoute("/privacy")({
           <h2 className="text-xl font-bold text-primary">Your rights</h2>
           <p className="mt-2">
             You can ask to see, correct, export or delete your data, and to object to its use.
-            Signed-in users can export or delete their account themselves. Others can contact us.
+            Signed-in users can export or delete their account themselves. Others can write to{" "}
+            <a className="underline" href={`mailto:${MAILBOXES.privacy}`}>
+              {MAILBOXES.privacy}
+            </a>
+            .
           </p>
           <p className="mt-4">
             {companyName()}

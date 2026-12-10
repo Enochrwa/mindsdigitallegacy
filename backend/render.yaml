@@ -31,7 +31,7 @@ services:
       - key: WEB_BASE_URL
         value: https://mindsdigitallegacy.co.rw
       - key: CORS_ORIGINS
-        value: https://mindsdigitallegacy.co.rw,https://mindsdigitallegacy.labsenoch.workers.dev,https://mindsdigitallegacy-sigma.vercel.app
+        value: https://mindsdigitallegacy.co.rw,https://mindsdigitallegacy.vercel.app,https://mindsdigitallegacy.labsenoch.workers.dev
       - key: API_PUBLIC_URL
         value: https://mindsdigitallegacy.co.rw
       # Secrets: Render asks for these when the blueprint is applied, and never stores them in git.
@@ -55,7 +55,12 @@ services:
       - key: EMAIL_API_KEY
         sync: false
       - key: EMAIL_FROM
-        sync: false
+        value: no-reply@mindsdigitallegacy.co.rw
+      - key: EMAIL_FROM_NAME
+        value: Minds Digital Legacy
+      # Replies to MDL's emails land in the support inbox (Cloudflare Email Routing, docs/12 section 15).
+      - key: EMAIL_REPLY_TO
+        value: support@mindsdigitallegacy.co.rw
       # Where security and error alerts are emailed (docs/17-operations.md).
       - key: ALERT_EMAIL
-        sync: false
+        value: alerts@mindsdigitallegacy.co.rw

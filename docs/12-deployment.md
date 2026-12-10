@@ -311,11 +311,11 @@ Check from an MTN connection: `curl -4 -I https://mindsdigitallegacy.co.rw` answ
 
 ### 14.3 Vercel environment variables (Production only, not Preview)
 
-| Key                 | Value                                                                          |
-| ------------------- | ------------------------------------------------------------------------------ |
-| `API_PROXY_TARGET`  | unchanged: `https://mindsdigitallegacyserver.onrender.com`                     |
-| `VITE_SITE_URL`     | `https://mindsdigitallegacy.co.rw`                                             |
-| `VITE_LEGACY_HOSTS` | `mindsdigitallegacy-sigma.vercel.app,mindsdigitallegacy.labsenoch.workers.dev` |
+| Key                 | Value                                                                    |
+| ------------------- | ------------------------------------------------------------------------ |
+| `API_PROXY_TARGET`  | unchanged: `https://mindsdigitallegacyserver.onrender.com`               |
+| `VITE_SITE_URL`     | `https://mindsdigitallegacy.co.rw`                                       |
+| `VITE_LEGACY_HOSTS` | `mindsdigitallegacy.vercel.app,mindsdigitallegacy.labsenoch.workers.dev` |
 
 If you keep the Cloudflare Worker running, set the same two `VITE_` values as its build variables so its visitors are
 sent to the domain too. Redeploy without the build cache. Visitors on an old address get a 308 to the same page on the
@@ -324,7 +324,7 @@ domain (`src/lib/canonical-host.ts`); `/api/...` is never redirected.
 ### 14.4 Render
 
 `WEB_BASE_URL` and `API_PUBLIC_URL` = `https://mindsdigitallegacy.co.rw`;
-`CORS_ORIGINS` = `https://mindsdigitallegacy.co.rw,https://mindsdigitallegacy.labsenoch.workers.dev,https://mindsdigitallegacy-sigma.vercel.app`.
+`CORS_ORIGINS` = `https://mindsdigitallegacy.co.rw,https://mindsdigitallegacy.labsenoch.workers.dev,https://mindsdigitallegacy.vercel.app`.
 Save and let it redeploy. Links in emails (verify, reset, invites) then use the domain.
 
 ### 14.5 Everything else that names the address
@@ -347,3 +347,55 @@ Save and let it redeploy. Links in emails (verify, reset, invites) then use the 
 5. After a month with no traffic on the old addresses, remove them from `CORS_ORIGINS`.
 6. If MTN users still time out, check the domain still resolves to `76.76.21.21` (someone may have switched it to
    the dashboard's suggested records). The Cloudflare Worker (section 13) remains the fallback.
+
+## 15. Official email addresses
+
+Receiving uses **Cloudflare Email Routing** (free: each address forwards to a personal inbox). Sending from the API
+uses **Brevo** (docs/06). Nobody needs a paid mailbox to start.
+
+| Address                             | Used for                                                       | Where it appears                                   |
+| ----------------------------------- | -------------------------------------------------------------- | -------------------------------------------------- |
+| `no-reply@mindsdigitallegacy.co.rw` | Sender of every email the API sends. Not a mailbox             | Render `EMAIL_FROM`                                |
+| `support@mindsdigitallegacy.co.rw`  | Learner and account help; replies to MDL's emails land here    | Render `EMAIL_REPLY_TO`, `/support`, doc 11        |
+| `info@mindsdigitallegacy.co.rw`     | General enquiries                                              | Footer, `/contact`, legal pages (`lib/company.ts`) |
+| `privacy@mindsdigitallegacy.co.rw`  | Personal-data requests (Law No. 058/2021)                      | `/privacy`                                         |
+| `security@mindsdigitallegacy.co.rw` | Vulnerability reports                                          | `SECURITY.md`, `/.well-known/security.txt`         |
+| `alerts@mindsdigitallegacy.co.rw`   | Security and error alerts from the API (doc 17); DMARC reports | Render `ALERT_EMAIL`                               |
+
+### 15.1 Receive: Cloudflare Email Routing
+
+Cloudflare > the domain > **Email** > **Email Routing** > Get started.
+
+1. **Destination address:** add the personal inbox that should receive the mail and click the link Cloudflare emails
+   to it. Routing only forwards to verified destinations.
+2. **Routing rules > Create address** for `support`, `info`, `privacy`, `security` and `alerts`, each forwarding to
+   that destination. Do not create `no-reply`.
+3. Let Cloudflare **add the records** it proposes (three `MX` records and an SPF `TXT` on `@`). Email Routing > Status
+   must show the records as configured.
+4. Catch-all: leave **off** or set to **Drop**, so spam to random addresses is not forwarded.
+
+### 15.2 Send: Brevo domain authentication
+
+Brevo > Settings > **Senders, domains & dedicated IPs** > Domains > Add `mindsdigitallegacy.co.rw` > choose to add
+the records yourself. Copy each record Brevo shows (a `brevo-code` TXT, the DKIM records, DMARC) into Cloudflare >
+DNS exactly, **DNS only**. Then add sender `no-reply@mindsdigitallegacy.co.rw`, name `Minds Digital Legacy`.
+
+- **One SPF record only.** A domain with two `v=spf1` TXT records fails SPF entirely. If Brevo asks for an SPF
+  include, edit Cloudflare's existing record into one, for example
+  `v=spf1 include:_spf.mx.cloudflare.net include:spf.brevo.com ~all` (use the include Brevo shows).
+- **DMARC** (if Brevo's record is not already there): TXT `_dmarc` =
+  `v=DMARC1; p=none; rua=mailto:alerts@mindsdigitallegacy.co.rw`. Move to `p=quarantine` after a few clean weeks.
+- Brevo > Domains must show the domain **Authenticated** before real sending.
+
+### 15.3 Render
+
+`EMAIL_PROVIDER=brevo`, 🔒 `EMAIL_API_KEY` (Brevo > SMTP & API > API keys), `EMAIL_FROM=no-reply@mindsdigitallegacy.co.rw`,
+`EMAIL_FROM_NAME=Minds Digital Legacy`, `EMAIL_REPLY_TO=support@mindsdigitallegacy.co.rw`,
+`ALERT_EMAIL=alerts@mindsdigitallegacy.co.rw`. Save and deploy, then run the section 5 delivery check
+(`npm run mail:check -- you@gmail.com` from the Render Shell) for Gmail, Outlook and a Rwandan mailbox.
+
+### 15.4 Replying as support@ (optional)
+
+Forwarded mail arrives in the personal inbox. To answer as `support@` rather than the personal address, add it in
+Gmail > Settings > Accounts > **Send mail as**, with Brevo's SMTP relay (Brevo > SMTP & API > SMTP: server, port
+587, login and an SMTP key).

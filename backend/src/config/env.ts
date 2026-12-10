@@ -63,6 +63,8 @@ const envSchema = z
     EMAIL_API_KEY: z.string().min(10).optional(),
     EMAIL_FROM: z.email().optional(),
     EMAIL_FROM_NAME: z.string().min(1).max(60).default("Minds Digital Legacy"),
+    /** Where replies to MDL's emails go, for example support@<domain>. Optional. */
+    EMAIL_REPLY_TO: z.email().optional(),
     /** Checks new passwords against the Have I Been Pwned range API (fails open if unreachable). */
     PASSWORD_BREACH_CHECK: z
       .enum(["true", "false"])

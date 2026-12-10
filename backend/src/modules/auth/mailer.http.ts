@@ -17,6 +17,8 @@ export interface HttpMailerConfig {
   apiKey: string;
   fromEmail: string;
   fromName: string;
+  /** Where replies go (EMAIL_REPLY_TO, e.g. support@). The sender is a no-reply address nobody reads. */
+  replyTo?: string | undefined;
   webBaseUrl: string;
 }
 
@@ -38,6 +40,7 @@ function senders(
         },
         body: JSON.stringify({
           sender: { name: config.fromName, email: config.fromEmail },
+          ...(config.replyTo ? { replyTo: { email: config.replyTo } } : {}),
           to: [{ email: to }],
           subject: mail.subject,
           htmlContent: mail.html,
@@ -52,6 +55,7 @@ function senders(
         headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           from: `${config.fromName} <${config.fromEmail}>`,
+          ...(config.replyTo ? { reply_to: config.replyTo } : {}),
           to: [to],
           subject: mail.subject,
           html: mail.html,
