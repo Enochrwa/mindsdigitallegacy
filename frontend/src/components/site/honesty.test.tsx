@@ -34,11 +34,14 @@ describe("status badge (G3)", () => {
 });
 
 describe("contact details (G4)", () => {
-  it("shows the location alone by default and never a blank or placeholder row", () => {
+  it("shows only confirmed details by default (location and the official email), never a placeholder", () => {
     const { container } = render(<ContactDetails />);
     expect(screen.getByText("Kigali, Rwanda")).toBeInTheDocument();
-    expect(container.querySelectorAll("dt")).toHaveLength(1);
-    expect(screen.queryByText("Email")).toBeNull();
+    expect(screen.getByRole("link", { name: "info@mindsdigitallegacy.co.rw" })).toHaveAttribute(
+      "href",
+      "mailto:info@mindsdigitallegacy.co.rw",
+    );
+    expect(container.querySelectorAll("dt")).toHaveLength(2);
     expect(screen.queryByText("Telephone")).toBeNull();
   });
 

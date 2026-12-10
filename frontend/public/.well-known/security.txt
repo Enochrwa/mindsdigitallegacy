@@ -1,0 +1,6 @@
+Contact: mailto:security@mindsdigitallegacy.co.rw
+Contact: https://github.com/Enochrwa/mindsdigitallegacy/security/advisories/new
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en, rw, fr
+Canonical: https://mindsdigitallegacy.co.rw/.well-known/security.txt
+Policy: https://github.com/Enochrwa/mindsdigitallegacy/blob/main/SECURITY.md

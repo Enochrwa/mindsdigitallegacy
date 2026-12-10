@@ -15,13 +15,18 @@ export function checkEnv(env) {
   const proxy = (env["API_PROXY_TARGET"] ?? "").trim();
   const onVercel = env["VERCEL"] === "1" || env["VERCEL"] === "true";
   const vercelEnv = env["VERCEL_ENV"]; // production | preview | development
+  // Cloudflare Workers Builds (a Worker connected to a Git repository) sets WORKERS_CI=1 on every build.
+  const onWorkersBuilds = env["WORKERS_CI"] === "1" || env["WORKERS_CI"] === "true";
   const production =
-    vercelEnv === "production" || (vercelEnv === undefined && env["NODE_ENV"] === "production");
+    vercelEnv === "production" ||
+    (vercelEnv === undefined && (env["NODE_ENV"] === "production" || onWorkersBuilds));
   const mode = onVercel
     ? `vercel ${vercelEnv ?? "build"}`
-    : production
-      ? "production"
-      : "development/ci";
+    : onWorkersBuilds
+      ? `cloudflare workers builds${env["WORKERS_CI_BRANCH"] ? ` (${env["WORKERS_CI_BRANCH"]})` : ""}`
+      : production
+        ? "production"
+        : "development/ci";
 
   if (proxy !== "") {
     if (!/^https:\/\/[^/\s]+$/i.test(proxy)) {
@@ -54,6 +59,11 @@ export function checkEnv(env) {
       "Neither API_PROXY_TARGET nor VITE_API_BASE_URL is set. On Vercel the site would call /api/v1 and get 404. Set API_PROXY_TARGET to the API address (for example https://mindsdigitallegacyserver.onrender.com).",
     );
   }
+  if (onWorkersBuilds && apiBase === "" && proxy === "") {
+    errors.push(
+      "Neither API_PROXY_TARGET nor VITE_API_BASE_URL is set. On Cloudflare the site would call /api/v1 and get 404. Add API_PROXY_TARGET as a BUILD variable (Worker > Settings > Build > Variables and secrets), not a runtime variable: it is read when the site is built.",
+    );
+  }
 
   // Link previews need absolute image addresses, so they need to know the public address of the site.
   const siteUrl = (env["VITE_SITE_URL"] ?? "").trim();
@@ -69,6 +79,25 @@ export function checkEnv(env) {
     warnings.push(
       "VITE_SITE_URL is not set: shared links will show no preview image. Set it to the public https address of the site.",
     );
+  }
+
+  // Old addresses that should send visitors to the custom domain (src/lib/canonical-host.ts, docs/12 section 14).
+  const legacy = (env["VITE_LEGACY_HOSTS"] ?? "")
+    .split(",")
+    .map((h) => h.trim())
+    .filter((h) => h !== "");
+  if (legacy.length > 0) {
+    const bad = legacy.filter((h) => !/^[a-z0-9.-]+(:\d{1,5})?$/i.test(h));
+    if (bad.length > 0) {
+      errors.push(
+        `VITE_LEGACY_HOSTS must be host names only, comma separated, no https:// or path (got "${bad.join(", ")}").`,
+      );
+    }
+    if (siteUrl === "") {
+      warnings.push(
+        "VITE_LEGACY_HOSTS is set but VITE_SITE_URL is not, so nobody is redirected. Set VITE_SITE_URL to the custom domain.",
+      );
+    }
   }
 
   const api =
@@ -87,7 +116,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   for (const e of errors) console.error(`[check-env] ERROR: ${e}`);
   if (errors.length > 0) {
     console.error(
-      "[check-env] Build stopped. Fix the settings above (Vercel: Project > Settings > Environment Variables).",
+      "[check-env] Build stopped. Fix the settings above (Vercel: Project > Settings > Environment Variables; Cloudflare: Worker > Settings > Build > Variables and secrets).",
     );
     process.exit(1);
   }

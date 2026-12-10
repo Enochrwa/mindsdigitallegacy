@@ -32,6 +32,25 @@ describe("build-time environment check", () => {
     expect(run({ VERCEL: "1", VERCEL_ENV: "preview" }).errors).not.toEqual([]);
   });
 
+  it("accepts a Cloudflare Workers Builds build with API_PROXY_TARGET set as a build variable", () => {
+    const r = run({
+      WORKERS_CI: "1",
+      WORKERS_CI_BRANCH: "main",
+      API_PROXY_TARGET: "https://mindsdigitallegacyserver.onrender.com",
+      VITE_SITE_URL: "https://mindsdigitallegacy.labsenoch.workers.dev",
+    });
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    expect(r.summary).toBe(
+      "mode: cloudflare workers builds (main); API: proxied to https://mindsdigitallegacyserver.onrender.com",
+    );
+  });
+
+  it("stops a Cloudflare Workers Builds build that would produce a site whose API calls all 404", () => {
+    const r = run({ WORKERS_CI: "1" });
+    expect(r.errors.join(" ")).toMatch(/BUILD variable/);
+  });
+
   it("stops a production build that points at this computer", () => {
     expect(
       run({
@@ -103,5 +122,30 @@ describe("build-time environment check", () => {
     );
     // Development may point at the local site.
     expect(run({ VITE_SITE_URL: "http://localhost:3000" }).errors).toEqual([]);
+  });
+
+  it("checks the list of old addresses that redirect to the custom domain", () => {
+    const prod = {
+      WORKERS_CI: "1",
+      API_PROXY_TARGET: "https://api.example.com",
+      VITE_SITE_URL: "https://mindsdigitallegacy.co.rw",
+    };
+    expect(
+      run({
+        ...prod,
+        VITE_LEGACY_HOSTS:
+          "mindsdigitallegacy.labsenoch.workers.dev, mindsdigitallegacy-sigma.vercel.app",
+      }).errors,
+    ).toEqual([]);
+    expect(run({ ...prod, VITE_LEGACY_HOSTS: "https://old.example/" }).errors.join(" ")).toContain(
+      "VITE_LEGACY_HOSTS",
+    );
+    expect(
+      run({
+        WORKERS_CI: "1",
+        API_PROXY_TARGET: "https://api.example.com",
+        VITE_LEGACY_HOSTS: "old.example",
+      }).warnings.join(" "),
+    ).toContain("VITE_LEGACY_HOSTS");
   });
 });

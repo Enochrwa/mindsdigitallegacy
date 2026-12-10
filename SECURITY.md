@@ -6,7 +6,8 @@ Please do not open a public issue for a security problem.
 
 - Preferred: use GitHub's **Report a vulnerability** button on the repository's Security tab (private
   vulnerability reporting).
-- Alternative: email `security@<our-domain>` (to be set once the company domain is registered).
+- Alternative: email `security@mindsdigitallegacy.co.rw` (also listed in
+  `https://mindsdigitallegacy.co.rw/.well-known/security.txt`).
 
 Include what you found, how to reproduce it, and the impact. We aim to acknowledge reports within
 3 working days. Please give us a reasonable time to fix an issue before disclosing it.

@@ -45,6 +45,33 @@ describe("http mailer", () => {
     });
   });
 
+  it("sets Reply-To on both providers only when configured", async () => {
+    const brevo = ok();
+    await createHttpMailer(
+      { ...base, provider: "brevo", replyTo: "support@example.rw" },
+      logger,
+      brevo,
+    ).sendVerification("ada@example.rw", "t");
+    expect(JSON.parse((brevo.mock.calls[0] as Call)[1].body)).toMatchObject({
+      replyTo: { email: "support@example.rw" },
+    });
+    const resend = ok();
+    await createHttpMailer(
+      { ...base, provider: "resend", replyTo: "support@example.rw" },
+      logger,
+      resend,
+    ).sendVerification("ada@example.rw", "t");
+    expect(JSON.parse((resend.mock.calls[0] as Call)[1].body)).toMatchObject({
+      reply_to: "support@example.rw",
+    });
+    const none = ok();
+    await createHttpMailer({ ...base, provider: "brevo" }, logger, none).sendVerification(
+      "ada@example.rw",
+      "t",
+    );
+    expect(JSON.parse((none.mock.calls[0] as Call)[1].body)).not.toHaveProperty("replyTo");
+  });
+
   it("never throws when the provider fails, and never logs tokens or addresses", async () => {
     const lines: string[] = [];
     const spyLogger = createLogger({ LOG_LEVEL: "error", LOG_PRETTY: false });
