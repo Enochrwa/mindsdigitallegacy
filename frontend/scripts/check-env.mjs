@@ -15,13 +15,18 @@ export function checkEnv(env) {
   const proxy = (env["API_PROXY_TARGET"] ?? "").trim();
   const onVercel = env["VERCEL"] === "1" || env["VERCEL"] === "true";
   const vercelEnv = env["VERCEL_ENV"]; // production | preview | development
+  // Cloudflare Workers Builds (a Worker connected to a Git repository) sets WORKERS_CI=1 on every build.
+  const onWorkersBuilds = env["WORKERS_CI"] === "1" || env["WORKERS_CI"] === "true";
   const production =
-    vercelEnv === "production" || (vercelEnv === undefined && env["NODE_ENV"] === "production");
+    vercelEnv === "production" ||
+    (vercelEnv === undefined && (env["NODE_ENV"] === "production" || onWorkersBuilds));
   const mode = onVercel
     ? `vercel ${vercelEnv ?? "build"}`
-    : production
-      ? "production"
-      : "development/ci";
+    : onWorkersBuilds
+      ? `cloudflare workers builds${env["WORKERS_CI_BRANCH"] ? ` (${env["WORKERS_CI_BRANCH"]})` : ""}`
+      : production
+        ? "production"
+        : "development/ci";
 
   if (proxy !== "") {
     if (!/^https:\/\/[^/\s]+$/i.test(proxy)) {
@@ -52,6 +57,11 @@ export function checkEnv(env) {
   if (onVercel && apiBase === "" && proxy === "") {
     errors.push(
       "Neither API_PROXY_TARGET nor VITE_API_BASE_URL is set. On Vercel the site would call /api/v1 and get 404. Set API_PROXY_TARGET to the API address (for example https://mindsdigitallegacyserver.onrender.com).",
+    );
+  }
+  if (onWorkersBuilds && apiBase === "" && proxy === "") {
+    errors.push(
+      "Neither API_PROXY_TARGET nor VITE_API_BASE_URL is set. On Cloudflare the site would call /api/v1 and get 404. Add API_PROXY_TARGET as a BUILD variable (Worker > Settings > Build > Variables and secrets), not a runtime variable: it is read when the site is built.",
     );
   }
 
@@ -87,7 +97,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   for (const e of errors) console.error(`[check-env] ERROR: ${e}`);
   if (errors.length > 0) {
     console.error(
-      "[check-env] Build stopped. Fix the settings above (Vercel: Project > Settings > Environment Variables).",
+      "[check-env] Build stopped. Fix the settings above (Vercel: Project > Settings > Environment Variables; Cloudflare: Worker > Settings > Build > Variables and secrets).",
     );
     process.exit(1);
   }

@@ -1,3 +1,5 @@
 // Used only by the Cloudflare build (docs/12-deployment.md, section 13). Vercel ignores this file.
 // Nitro adds the entry point, assets and compatibility settings when it builds.
-{ "name": "mdl-web" }
+// "name" must be the Worker's name in the Cloudflare dashboard: `wrangler deploy` creates or updates the Worker with
+// exactly this name, so any other value deploys to a second, unwanted Worker. Address: https://<name>.<subdomain>.workers.dev
+{ "name": "mindsdigitallegacy" }
