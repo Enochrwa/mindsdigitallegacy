@@ -345,6 +345,16 @@ describe("B2: the project record", () => {
     expect(event?.meta?.targetId).toBe(projectId);
   });
 
+  it("lists staff names for assignment, without emails, to people who may read projects", async () => {
+    const s = await setup();
+    const res = await s.admin.get("/projects/staff");
+    expect(res.status).toBe(200);
+    const names = (res.body.items as { id: string; displayName: string }[]).map((i) => i.id);
+    expect(names).toEqual(expect.arrayContaining([s.admin.id, s.support.id, s.editor.id]));
+    expect(JSON.stringify(res.body)).not.toContain("@example.rw");
+    expect((await s.support.get("/projects/staff")).status).toBe(403);
+  });
+
   it("exports a CSV that neutralises spreadsheet formulas", async () => {
     const s = await setup();
     const { projectId } = await s.project();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PRIVACY_NOTICE_VERSION } from "./api";
-import { toLeadPayload } from "./leads";
+import { BUDGET_BANDS, SECTOR_OPTIONS, TIMELINES, toLeadPayload } from "./leads";
 
 const base = { fullName: " Ada Uwase ", email: "ada@example.rw", phone: "+250 788 000 000" };
 
@@ -24,13 +24,62 @@ describe("toLeadPayload", () => {
         ...base,
         organization: "",
         service: "Web",
-        budget: " ",
+        budgetBand: " ",
         details: "Build us a website please.",
       },
     });
     expect(p).not.toHaveProperty("organization");
-    expect(p).not.toHaveProperty("budget");
+    expect(p).not.toHaveProperty("budgetBand");
     expect(p).not.toHaveProperty("website");
+  });
+
+  it("sends the API's codes for sector, budget band and timeline, never the labels", () => {
+    const p = toLeadPayload("services", {
+      values: {
+        ...base,
+        service: "Web",
+        sector: "Healthcare",
+        currentProcess: " Paper registers ",
+        budgetBand: "2 to 5 million RWF",
+        timeline: "In 1 to 3 months",
+        details: "Build us a website please.",
+      },
+    });
+    expect(p).toMatchObject({
+      sector: "Healthcare",
+      currentProcess: "Paper registers",
+      budgetBand: "2m_5m",
+      timeline: "1_3_months",
+    });
+    const unknown = toLeadPayload("services", {
+      values: {
+        ...base,
+        service: "Web",
+        budgetBand: "a million",
+        timeline: "whenever",
+        details: "Build us a website.",
+      },
+    });
+    expect(unknown).not.toHaveProperty("budgetBand");
+    expect(unknown).not.toHaveProperty("timeline");
+  });
+
+  it("offers every budget band and timeline the API accepts, and nothing else", () => {
+    expect(BUDGET_BANDS.map(([c]) => c)).toEqual([
+      "under_500k",
+      "500k_2m",
+      "2m_5m",
+      "over_5m",
+      "unsure",
+    ]);
+    expect(TIMELINES.map(([c]) => c)).toEqual([
+      "asap",
+      "within_1_month",
+      "1_3_months",
+      "3_6_months",
+      "flexible",
+    ]);
+    expect(SECTOR_OPTIONS.at(-1)).toBe("Other");
   });
 
   it("sends only keys the strict API schema knows", () => {
@@ -53,6 +102,10 @@ describe("toLeadPayload", () => {
         "organization",
         "service",
         "budget",
+        "sector",
+        "currentProcess",
+        "budgetBand",
+        "timeline",
         "message",
         "consent",
         "privacyNoticeVersion",
@@ -107,6 +160,9 @@ describe("toLeadPayload", () => {
       organization: "o",
       service: "s",
       budget: "b",
+      currentProcess: "On paper",
+      budgetBand: "2 to 5 million RWF",
+      timeline: "In 1 to 3 months",
       details: "details here",
       sector: "x",
       topic: "t",

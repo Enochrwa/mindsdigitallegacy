@@ -23,6 +23,7 @@ import { Route as GuardianConsentRouteImport } from './routes/guardian-consent'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LearningRouteImport } from './routes/learning'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as OrganisationRouteImport } from './routes/organisation'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
@@ -36,9 +37,11 @@ import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AccountInternshipsRouteImport } from './routes/account_.internships'
+import { Route as AccountOrganisationsRouteImport } from './routes/account_.organisations'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAssignmentsRouteImport } from './routes/admin.assignments'
 import { Route as AdminAuditRouteImport } from './routes/admin.audit'
+import { Route as AdminCaseStudiesRouteImport } from './routes/admin.case-studies'
 import { Route as AdminCertificatesRouteImport } from './routes/admin.certificates'
 import { Route as AdminEnrolmentsRouteImport } from './routes/admin.enrolments'
 import { Route as AdminFeedbackRouteImport } from './routes/admin.feedback'
@@ -56,14 +59,20 @@ import { Route as InternshipsSlugRouteImport } from './routes/internships.$slug'
 import { Route as MembersIndexRouteImport } from './routes/members.index'
 import { Route as MembersUsernameRouteImport } from './routes/members.$username'
 import { Route as RCodeRouteImport } from './routes/r.$code'
+import { Route as ReviewTokenRouteImport } from './routes/review.$token'
 import { Route as AdminCoursesIndexRouteImport } from './routes/admin.courses.index'
 import { Route as AdminCoursesIdRouteImport } from './routes/admin.courses.$id'
 import { Route as AdminInternshipsIndexRouteImport } from './routes/admin.internships.index'
 import { Route as AdminInternshipsApplicationsRouteImport } from './routes/admin.internships.applications'
 import { Route as AdminInternshipsPlacementsRouteImport } from './routes/admin.internships.placements'
+import { Route as AdminOrganisationsIndexRouteImport } from './routes/admin.organisations.index'
+import { Route as AdminOrganisationsIdRouteImport } from './routes/admin.organisations.$id'
+import { Route as AdminProjectsIndexRouteImport } from './routes/admin.projects.index'
+import { Route as AdminProjectsIdRouteImport } from './routes/admin.projects.$id'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin.users.index'
 import { Route as AdminUsersIdRouteImport } from './routes/admin.users.$id'
 import { Route as CoursesSlugIndexRouteImport } from './routes/courses.$slug.index'
+import { Route as OrganisationInviteTokenRouteImport } from './routes/organisation.invite.$token'
 import { Route as CoursesSlugLearnLessonSlugRouteImport } from './routes/courses.$slug.learn.$lessonSlug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -136,6 +145,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrganisationRoute = OrganisationRouteImport.update({
+  id: '/organisation',
+  path: '/organisation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PortfolioRoute = PortfolioRouteImport.update({
   id: '/portfolio',
   path: '/portfolio',
@@ -201,6 +215,11 @@ const AccountInternshipsRoute = AccountInternshipsRouteImport.update({
   path: '/account/internships',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountOrganisationsRoute = AccountOrganisationsRouteImport.update({
+  id: '/account_/organisations',
+  path: '/account/organisations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -214,6 +233,11 @@ const AdminAssignmentsRoute = AdminAssignmentsRouteImport.update({
 const AdminAuditRoute = AdminAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCaseStudiesRoute = AdminCaseStudiesRouteImport.update({
+  id: '/case-studies',
+  path: '/case-studies',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminCertificatesRoute = AdminCertificatesRouteImport.update({
@@ -301,6 +325,11 @@ const RCodeRoute = RCodeRouteImport.update({
   path: '/r/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReviewTokenRoute = ReviewTokenRouteImport.update({
+  id: '/review/$token',
+  path: '/review/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminCoursesIndexRoute = AdminCoursesIndexRouteImport.update({
   id: '/courses/',
   path: '/courses/',
@@ -328,6 +357,26 @@ const AdminInternshipsPlacementsRoute =
     path: '/internships/placements',
     getParentRoute: () => AdminRoute,
   } as any)
+const AdminOrganisationsIndexRoute = AdminOrganisationsIndexRouteImport.update({
+  id: '/organisations/',
+  path: '/organisations/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminOrganisationsIdRoute = AdminOrganisationsIdRouteImport.update({
+  id: '/organisations/$id',
+  path: '/organisations/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProjectsIndexRoute = AdminProjectsIndexRouteImport.update({
+  id: '/projects/',
+  path: '/projects/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProjectsIdRoute = AdminProjectsIdRouteImport.update({
+  id: '/projects/$id',
+  path: '/projects/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
@@ -342,6 +391,11 @@ const CoursesSlugIndexRoute = CoursesSlugIndexRouteImport.update({
   id: '/courses/$slug/',
   path: '/courses/$slug/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const OrganisationInviteTokenRoute = OrganisationInviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => OrganisationRoute,
 } as any)
 const CoursesSlugLearnLessonSlugRoute =
   CoursesSlugLearnLessonSlugRouteImport.update({
@@ -365,6 +419,7 @@ export interface FileRoutesByFullPath {
   '/invite': typeof InviteRoute
   '/learning': typeof LearningRoute
   '/login': typeof LoginRoute
+  '/organisation': typeof OrganisationRouteWithChildren
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
@@ -378,8 +433,10 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account/internships': typeof AccountInternshipsRoute
+  '/account/organisations': typeof AccountOrganisationsRoute
   '/admin/assignments': typeof AdminAssignmentsRoute
   '/admin/audit': typeof AdminAuditRoute
+  '/admin/case-studies': typeof AdminCaseStudiesRoute
   '/admin/certificates': typeof AdminCertificatesRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
@@ -394,6 +451,7 @@ export interface FileRoutesByFullPath {
   '/internships/$slug': typeof InternshipsSlugRoute
   '/members/$username': typeof MembersUsernameRoute
   '/r/$code': typeof RCodeRoute
+  '/review/$token': typeof ReviewTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/courses/': typeof CoursesIndexRoute
   '/internships/': typeof InternshipsIndexRoute
@@ -401,9 +459,14 @@ export interface FileRoutesByFullPath {
   '/admin/courses/$id': typeof AdminCoursesIdRoute
   '/admin/internships/applications': typeof AdminInternshipsApplicationsRoute
   '/admin/internships/placements': typeof AdminInternshipsPlacementsRoute
+  '/admin/organisations/$id': typeof AdminOrganisationsIdRoute
+  '/admin/projects/$id': typeof AdminProjectsIdRoute
   '/admin/users/$id': typeof AdminUsersIdRoute
+  '/organisation/invite/$token': typeof OrganisationInviteTokenRoute
   '/admin/courses/': typeof AdminCoursesIndexRoute
   '/admin/internships/': typeof AdminInternshipsIndexRoute
+  '/admin/organisations/': typeof AdminOrganisationsIndexRoute
+  '/admin/projects/': typeof AdminProjectsIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
   '/courses/$slug/': typeof CoursesSlugIndexRoute
   '/courses/$slug/learn/$lessonSlug': typeof CoursesSlugLearnLessonSlugRoute
@@ -422,6 +485,7 @@ export interface FileRoutesByTo {
   '/invite': typeof InviteRoute
   '/learning': typeof LearningRoute
   '/login': typeof LoginRoute
+  '/organisation': typeof OrganisationRouteWithChildren
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
@@ -435,8 +499,10 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account/internships': typeof AccountInternshipsRoute
+  '/account/organisations': typeof AccountOrganisationsRoute
   '/admin/assignments': typeof AdminAssignmentsRoute
   '/admin/audit': typeof AdminAuditRoute
+  '/admin/case-studies': typeof AdminCaseStudiesRoute
   '/admin/certificates': typeof AdminCertificatesRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
@@ -451,6 +517,7 @@ export interface FileRoutesByTo {
   '/internships/$slug': typeof InternshipsSlugRoute
   '/members/$username': typeof MembersUsernameRoute
   '/r/$code': typeof RCodeRoute
+  '/review/$token': typeof ReviewTokenRoute
   '/admin': typeof AdminIndexRoute
   '/courses': typeof CoursesIndexRoute
   '/internships': typeof InternshipsIndexRoute
@@ -458,9 +525,14 @@ export interface FileRoutesByTo {
   '/admin/courses/$id': typeof AdminCoursesIdRoute
   '/admin/internships/applications': typeof AdminInternshipsApplicationsRoute
   '/admin/internships/placements': typeof AdminInternshipsPlacementsRoute
+  '/admin/organisations/$id': typeof AdminOrganisationsIdRoute
+  '/admin/projects/$id': typeof AdminProjectsIdRoute
   '/admin/users/$id': typeof AdminUsersIdRoute
+  '/organisation/invite/$token': typeof OrganisationInviteTokenRoute
   '/admin/courses': typeof AdminCoursesIndexRoute
   '/admin/internships': typeof AdminInternshipsIndexRoute
+  '/admin/organisations': typeof AdminOrganisationsIndexRoute
+  '/admin/projects': typeof AdminProjectsIndexRoute
   '/admin/users': typeof AdminUsersIndexRoute
   '/courses/$slug': typeof CoursesSlugIndexRoute
   '/courses/$slug/learn/$lessonSlug': typeof CoursesSlugLearnLessonSlugRoute
@@ -481,6 +553,7 @@ export interface FileRoutesById {
   '/invite': typeof InviteRoute
   '/learning': typeof LearningRoute
   '/login': typeof LoginRoute
+  '/organisation': typeof OrganisationRouteWithChildren
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
@@ -494,8 +567,10 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/account_/internships': typeof AccountInternshipsRoute
+  '/account_/organisations': typeof AccountOrganisationsRoute
   '/admin/assignments': typeof AdminAssignmentsRoute
   '/admin/audit': typeof AdminAuditRoute
+  '/admin/case-studies': typeof AdminCaseStudiesRoute
   '/admin/certificates': typeof AdminCertificatesRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
@@ -510,6 +585,7 @@ export interface FileRoutesById {
   '/internships/$slug': typeof InternshipsSlugRoute
   '/members/$username': typeof MembersUsernameRoute
   '/r/$code': typeof RCodeRoute
+  '/review/$token': typeof ReviewTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/courses/': typeof CoursesIndexRoute
   '/internships/': typeof InternshipsIndexRoute
@@ -517,9 +593,14 @@ export interface FileRoutesById {
   '/admin/courses/$id': typeof AdminCoursesIdRoute
   '/admin/internships/applications': typeof AdminInternshipsApplicationsRoute
   '/admin/internships/placements': typeof AdminInternshipsPlacementsRoute
+  '/admin/organisations/$id': typeof AdminOrganisationsIdRoute
+  '/admin/projects/$id': typeof AdminProjectsIdRoute
   '/admin/users/$id': typeof AdminUsersIdRoute
+  '/organisation/invite/$token': typeof OrganisationInviteTokenRoute
   '/admin/courses/': typeof AdminCoursesIndexRoute
   '/admin/internships/': typeof AdminInternshipsIndexRoute
+  '/admin/organisations/': typeof AdminOrganisationsIndexRoute
+  '/admin/projects/': typeof AdminProjectsIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
   '/courses/$slug/': typeof CoursesSlugIndexRoute
   '/courses/$slug/learn/$lessonSlug': typeof CoursesSlugLearnLessonSlugRoute
@@ -541,6 +622,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/learning'
     | '/login'
+    | '/organisation'
     | '/portfolio'
     | '/privacy'
     | '/register'
@@ -554,8 +636,10 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify-email'
     | '/account/internships'
+    | '/account/organisations'
     | '/admin/assignments'
     | '/admin/audit'
+    | '/admin/case-studies'
     | '/admin/certificates'
     | '/admin/enrolments'
     | '/admin/feedback'
@@ -570,6 +654,7 @@ export interface FileRouteTypes {
     | '/internships/$slug'
     | '/members/$username'
     | '/r/$code'
+    | '/review/$token'
     | '/admin/'
     | '/courses/'
     | '/internships/'
@@ -577,9 +662,14 @@ export interface FileRouteTypes {
     | '/admin/courses/$id'
     | '/admin/internships/applications'
     | '/admin/internships/placements'
+    | '/admin/organisations/$id'
+    | '/admin/projects/$id'
     | '/admin/users/$id'
+    | '/organisation/invite/$token'
     | '/admin/courses/'
     | '/admin/internships/'
+    | '/admin/organisations/'
+    | '/admin/projects/'
     | '/admin/users/'
     | '/courses/$slug/'
     | '/courses/$slug/learn/$lessonSlug'
@@ -598,6 +688,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/learning'
     | '/login'
+    | '/organisation'
     | '/portfolio'
     | '/privacy'
     | '/register'
@@ -611,8 +702,10 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify-email'
     | '/account/internships'
+    | '/account/organisations'
     | '/admin/assignments'
     | '/admin/audit'
+    | '/admin/case-studies'
     | '/admin/certificates'
     | '/admin/enrolments'
     | '/admin/feedback'
@@ -627,6 +720,7 @@ export interface FileRouteTypes {
     | '/internships/$slug'
     | '/members/$username'
     | '/r/$code'
+    | '/review/$token'
     | '/admin'
     | '/courses'
     | '/internships'
@@ -634,9 +728,14 @@ export interface FileRouteTypes {
     | '/admin/courses/$id'
     | '/admin/internships/applications'
     | '/admin/internships/placements'
+    | '/admin/organisations/$id'
+    | '/admin/projects/$id'
     | '/admin/users/$id'
+    | '/organisation/invite/$token'
     | '/admin/courses'
     | '/admin/internships'
+    | '/admin/organisations'
+    | '/admin/projects'
     | '/admin/users'
     | '/courses/$slug'
     | '/courses/$slug/learn/$lessonSlug'
@@ -656,6 +755,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/learning'
     | '/login'
+    | '/organisation'
     | '/portfolio'
     | '/privacy'
     | '/register'
@@ -669,8 +769,10 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify-email'
     | '/account_/internships'
+    | '/account_/organisations'
     | '/admin/assignments'
     | '/admin/audit'
+    | '/admin/case-studies'
     | '/admin/certificates'
     | '/admin/enrolments'
     | '/admin/feedback'
@@ -685,6 +787,7 @@ export interface FileRouteTypes {
     | '/internships/$slug'
     | '/members/$username'
     | '/r/$code'
+    | '/review/$token'
     | '/admin/'
     | '/courses/'
     | '/internships/'
@@ -692,9 +795,14 @@ export interface FileRouteTypes {
     | '/admin/courses/$id'
     | '/admin/internships/applications'
     | '/admin/internships/placements'
+    | '/admin/organisations/$id'
+    | '/admin/projects/$id'
     | '/admin/users/$id'
+    | '/organisation/invite/$token'
     | '/admin/courses/'
     | '/admin/internships/'
+    | '/admin/organisations/'
+    | '/admin/projects/'
     | '/admin/users/'
     | '/courses/$slug/'
     | '/courses/$slug/learn/$lessonSlug'
@@ -715,6 +823,7 @@ export interface RootRouteChildren {
   InviteRoute: typeof InviteRoute
   LearningRoute: typeof LearningRoute
   LoginRoute: typeof LoginRoute
+  OrganisationRoute: typeof OrganisationRouteWithChildren
   PortfolioRoute: typeof PortfolioRoute
   PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
@@ -728,11 +837,13 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   AccountInternshipsRoute: typeof AccountInternshipsRoute
+  AccountOrganisationsRoute: typeof AccountOrganisationsRoute
   AuthCompleteRoute: typeof AuthCompleteRoute
   CertificateIdRoute: typeof CertificateIdRoute
   InternshipsSlugRoute: typeof InternshipsSlugRoute
   MembersUsernameRoute: typeof MembersUsernameRoute
   RCodeRoute: typeof RCodeRoute
+  ReviewTokenRoute: typeof ReviewTokenRoute
   CoursesIndexRoute: typeof CoursesIndexRoute
   InternshipsIndexRoute: typeof InternshipsIndexRoute
   MembersIndexRoute: typeof MembersIndexRoute
@@ -840,6 +951,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/organisation': {
+      id: '/organisation'
+      path: '/organisation'
+      fullPath: '/organisation'
+      preLoaderRoute: typeof OrganisationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/portfolio': {
       id: '/portfolio'
       path: '/portfolio'
@@ -931,6 +1049,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountInternshipsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account_/organisations': {
+      id: '/account_/organisations'
+      path: '/account/organisations'
+      fullPath: '/account/organisations'
+      preLoaderRoute: typeof AccountOrganisationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/': {
       id: '/admin/'
       path: '/'
@@ -950,6 +1075,13 @@ declare module '@tanstack/react-router' {
       path: '/audit'
       fullPath: '/admin/audit'
       preLoaderRoute: typeof AdminAuditRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/case-studies': {
+      id: '/admin/case-studies'
+      path: '/case-studies'
+      fullPath: '/admin/case-studies'
+      preLoaderRoute: typeof AdminCaseStudiesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/certificates': {
@@ -1071,6 +1203,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/review/$token': {
+      id: '/review/$token'
+      path: '/review/$token'
+      fullPath: '/review/$token'
+      preLoaderRoute: typeof ReviewTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/courses/': {
       id: '/admin/courses/'
       path: '/courses'
@@ -1106,6 +1245,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminInternshipsPlacementsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/organisations/': {
+      id: '/admin/organisations/'
+      path: '/organisations'
+      fullPath: '/admin/organisations/'
+      preLoaderRoute: typeof AdminOrganisationsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/organisations/$id': {
+      id: '/admin/organisations/$id'
+      path: '/organisations/$id'
+      fullPath: '/admin/organisations/$id'
+      preLoaderRoute: typeof AdminOrganisationsIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/projects/': {
+      id: '/admin/projects/'
+      path: '/projects'
+      fullPath: '/admin/projects/'
+      preLoaderRoute: typeof AdminProjectsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/projects/$id': {
+      id: '/admin/projects/$id'
+      path: '/projects/$id'
+      fullPath: '/admin/projects/$id'
+      preLoaderRoute: typeof AdminProjectsIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/users/': {
       id: '/admin/users/'
       path: '/users'
@@ -1127,6 +1294,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CoursesSlugIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/organisation/invite/$token': {
+      id: '/organisation/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/organisation/invite/$token'
+      preLoaderRoute: typeof OrganisationInviteTokenRouteImport
+      parentRoute: typeof OrganisationRoute
+    }
     '/courses/$slug/learn/$lessonSlug': {
       id: '/courses/$slug/learn/$lessonSlug'
       path: '/courses/$slug/learn/$lessonSlug'
@@ -1140,6 +1314,7 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminAssignmentsRoute: typeof AdminAssignmentsRoute
   AdminAuditRoute: typeof AdminAuditRoute
+  AdminCaseStudiesRoute: typeof AdminCaseStudiesRoute
   AdminCertificatesRoute: typeof AdminCertificatesRoute
   AdminEnrolmentsRoute: typeof AdminEnrolmentsRoute
   AdminFeedbackRoute: typeof AdminFeedbackRoute
@@ -1153,15 +1328,20 @@ interface AdminRouteChildren {
   AdminCoursesIdRoute: typeof AdminCoursesIdRoute
   AdminInternshipsApplicationsRoute: typeof AdminInternshipsApplicationsRoute
   AdminInternshipsPlacementsRoute: typeof AdminInternshipsPlacementsRoute
+  AdminOrganisationsIdRoute: typeof AdminOrganisationsIdRoute
+  AdminProjectsIdRoute: typeof AdminProjectsIdRoute
   AdminUsersIdRoute: typeof AdminUsersIdRoute
   AdminCoursesIndexRoute: typeof AdminCoursesIndexRoute
   AdminInternshipsIndexRoute: typeof AdminInternshipsIndexRoute
+  AdminOrganisationsIndexRoute: typeof AdminOrganisationsIndexRoute
+  AdminProjectsIndexRoute: typeof AdminProjectsIndexRoute
   AdminUsersIndexRoute: typeof AdminUsersIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAssignmentsRoute: AdminAssignmentsRoute,
   AdminAuditRoute: AdminAuditRoute,
+  AdminCaseStudiesRoute: AdminCaseStudiesRoute,
   AdminCertificatesRoute: AdminCertificatesRoute,
   AdminEnrolmentsRoute: AdminEnrolmentsRoute,
   AdminFeedbackRoute: AdminFeedbackRoute,
@@ -1175,13 +1355,29 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCoursesIdRoute: AdminCoursesIdRoute,
   AdminInternshipsApplicationsRoute: AdminInternshipsApplicationsRoute,
   AdminInternshipsPlacementsRoute: AdminInternshipsPlacementsRoute,
+  AdminOrganisationsIdRoute: AdminOrganisationsIdRoute,
+  AdminProjectsIdRoute: AdminProjectsIdRoute,
   AdminUsersIdRoute: AdminUsersIdRoute,
   AdminCoursesIndexRoute: AdminCoursesIndexRoute,
   AdminInternshipsIndexRoute: AdminInternshipsIndexRoute,
+  AdminOrganisationsIndexRoute: AdminOrganisationsIndexRoute,
+  AdminProjectsIndexRoute: AdminProjectsIndexRoute,
   AdminUsersIndexRoute: AdminUsersIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
+interface OrganisationRouteChildren {
+  OrganisationInviteTokenRoute: typeof OrganisationInviteTokenRoute
+}
+
+const OrganisationRouteChildren: OrganisationRouteChildren = {
+  OrganisationInviteTokenRoute: OrganisationInviteTokenRoute,
+}
+
+const OrganisationRouteWithChildren = OrganisationRoute._addFileChildren(
+  OrganisationRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -1198,6 +1394,7 @@ const rootRouteChildren: RootRouteChildren = {
   InviteRoute: InviteRoute,
   LearningRoute: LearningRoute,
   LoginRoute: LoginRoute,
+  OrganisationRoute: OrganisationRouteWithChildren,
   PortfolioRoute: PortfolioRoute,
   PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
@@ -1211,11 +1408,13 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   AccountInternshipsRoute: AccountInternshipsRoute,
+  AccountOrganisationsRoute: AccountOrganisationsRoute,
   AuthCompleteRoute: AuthCompleteRoute,
   CertificateIdRoute: CertificateIdRoute,
   InternshipsSlugRoute: InternshipsSlugRoute,
   MembersUsernameRoute: MembersUsernameRoute,
   RCodeRoute: RCodeRoute,
+  ReviewTokenRoute: ReviewTokenRoute,
   CoursesIndexRoute: CoursesIndexRoute,
   InternshipsIndexRoute: InternshipsIndexRoute,
   MembersIndexRoute: MembersIndexRoute,

@@ -73,6 +73,20 @@ export function createProjectsAdminRouter(deps: AdminDeps, guards: StaffGuards):
     });
   });
 
+  /** Who can be put on a project: staff only, and only their names (no emails). Before ":id" like export.csv. */
+  router.get("/projects/staff", ...guards.with("projects:read"), async (_req, res) => {
+    const found = new Map<string, string>();
+    for (const role of ["admin", "support", "editor"] as const) {
+      const page = await deps.users.list({ page: 1, pageSize: 100, role, status: "active" });
+      for (const u of page.items) found.set(u.id, u.displayName);
+    }
+    res.json({
+      items: [...found]
+        .map(([id, displayName]) => ({ id, displayName }))
+        .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+    });
+  });
+
   /** Registered before ":id" so "export.csv" is never read as an id. */
   router.get("/projects/export.csv", ...guards.with("export:data"), async (req, res) => {
     const actor = actorOf(deps, req, res);
