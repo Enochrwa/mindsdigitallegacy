@@ -24,6 +24,18 @@ describe("createTurnstileCheck", () => {
     expect(await verify(reply({ success: true, action: "lead" }))).toBe("failed");
   });
 
+  it("refuses an empty or oversized token without asking Cloudflare", async () => {
+    let calls = 0;
+    const counting: typeof fetch = () => {
+      calls += 1;
+      return Promise.resolve(new Response(JSON.stringify({ success: true })));
+    };
+    const check = createTurnstileCheck("secret", undefined, counting);
+    expect(await check.verify("", "login")).toBe("failed");
+    expect(await check.verify("x".repeat(2049), "login")).toBe("failed");
+    expect(calls).toBe(0);
+  });
+
   it("reports unavailable for a bad secret, an HTTP error or no connection", async () => {
     expect(await verify(reply({ success: false, "error-codes": ["invalid-input-secret"] }))).toBe(
       "unavailable",

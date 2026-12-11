@@ -38,6 +38,8 @@ export function createTurnstileCheck(
 ): HumanCheck {
   return {
     async verify(token, action) {
+      // Judged here, not in the route middleware, so no request-controlled value decides whether to check.
+      if (token === "" || token.length > MAX_TOKEN_LENGTH) return "failed";
       try {
         const response = await fetchImpl(VERIFY_URL, {
           method: "POST",
@@ -77,24 +79,27 @@ export function createTurnstileCheck(
 export function requireHuman(check: HumanCheck | undefined, action: HumanAction): RequestHandler {
   return async (req, _res, next) => {
     if (check === undefined) return next();
-    const token = req.get(TURNSTILE_HEADER) ?? "";
-    const outcome =
-      token === "" || token.length > MAX_TOKEN_LENGTH
-        ? "failed"
-        : await check.verify(token, action);
-    if (outcome === "passed") return next();
-    next(
-      outcome === "failed"
-        ? new AppError(
-            403,
-            "TURNSTILE_FAILED",
-            "The security check did not pass. Please try again.",
-          )
-        : new AppError(
+    // Every request goes to the check; an empty or oversized token is refused inside it.
+    const outcome = await check.verify(req.get(TURNSTILE_HEADER) ?? "", action);
+    switch (outcome) {
+      case "passed":
+        return next();
+      case "unavailable":
+        return next(
+          new AppError(
             503,
             "TURNSTILE_UNAVAILABLE",
             "The security check is unavailable. Please try again shortly.",
           ),
-    );
+        );
+      default:
+        return next(
+          new AppError(
+            403,
+            "TURNSTILE_FAILED",
+            "The security check did not pass. Please try again.",
+          ),
+        );
+    }
   };
 }
