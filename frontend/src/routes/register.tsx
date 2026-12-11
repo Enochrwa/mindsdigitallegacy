@@ -9,8 +9,10 @@ import { Button } from "@/components/ui/button";
 import { AuthShell, Field, Notice } from "@/components/auth/AuthShell";
 import { SocialButtons } from "@/components/auth/SocialButtons";
 import { authHead, failureText, inputClass, problemMap } from "@/components/auth/helpers";
+import { HUMAN_CHECK_WAIT, useTurnstile } from "@/components/security/useTurnstile";
 import { AboutYouFields } from "@/components/account/AboutYouFields";
 import { ACCOUNT_CATEGORIES, PRIVACY_NOTICE_VERSION, api } from "@/lib/api";
+import type { RegisterInput } from "@/lib/api";
 import { isCountryCode } from "@/lib/countries";
 import { usernameProblem } from "@/lib/profile";
 import { forgetCode, looksLikeCode, normaliseCode, recalledCode } from "@/lib/referrals";
@@ -82,6 +84,7 @@ type Values = z.infer<typeof schema>;
 function RegisterPage() {
   const [done, setDone] = useState<{ email: string; needsGuardian: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const human = useTurnstile("register");
   const {
     register,
     handleSubmit,
@@ -133,7 +136,11 @@ function RegisterPage() {
       setError(inviteFailureWording("INVITE_REQUIRED"));
       return;
     }
-    const result = await api.auth.register({
+    if (human.blocked()) {
+      setError(HUMAN_CHECK_WAIT);
+      return;
+    }
+    const input: RegisterInput = {
       email: values.email,
       password: values.password,
       displayName: values.displayName,
@@ -153,7 +160,9 @@ function RegisterPage() {
       ...inviteBody(inviteOnly, invite),
       consent: true,
       privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
-    });
+    };
+    const result = await api.auth.register(input, human.token());
+    human.reset();
     if (result.ok) {
       forgetCode();
       forgetInvite();
@@ -329,6 +338,7 @@ function RegisterPage() {
             <span className="mt-1 block text-xs text-destructive">{errors.consent.message}</span>
           )}
         </div>
+        {human.widget}
         {error && <Notice kind="error">{error}</Notice>}
         <Button type="submit" variant="gold" size="lg" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? "Creating…" : "Create account"}

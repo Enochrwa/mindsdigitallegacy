@@ -82,3 +82,14 @@ describe("media origin for uploaded videos", () => {
     expect(mediaOriginFrom("https://x.example")).toBe("https://x.example");
   });
 });
+
+describe("Turnstile in the policy", () => {
+  it("allows Cloudflare's script and frame only when the check is on", () => {
+    const on = buildCsp(undefined, "abc", undefined, true);
+    expect(on).toContain("script-src 'self' 'nonce-abc' https://challenges.cloudflare.com;");
+    expect(on).toContain(
+      "frame-src https://www.youtube-nocookie.com https://challenges.cloudflare.com;",
+    );
+    expect(buildCsp(undefined, "abc", undefined, false)).not.toContain("challenges.cloudflare.com");
+  });
+});

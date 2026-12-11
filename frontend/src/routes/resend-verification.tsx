@@ -9,6 +9,7 @@ export const Route = createFileRoute("/resend-verification")({
   component: () => (
     <AuthShell eyebrow="Account" title="Send a new verification link">
       <EmailRequestForm
+        action="resend-verification"
         submit={api.auth.resendVerification}
         submitLabel="Send link"
         confirmation="If this address has an account waiting for verification, we have sent a new link."

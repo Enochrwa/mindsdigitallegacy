@@ -137,6 +137,11 @@ const envSchema = z
     VIDEO_UPLOAD_MAX_MB: z.coerce.number().int().min(10).max(5000).default(500),
     /** Per-client cap on browser CSP violation reports. */
     RATE_LIMIT_CSP_REPORTS_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(30),
+    /**
+     * Cloudflare Turnstile secret. When set, sign-in, sign-up, password-reset requests and public forms need a
+     * token (ADR-0016). Set it only after the website has been built with VITE_TURNSTILE_SITE_KEY.
+     */
+    TURNSTILE_SECRET_KEY: z.string().min(20).max(200).optional(),
     /** Where security and error alerts are emailed (docs/17-operations.md). Without it they are only logged. */
     ALERT_EMAIL: z.email().optional(),
     /** Days between an account deletion request and permanent removal of its data. Confirm with counsel. */

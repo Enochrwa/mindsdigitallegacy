@@ -8,6 +8,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import type { ApiFailure } from "@/lib/api";
+import { HUMAN_CHECK_WAIT, useTurnstile } from "@/components/security/useTurnstile";
 import { AGE_FORMS, FIELD_LIMITS, toLeadPayload } from "@/lib/leads";
 import type { FormKey } from "@/lib/leads";
 
@@ -54,6 +55,7 @@ const FAILURE_TEXT: Partial<Record<ApiFailure["reason"], string>> = {
   rate_limited: "Too many attempts. Please wait a few minutes and try again.",
   network: "We could not reach our servers. Check your connection and try again.",
   unavailable: "Something went wrong on our side. Please try again later or contact us directly.",
+  human_check: "The security check did not pass. Wait a moment for it to refresh, then try again.",
   validation: "Some details were not accepted. Please check the form and try again.",
 };
 
@@ -70,6 +72,7 @@ export function LeadForm({
 }) {
   const [sent, setSent] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const human = useTurnstile("lead");
   const schema = buildSchema(form, fields);
   const needsAge = AGE_FORMS.has(form);
   const {
@@ -85,6 +88,10 @@ export function LeadForm({
 
   const onSubmit = async (data: Record<string, unknown>) => {
     setFailure(null);
+    if (human.blocked()) {
+      setFailure(HUMAN_CHECK_WAIT);
+      return;
+    }
     const { consent: _consent, website, ageBracket, guardianContact, ...values } = data;
     const payload = toLeadPayload(form, {
       values: values as Record<string, string | undefined>,
@@ -92,7 +99,8 @@ export function LeadForm({
       guardianContact: guardianContact as string | undefined,
       website: website as string | undefined,
     });
-    const result = await api.leads.submit(payload);
+    const result = await api.leads.submit(payload, human.token());
+    human.reset();
     if (result.ok) {
       reset();
       setSent(true);
@@ -206,6 +214,7 @@ export function LeadForm({
           </span>
         )}
       </div>
+      <div className="mt-4">{human.widget}</div>
       {failure && (
         <p
           role="alert"

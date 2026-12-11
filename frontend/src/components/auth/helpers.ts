@@ -24,6 +24,8 @@ export function failureText(reason: string): string {
   switch (reason) {
     case "rate_limited":
       return "Too many attempts. Please wait a few minutes and try again.";
+    case "human_check":
+      return "The security check did not pass. Wait a moment for it to refresh, then try again.";
     case "network":
       return "We could not reach our servers. Check your connection and try again.";
     case "invalid_token":
