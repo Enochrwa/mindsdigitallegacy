@@ -469,6 +469,7 @@ export function createApp(deps: AppDeps): Express {
     projects: delivery.projects,
     documents: delivery.projectDocuments,
     reviews: delivery.reviewRequests,
+    caseStudies: delivery.caseStudies,
     leads: deps.leadAdmin,
     users: deps.users,
     mailer: deps.mailer,

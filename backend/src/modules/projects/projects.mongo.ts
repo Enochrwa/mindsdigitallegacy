@@ -247,6 +247,10 @@ export function createMongoClientRepository(): ClientRepository {
         toClient,
       );
     },
+    async remove(id) {
+      if (!oid(id)) return false;
+      return (await ClientModel.deleteOne({ _id: id })).deletedCount === 1;
+    },
   };
 }
 
@@ -390,6 +394,16 @@ export function createMongoProjectRepository(): ProjectRepository {
       );
       return r.modifiedCount === 1;
     },
+    async listByClient(clientId) {
+      if (!oid(clientId)) return [];
+      return (await ProjectModel.find({ clientId }).lean()).map((d) =>
+        toProject(as<ProjectDoc>(d)),
+      );
+    },
+    async removeByClient(clientId) {
+      if (!oid(clientId)) return 0;
+      return (await ProjectModel.deleteMany({ clientId })).deletedCount;
+    },
     async dueForReviewReminder(before, limit) {
       const docs = await ProjectModel.find({
         stage: trusted({ $in: ["handover", "support"] }),
@@ -451,6 +465,10 @@ export function createMongoProjectDocumentRepository(): ProjectDocumentRepositor
       } as never);
       return r.deletedCount === 1;
     },
+    async removeForProject(projectId) {
+      if (!oid(projectId)) return 0;
+      return (await ProjectDocumentModel.deleteMany({ projectId })).deletedCount;
+    },
     async hasSignedAgreement(projectId) {
       if (!oid(projectId)) return false;
       return (
@@ -493,6 +511,10 @@ export function createMongoReviewRequestRepository(): ReviewRequestRepository {
     async release(id) {
       if (!oid(id)) return;
       await ReviewRequestModel.updateOne({ _id: id }, { $unset: { usedAt: 1 } });
+    },
+    async removeForProject(projectId) {
+      if (!oid(projectId)) return;
+      await ReviewRequestModel.deleteMany({ projectId });
     },
   };
 }

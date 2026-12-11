@@ -103,6 +103,7 @@ export type AuditAction =
   | "pilot.invite.send"
   | "admin.feedback.update"
   | "admin.lead.decline"
+  | "admin.client.erase"
   | "admin.project.convert"
   | "admin.project.update"
   | "admin.project.stage"

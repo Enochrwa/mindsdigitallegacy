@@ -253,6 +253,69 @@ describe.skipIf(uri === undefined)("client delivery (integration)", () => {
     });
   });
 
+  describe("erasure", () => {
+    it("removes a client's projects, documents and review links and leaves another client alone", async () => {
+      const a = await newClient("gone@example.rw");
+      const b = await newClient("stays@example.rw");
+      const mk = async (clientId: string) =>
+        (
+          await d.projects.createFromLead(
+            {
+              clientId,
+              title: "P",
+              sourceLeadId: new mongoose.Types.ObjectId().toString(),
+              intake,
+              createdBy: staff,
+            },
+            now,
+          )
+        ).project;
+      const pa = await mk(a.id);
+      const pb = await mk(b.id);
+      for (const p of [pa, pb]) {
+        await d.projectDocuments.create(
+          {
+            projectId: p.id,
+            kind: "agreement",
+            fileName: "A.pdf",
+            format: "pdf",
+            size: 5,
+            storage: "database",
+            uploadedBy: staff,
+          },
+          Buffer.from("%PDF-"),
+          now,
+        );
+        await d.reviewRequests.create(
+          {
+            projectId: p.id,
+            tokenHash: `${p.id}`.padEnd(64, "z"),
+            expiresAt: new Date("2027-02-01T00:00:00Z"),
+          },
+          now,
+        );
+      }
+      const signed = await d.projectDocuments.listForProject(pa.id);
+      await d.projectDocuments.setStatus(signed[0]?.id ?? "", "draft", "sent", {});
+      await d.projectDocuments.setStatus(signed[0]?.id ?? "", "sent", "signed", {
+        signedAt: later,
+        signedByName: "G",
+        signedOn: "2027-01-13",
+      });
+      expect((await d.projects.listByClient(a.id)).map((p) => p.id)).toEqual([pa.id]);
+      expect(await d.projectDocuments.removeForProject(pa.id)).toBe(1); // signed documents are erased too
+      await d.reviewRequests.removeForProject(pa.id);
+      expect(await d.projects.removeByClient(a.id)).toBe(1);
+      expect(await d.clients.remove(a.id)).toBe(true);
+      expect(await d.clients.remove(a.id)).toBe(false);
+      expect(await d.clients.findById(a.id)).toBeNull();
+      expect(await d.reviewRequests.findByHash(`${pa.id}`.padEnd(64, "z"))).toBeNull();
+      expect(await d.projects.findById(pb.id)).not.toBeNull();
+      expect(await d.projectDocuments.listForProject(pb.id)).toHaveLength(1);
+      expect(await d.reviewRequests.findByHash(`${pb.id}`.padEnd(64, "z"))).not.toBeNull();
+    });
+  });
+
   describe("documents", () => {
     it("keeps bytes out of the record, returns them on request, and tracks status", async () => {
       const p = await newProject();

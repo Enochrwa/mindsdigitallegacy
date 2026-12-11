@@ -29,6 +29,7 @@ export function memoryClients(): ClientRepository & { all: Map<string, Client> }
     },
     findMany: (ids) =>
       Promise.resolve(ids.flatMap((id) => (all.has(id) ? [all.get(id) as Client] : []))),
+    remove: (id) => Promise.resolve(all.delete(id)),
   };
 }
 
@@ -133,6 +134,13 @@ export function memoryProjects(): ProjectRepository & { all: Map<string, Project
       p.reviewReminderAt = now;
       return Promise.resolve(true);
     },
+    listByClient: (clientId) =>
+      Promise.resolve([...all.values()].filter((p) => p.clientId === clientId)),
+    removeByClient(clientId) {
+      let n = 0;
+      for (const [id, p] of all) if (p.clientId === clientId) n += all.delete(id) ? 1 : 0;
+      return Promise.resolve(n);
+    },
     dueForReviewReminder(before, limit) {
       return Promise.resolve(
         [...all.values()]
@@ -184,6 +192,15 @@ export function memoryProjectDocuments(): ProjectDocumentRepository & {
       data.delete(id);
       return Promise.resolve(all.delete(id));
     },
+    removeForProject(projectId) {
+      let n = 0;
+      for (const [id, d] of all)
+        if (d.projectId === projectId) {
+          data.delete(id);
+          n += all.delete(id) ? 1 : 0;
+        }
+      return Promise.resolve(n);
+    },
     hasSignedAgreement: (projectId) =>
       Promise.resolve(
         [...all.values()].some(
@@ -219,6 +236,10 @@ export function memoryReviewRequests(): ReviewRequestRepository & {
     release(id) {
       const r = all.get(id);
       if (r) delete r.usedAt;
+      return Promise.resolve();
+    },
+    removeForProject(projectId) {
+      for (const [id, r] of all) if (r.projectId === projectId) all.delete(id);
       return Promise.resolve();
     },
   };

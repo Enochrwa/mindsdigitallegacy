@@ -785,6 +785,7 @@ describe("B6: after delivery", () => {
       projects: s.t.delivery.projects,
       documents: s.t.delivery.projectDocuments,
       reviews: s.t.delivery.reviewRequests,
+      caseStudies: s.t.delivery.caseStudies,
       leads: s.t.growth.leads,
       users: s.t.users,
       mailer: s.t.mailer,
@@ -823,6 +824,7 @@ describe("B6: after delivery", () => {
       projects: s.t.delivery.projects,
       documents: s.t.delivery.projectDocuments,
       reviews: s.t.delivery.reviewRequests,
+      caseStudies: s.t.delivery.caseStudies,
       leads: s.t.growth.leads,
       users: s.t.users,
       mailer: s.t.mailer,
@@ -831,5 +833,140 @@ describe("B6: after delivery", () => {
       now: () => new Date(),
     });
     expect(await svc.runReminders()).toEqual({ reminded: 0, skipped: 0 });
+  });
+});
+
+describe("erasing a client on request", () => {
+  /** Hands a project to a delivered state with a document and a review link, so there is something to erase. */
+  async function withData(s: Awaited<ReturnType<typeof setup>>, email: string) {
+    const p = await s.project(email);
+    const up = await s.upload(s.admin.cookie, p.projectId, PDF, "application/pdf");
+    expect(up.status).toBe(201);
+    return p;
+  }
+
+  it("removes the client, their projects, documents and review links, and nobody else's", async () => {
+    const s = await setup();
+    const mine = await withData(s, "erase@example.rw");
+    const keep = await withData(s, "keep@example.rw");
+    const res = await s.admin.del(`/clients/${mine.clientId}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ erased: true, projects: 1, documents: 1 });
+    expect((await s.admin.get(`/projects/${mine.projectId}`)).status).toBe(404);
+    const docs = s.t.delivery.projectDocuments as unknown as {
+      all: Map<string, { projectId: string }>;
+    };
+    expect([...docs.all.values()].some((d) => d.projectId === mine.projectId)).toBe(false);
+    expect((await s.admin.get(`/projects/${keep.projectId}`)).status).toBe(200);
+    expect([...docs.all.values()].some((d) => d.projectId === keep.projectId)).toBe(true);
+    const event = s.t.audit.events.find((e) => e.action === "admin.client.erase");
+    expect(event?.actorId).toBe(s.admin.id);
+    expect(JSON.stringify(event)).not.toContain("erase@example.rw");
+  });
+
+  it("erases even a signed agreement and a client who has already answered a review", async () => {
+    const s = await setup();
+    const p = await withData(s, "signed@example.rw");
+    const doc = [
+      ...(
+        s.t.delivery.projectDocuments as unknown as {
+          all: Map<string, { id: string; projectId: string }>;
+        }
+      ).all.values(),
+    ][0];
+    await s.admin.post(`/projects/${p.projectId}/documents/${doc?.id}/status`, { status: "sent" });
+    await s.admin.post(`/projects/${p.projectId}/documents/${doc?.id}/status`, {
+      status: "signed",
+      signedByName: "Grace M",
+      signedOn: "2026-12-01",
+    });
+    expect((await s.admin.del(`/clients/${p.clientId}`)).status).toBe(200);
+  });
+
+  it("is for people who can manage projects, and unknown ids are not found", async () => {
+    const s = await setup();
+    const p = await withData(s, "perm@example.rw");
+    expect((await s.support.del(`/clients/${p.clientId}`)).status).toBe(403);
+    expect((await s.editor.del(`/clients/${p.clientId}`)).status).toBe(403);
+    expect((await s.t.api.delete(`/api/v1/admin/clients/${p.clientId}`).set(CSRF)).status).toBe(
+      401,
+    );
+    expect((await s.admin.del("/clients/507f1f77bcf86cd799439011")).status).toBe(404);
+    expect((await s.admin.get(`/projects/${p.projectId}`)).status).toBe(200); // nothing was erased
+  });
+
+  it("refuses while a published case study uses the client's work, and works once it is unpublished", async () => {
+    const s = await setup();
+    const p = await withData(s, "cs@example.rw");
+    const cs = (
+      await s.admin.post("/case-studies", {
+        title: "Clinic booking",
+        sector: "Health",
+        summary: "Patients book visits from their phones.",
+        result: "Waiting time halved.",
+        evidenceUrl: "https://example.rw/clinic",
+        projectId: p.projectId,
+      })
+    ).body.caseStudy;
+    await s.admin.put(`/case-studies/${cs.id}`, {
+      version: cs.version,
+      consent: {
+        givenBy: "Grace M",
+        givenOn: "2026-12-01",
+        method: "email",
+        allowsClientName: false,
+      },
+    });
+    expect((await s.admin.post(`/case-studies/${cs.id}/publish`)).status).toBe(200);
+    const blocked = await s.admin.del(`/clients/${p.clientId}`);
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error.code).toBe("CASE_STUDY_PUBLISHED");
+    expect((await s.admin.get(`/projects/${p.projectId}`)).status).toBe(200);
+    await s.admin.post(`/case-studies/${cs.id}/unpublish`);
+    expect((await s.admin.del(`/clients/${p.clientId}`)).status).toBe(200);
+  });
+
+  it("deletes the stored files from the bucket too", async () => {
+    const s = await setup();
+    const deleted: string[] = [];
+    const stored = new Map<string, Buffer>();
+    const store = {
+      put: (key: string, body: Buffer) => {
+        stored.set(key, body);
+        return Promise.resolve();
+      },
+      get: (key: string) => Promise.resolve(stored.get(key) ?? null),
+      delete: (key: string) => {
+        deleted.push(key);
+        stored.delete(key);
+        return Promise.resolve();
+      },
+    };
+    const { createProjectService } = await import("./projects.service.js");
+    const svc = createProjectService({
+      clients: s.t.delivery.clients,
+      projects: s.t.delivery.projects,
+      documents: s.t.delivery.projectDocuments,
+      reviews: s.t.delivery.reviewRequests,
+      caseStudies: s.t.delivery.caseStudies,
+      leads: s.t.growth.leads,
+      users: s.t.users,
+      mailer: s.t.mailer,
+      audit: s.t.audit,
+      store: store as never,
+      config: { documentMaxBytes: 1_000_000, reviewReminderDays: 14, reviewLinkDays: 14 },
+      now: () => new Date(),
+    });
+    const p = await s.project("bucket@example.rw");
+    await svc.uploadDocument(
+      p.projectId,
+      { kind: "agreement", bytes: PDF, contentType: "application/pdf", fileName: "A.pdf" },
+      s.admin.id,
+    );
+    expect(stored.size).toBe(1);
+    await svc.eraseClient(p.clientId);
+    expect(deleted).toHaveLength(1);
+    expect(deleted[0]).toContain(`projects/${p.projectId}/`);
+    expect(stored.size).toBe(0);
   });
 });

@@ -61,6 +61,18 @@ export function createProjectsAdminRouter(deps: AdminDeps, guards: StaffGuards):
     });
   });
 
+  /** Erasure on request (Law No. 058/2021): the client, their projects, documents and review data. */
+  router.delete("/clients/:id", ...guards.with("projects:manage"), async (req, res) => {
+    const actor = actorOf(deps, req, res);
+    const { projects, documents } = await svc.eraseClient(idOf(req.params["id"]));
+    await actor.record("admin.client.erase", {
+      targetType: "client",
+      targetId: idOf(req.params["id"]),
+      detail: `${String(projects)} projects, ${String(documents)} documents`,
+    });
+    res.json({ erased: true, projects, documents });
+  });
+
   /* ----- List and export ----- */
 
   router.get("/projects", ...guards.with("projects:read"), async (req, res) => {

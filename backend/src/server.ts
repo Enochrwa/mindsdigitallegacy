@@ -138,6 +138,7 @@ async function main(): Promise<void> {
     projects: delivery.projects,
     documents: delivery.projectDocuments,
     reviews: delivery.reviewRequests,
+    caseStudies: delivery.caseStudies,
     leads: createMongoLeadAdminRepository(),
     users: createMongoUserRepository(),
     mailer,

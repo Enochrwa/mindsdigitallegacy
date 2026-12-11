@@ -10,8 +10,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, Notice, Panel, StatusBadge, inputCls, selectCls } from "@/components/admin/ui";
+import { useNavigate } from "@tanstack/react-router";
+import {
+  ConfirmDialog,
+  Field,
+  Notice,
+  Panel,
+  StatusBadge,
+  inputCls,
+  selectCls,
+} from "@/components/admin/ui";
 import { adminApi, formatDate, useAdminAction } from "@/lib/admin";
+import { useProjectSave } from "./useProjectSave";
 import type { ApiResult } from "@/lib/api";
 import { BASE_URL, requestFile } from "@/lib/api";
 import {
@@ -43,17 +53,6 @@ import type {
   Stage,
   StaffOption,
 } from "@/lib/delivery";
-
-/** Saves part of the record. The version the page loaded travels with it, so a stale page is refused, not merged. */
-export function useProjectSave(project: ProjectDetail) {
-  const { run, busy } = useAdminAction();
-  const save = (edit: Record<string, unknown>, success: string): Promise<ApiResult<unknown>> =>
-    run(() => adminApi.put(`/projects/${project.id}`, { version: project.version, ...edit }), {
-      success,
-      refresh: ["/projects"],
-    });
-  return { save, busy };
-}
 
 const who = (p: ProjectDetail, id: string | undefined): string =>
   id === undefined ? "-" : (p.staffNames[id] ?? "Former staff member");
@@ -193,8 +192,11 @@ export function StagePanel({ project }: { project: ProjectDetail }) {
 
 /* ----- Client and intake ----- */
 
-export function ClientPanel({ project }: { project: ProjectDetail }) {
+export function ClientPanel({ project, canEdit }: { project: ProjectDetail; canEdit: boolean }) {
   const { client, intake } = project;
+  const { run, busy } = useAdminAction();
+  const navigate = useNavigate();
+  const [erasing, setErasing] = useState(false);
   const row = (label: string, value: ReactNode) => (
     <div className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr]">
       <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
@@ -227,6 +229,33 @@ export function ClientPanel({ project }: { project: ProjectDetail }) {
         )}
         {row("Details", intake.message)}
       </dl>
+      {canEdit && client ? (
+        <div className="mt-4 border-t border-border pt-4">
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => setErasing(true)}>
+            Erase this client&apos;s data
+          </Button>
+          <p className="mt-2 text-xs text-muted-foreground">
+            For a request to delete personal data. Removes the client and all of their projects,
+            notes, documents and review data.
+          </p>
+          <ConfirmDialog
+            open={erasing}
+            onOpenChange={setErasing}
+            title={`Erase everything held about ${client.name}?`}
+            description="This permanently deletes the client record and every project, note, proposal, signed agreement and review for them. It cannot be undone. It is refused while a published case study uses their work."
+            confirmLabel="Erase permanently"
+            destructive
+            busy={busy}
+            onConfirm={async () => {
+              const r = await run(() => adminApi.del(`/clients/${client.id}`), {
+                success: "The client's data was erased.",
+                refresh: ["/projects"],
+              });
+              if (r.ok) void navigate({ to: "/admin/projects" });
+            }}
+          />
+        </div>
+      ) : null}
     </Panel>
   );
 }

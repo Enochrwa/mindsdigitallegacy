@@ -231,7 +231,7 @@ unknown certificate shows the same neutral message; an instructor cannot open an
   **not** built: the pilot readout does not read the level yet.
 - **L6:** [ADR 0013](adr/0013-instructor-ownership-and-agreements.md). The card named an `instructor_mentor` role that
   did not exist; a real `instructor` role was added.
-- Bundle budget: total JS+CSS is 518.5 of 520 KB gzip. **Any further frontend feature needs a budget decision first.**
+- Bundle budget: total JS+CSS was 518.5 of 520 KB gzip. **Decision (Sprint 9): raised to 560 KB** for the staff screens (measured 546.8); the largest-chunk and CSS limits are unchanged. See `frontend/perf-budget.json`.
 
 ### Sprint 9: client delivery pipeline (8 Feb to 19 Feb) · committed 28 h
 
@@ -445,3 +445,29 @@ production build and bundle budget pass (507.7 of 520 KB gzip).
 | G5 Legal name, team | Done  | `COMPANY` in `legal.ts`, `TEAM` in `company.ts`; about page shows people only when confirmed with permission on record; values now read as commitments                                                                                                                                                                                     | Registration (F2), permissions (F13)                             |
 | G6 Security wording | Done  | "Cybersecurity awareness and safe-practice training"; specialist-work line on the services page                                                                                                                                                                                                                                            | Founder A reads the wording                                      |
 | G7 Launch gate      | Done  | Three new manual items (contact details, legal name, offer status); stale comment in `legal.ts` fixed; test updated                                                                                                                                                                                                                        |                                                                  |
+
+### Sprint 9 progress (B1 to B7), 2026-12-11
+
+Branch `feat/sprint-9-client-delivery`. Backend: typecheck, lint and format clean; **810 passed, 3 skipped with a real
+MongoDB 8.3.7** (the 40 Mongo-dependent tests were run, not skipped; 29 of the new tests are repository tests against
+that database). Frontend: typecheck, lint and format clean; **255 passed**; production build passes and the bundle budget
+passes at 546.8 of 560 KB.
+
+| Story                       | State | Evidence                                                                                                                                                                                                                            | Needs                                                      |
+| --------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| B1 Client and project model | Done  | `modules/projects`; `POST /admin/leads/:id/convert` is idempotent (unique `sourceLeadId`, tested under a race); client reused by email; project keeps the intake after the lead expires                                             | Nothing                                                    |
+| B2 Project record           | Done  | `/admin/projects`, `/admin/projects/$id`: stage, client, scope, estimate and price, profit or loss, people, payments, notes; `projects:read` and `projects:manage`; stale form refused; CSV export is formula-safe                  | Nothing                                                    |
+| B3 Agreements, build gate   | Done  | PDF or Word upload (bytes sniffed, 5 MB, safe name, raw route mounted before the JSON parser); `draft, sent, signed`; **the build needs a signed agreement**; signed documents are kept                                             | Founders decide whether to use the bucket (else database)  |
+| B4 Deeper intake, decline   | Done  | Form gains sector, how they work today, budget band, timeline; "Beyond our competence" closes the lead with an internal reason and sends one fixed polite reply that never repeats it                                               | Founders review the reply wording                          |
+| B5 Case studies             | Done  | `/admin/case-studies`; public `GET /case-studies` is an allow-list; nothing public without consent on record; withdrawal unpublishes and cannot be undone; portfolio shows real ones or "Case studies coming soon" plus G1 examples | First real case study with a client's consent              |
+| B6 Post-delivery review     | Done  | One-time hashed link (14 days), one answer, newer link retires older; owner reminded once after handover by an idempotent job; rating shown on the project                                                                          | `PROJECT_REVIEW_REMINDER_DAYS` confirmed with the founders |
+| B7 Training groups, reports | Done  | Organisations, personal invitations, explicit yes or no sharing choice, `organisation` access, manager-scoped report and CSV (named only if the member agreed); corporate page: certificates and reports restored as "On request"   | A pilot organisation                                       |
+
+Also built because the privacy requirements demand it: erasure of a client on request, privacy notice lines for the new
+data, self-service export and account purge for memberships, ADR 0015.
+
+**Found by running the real database, not visible to the in-memory tests:** a lean read returned an empty buffer for a
+stored agreement file (fixed: `bytes()` reads the hydrated document); `removeMember` relied on the repository returning
+a copy (fixed: values are read before the revoke).
+
+**Not done or not run:** Playwright end to end (needs browsers we cannot install here), a hosted run, live email.

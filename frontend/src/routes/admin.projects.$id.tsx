@@ -46,7 +46,7 @@ function ProjectPage() {
       />
       <div className="grid gap-5">
         <StagePanel key={key} project={project} />
-        <ClientPanel project={project} />
+        <ClientPanel project={project} canEdit={canEdit} />
         <ScopePanel key={`scope-${key}`} project={project} canEdit={canEdit} />
         <PricingPanel key={`price-${key}`} project={project} canEdit={canEdit} />
         <MilestonesPanel key={`ms-${key}`} project={project} canEdit={canEdit} />

@@ -812,6 +812,7 @@ export const AUDIT_ACTIONS = [
   "internship.accept",
   "internship.feedback",
   "admin.lead.decline",
+  "admin.client.erase",
   "admin.project.convert",
   "admin.project.update",
   "admin.project.stage",

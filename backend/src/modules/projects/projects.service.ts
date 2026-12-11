@@ -5,6 +5,7 @@ import type { ObjectStore } from "../../core/storage/objectStore.js";
 import type { AuditLog } from "../audit/audit.js";
 import type { Mailer } from "../auth/mailer.js";
 import { isStaff } from "../auth/permissions.js";
+import type { CaseStudyRepository } from "../casestudies/casestudies.types.js";
 import type { LeadAdminRepository } from "../leads/leads.admin.js";
 import type { UserRepository } from "../users/users.repository.js";
 import {
@@ -45,6 +46,8 @@ export interface ProjectsDeps {
   projects: ProjectRepository;
   documents: ProjectDocumentRepository;
   reviews: ReviewRequestRepository;
+  /** Read only here: erasing a client must not leave their work on the public site. */
+  caseStudies: CaseStudyRepository;
   leads: LeadAdminRepository;
   users: UserRepository;
   mailer: Mailer;
@@ -65,8 +68,19 @@ const bad = (message: string, code = "VALIDATION_ERROR"): AppError =>
 export type ProjectService = ReturnType<typeof createProjectService>;
 
 export function createProjectService(deps: ProjectsDeps) {
-  const { clients, projects, documents, reviews, leads, users, mailer, audit, store, config } =
-    deps;
+  const {
+    clients,
+    projects,
+    documents,
+    reviews,
+    caseStudies,
+    leads,
+    users,
+    mailer,
+    audit,
+    store,
+    config,
+  } = deps;
 
   async function mustFind(id: string): Promise<Project> {
     const project = await projects.findById(id);
@@ -165,6 +179,38 @@ export function createProjectService(deps: ProjectsDeps) {
           ? client
           : await clients.findById(result.project.clientId);
       return { project: result.project, client: owner ?? client, created: result.created };
+    },
+
+    /**
+     * Erases a client and everything held about them: their projects, notes, documents (including the files in
+     * the bucket), review links and answers. For a person's request to delete their data. Refused while a
+     * published case study is linked to one of their projects, so their work is never left on the public site.
+     */
+    async eraseClient(clientId: string): Promise<{ projects: number; documents: number }> {
+      const client = await clients.findById(clientId);
+      if (client === null) throw notFound();
+      const theirs = await projects.listByClient(clientId);
+      const ids = new Set(theirs.map((p) => p.id));
+      const live = (await caseStudies.listPublished()).filter(
+        (c) => c.projectId !== undefined && ids.has(c.projectId),
+      );
+      if (live.length > 0)
+        throw new AppError(
+          409,
+          "CASE_STUDY_PUBLISHED",
+          "A published case study uses this client's work. Unpublish it first.",
+        );
+      let removedDocs = 0;
+      for (const project of theirs) {
+        for (const doc of await documents.listForProject(project.id))
+          if (doc.storage === "bucket" && store !== undefined)
+            await store.delete(documentKey(project.id, doc.id)).catch(() => undefined);
+        removedDocs += await documents.removeForProject(project.id);
+        await reviews.removeForProject(project.id);
+      }
+      await projects.removeByClient(clientId);
+      await clients.remove(clientId);
+      return { projects: theirs.length, documents: removedDocs };
     },
 
     /* ----- B2: the project record ----- */

@@ -285,6 +285,16 @@ export const portfolioCopy = {
   title: "Examples of what we can build",
   text: "Illustrative examples of the kind of solutions and programs we can build across sectors. Real case studies will appear here once clients have agreed to share them.",
 } as const;
+/**
+ * Real case studies (Sprint 9, B5). Shown only when staff have published one with the client's consent on record;
+ * until then the page says so plainly and keeps the illustrative examples below.
+ */
+export const caseStudyCopy = {
+  title: "Case studies",
+  empty: "Case studies coming soon. We will show real work here once clients agree to share it.",
+  examplesTitle: "Examples of what we can build",
+  evidenceLabel: "See the evidence",
+} as const;
 export const projects = [
   {
     title: "School Management System",
@@ -320,7 +330,8 @@ export const projects = [
 
 /**
  * The corporate page checklist (Sprint 7, G2). "on_request" = we will discuss it with you, nothing is promised
- * as a standard package. "soon" = does not exist yet (certificates need L4, management reports need B7).
+ * as a standard package. "soon" = does not exist yet. Nothing is "soon" any more: certificates (L4) and
+ * management reports (B7) shipped, and both are set up by staff for an organisation on request.
  */
 export type CorporateOffer = { text: string; availability: "on_request" | "soon" };
 export const corporateOffers: CorporateOffer[] = [
@@ -328,8 +339,8 @@ export const corporateOffers: CorporateOffer[] = [
   { text: "Programs tailored to your sector", availability: "on_request" },
   { text: "On-site, online or hybrid delivery", availability: "on_request" },
   { text: "Post-training support", availability: "on_request" },
-  { text: "Certificates of completion", availability: "soon" },
-  { text: "Progress reports for management", availability: "soon" },
+  { text: "Certificates of completion", availability: "on_request" },
+  { text: "Progress reports for management", availability: "on_request" },
 ];
 
 /** The line under the services list: specialist work is never done by MDL itself (proposal s4.1B). */

@@ -169,3 +169,10 @@ With `npm run dev:memory` (API) and `bun run dev` (web) running:
 7. As the supervisor, open **Supervisor view** from the account page to give feedback.
 
 Settings: `INTERNSHIP_MAX_PER_SUPERVISOR` (default 3) caps how many interns one supervisor guides.
+
+**Client delivery (Sprint 9).** `PROJECT_REVIEW_REMINDER_DAYS` (14) is how long after handover the project owner is reminded,
+once, to ask the client how it went; `PROJECT_REVIEW_LINK_DAYS` (14) is how long the client's one-time link works;
+`PROJECT_AUTOMATION_INTERVAL_MINUTES` (60, 0 = off) is how often the reminder job runs; `PROJECT_DOCUMENT_MAX_MB` (5) is the
+largest proposal or agreement file. With `npm run dev:memory` there is no bucket, so uploaded agreements are kept in memory.
+Run the MongoDB integration tests with `MONGODB_TEST_URI=mongodb://127.0.0.1:27017 npm test`; they cover the atomic claims and
+unique indexes that the in-memory fakes cannot prove.

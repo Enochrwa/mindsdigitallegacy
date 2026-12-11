@@ -167,6 +167,11 @@ How to read a card: **Why** (proposal or finding), **Start in**, **Do**, **Done 
 
 ## Sprint 9: client delivery pipeline (B1 to B7)
 
+> **Status 2026-12-11: built** on `feat/sprint-9-client-delivery` (open a PR). Evidence per story is in
+> `10-sprint-backlog.md` ("Sprint 9 progress"); decisions are in [ADR 0015](adr/0015-client-delivery-pipeline.md).
+> Where the cards below say ADR 0015 was next to write, it is written. The two checklist items removed in G2 are
+> restored (certificates and reports, "On request").
+
 Proposal s11 has seven steps; today only step 1 (a lead of kind `service_request`) exists
 (`modules/leads`, statuses new, contacted, qualified, converted, closed, spam).
 

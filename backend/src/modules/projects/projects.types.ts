@@ -165,6 +165,8 @@ export interface ClientRepository {
   findById(id: string): Promise<Client | null>;
   findByEmail(email: string): Promise<Client | null>;
   findMany(ids: string[]): Promise<Client[]>;
+  /** Deletes the client record. True when it existed. */
+  remove(id: string): Promise<boolean>;
 }
 
 export interface ProjectRepository {
@@ -196,6 +198,9 @@ export interface ProjectRepository {
   claimReviewReminder(id: string, now: Date): Promise<boolean>;
   /** Projects at handover or support, handed over before `handedOverBefore`, with no review and no reminder yet. */
   dueForReviewReminder(handedOverBefore: Date, limit: number): Promise<Project[]>;
+  listByClient(clientId: string): Promise<Project[]>;
+  /** Deletes every project of a client (erasure). Returns how many. */
+  removeByClient(clientId: string): Promise<number>;
 }
 
 /* ----- Documents (B3) ----- */
@@ -254,6 +259,8 @@ export interface ProjectDocumentRepository {
   /** Removes a document that is not signed. */
   remove(id: string): Promise<boolean>;
   hasSignedAgreement(projectId: string): Promise<boolean>;
+  /** Deletes every document of a project, signed ones included. Only for erasing a client. */
+  removeForProject(projectId: string): Promise<number>;
 }
 
 /* ----- Satisfaction review links (B6) ----- */
@@ -280,4 +287,5 @@ export interface ReviewRequestRepository {
   consume(tokenHash: string, now: Date): Promise<ReviewRequest | null>;
   /** Re-opens a link whose answer could not be stored. */
   release(id: string): Promise<void>;
+  removeForProject(projectId: string): Promise<void>;
 }
