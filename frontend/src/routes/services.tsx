@@ -5,6 +5,7 @@ import { LeadForm } from "@/components/site/LeadForm";
 import { contactBasics } from "@/components/site/leadFields";
 import { StatusBadge } from "@/components/site/StatusBadge";
 import { SPECIALIST_NOTE, services } from "@/lib/content";
+import { BUDGET_BANDS, SECTOR_OPTIONS, TIMELINES } from "@/lib/leads";
 export const Route = createFileRoute("/services")({
   head: () => ({
     meta: [
@@ -68,7 +69,33 @@ export const Route = createFileRoute("/services")({
                 options: services.map((s) => s.title),
                 required: true,
               },
-              { name: "budget", label: "Estimated budget (RWF)" },
+              {
+                name: "sector",
+                label: "Your sector",
+                type: "select",
+                options: SECTOR_OPTIONS,
+                required: true,
+              },
+              {
+                name: "currentProcess",
+                label: "How do you do this today?",
+                type: "textarea",
+                full: true,
+              },
+              {
+                name: "budgetBand",
+                label: "Rough budget",
+                type: "select",
+                options: BUDGET_BANDS.map(([, label]) => label),
+                required: true,
+              },
+              {
+                name: "timeline",
+                label: "When would you like to start?",
+                type: "select",
+                options: TIMELINES.map(([, label]) => label),
+                required: true,
+              },
               { name: "details", label: "Project details", type: "textarea", required: true },
             ]}
           />

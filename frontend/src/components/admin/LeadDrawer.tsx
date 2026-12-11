@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +14,7 @@ import {
   ConfirmDialog,
   ErrorState,
   Field,
+  Notice,
   PageSkeleton,
   StatusBadge,
   inputCls,
@@ -31,6 +33,7 @@ import {
   useAdminQuery,
 } from "@/lib/admin";
 import type { Lead, LeadPriority, LeadStatus } from "@/lib/admin";
+import { BUDGET_BAND_LABEL, TIMELINE_LABEL } from "@/lib/delivery";
 
 export interface Staffer {
   id: string;
@@ -69,6 +72,8 @@ function DrawerBody({
     `/leads/${leadId}`,
   );
   const canWrite = useCan("leads:write");
+  const canConvert = useCan("projects:manage");
+  const navigate = useNavigate();
   const { run, busy } = useAdminAction();
   const lead = query.data?.lead;
   const names = query.data?.staffNames ?? {};
@@ -80,6 +85,7 @@ function DrawerBody({
   const [follow, setFollow] = useState("");
   const [note, setNote] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDecline, setConfirmDecline] = useState(false);
 
   useEffect(() => {
     if (!lead) return;
@@ -137,7 +143,16 @@ function DrawerBody({
     ["Phone", lead.phone],
     ["Organisation", lead.organization],
     ["Service", lead.service],
-    ["Budget", lead.budget],
+    ["Sector", lead.sector],
+    ["How they work today", lead.currentProcess],
+    [
+      "Budget",
+      lead.budgetBand ? (BUDGET_BAND_LABEL[lead.budgetBand] ?? lead.budgetBand) : lead.budget,
+    ],
+    [
+      "Wants to start",
+      lead.timeline ? (TIMELINE_LABEL[lead.timeline] ?? lead.timeline) : undefined,
+    ],
     ["Partner type", lead.partnerType],
     ["Interest", lead.interest],
     ["Age group", lead.ageBracket ? humanize(lead.ageBracket) : undefined],
@@ -164,6 +179,80 @@ function DrawerBody({
             </div>
           ))}
       </dl>
+
+      {lead.kind === "service_request" && (
+        <section
+          aria-label="Client delivery"
+          className="space-y-3 rounded-lg border border-border bg-muted/40 p-3"
+        >
+          {lead.projectId ? (
+            <p className="text-sm">
+              This request became a project.{" "}
+              {canConvert ? (
+                <Link
+                  to="/admin/projects/$id"
+                  params={{ id: lead.projectId }}
+                  className="font-medium text-primary hover:underline"
+                >
+                  Open the project
+                </Link>
+              ) : null}
+            </p>
+          ) : lead.beyondCompetence ? (
+            <Notice kind="info">
+              Closed as beyond our competence on {formatDate(lead.beyondCompetence.at)}. Reason kept
+              for the team: “{lead.beyondCompetence.reason}”.{" "}
+              {lead.beyondCompetence.repliedAt
+                ? "The sender was sent our standard reply."
+                : "The standard reply has not been sent yet; deciding again will send it."}
+            </Notice>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                Turn this into a client and a project, or tell the sender politely that we are not
+                the right team.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {canConvert && canWrite && (
+                  <Button
+                    size="sm"
+                    disabled={busy}
+                    onClick={async () => {
+                      const result = await run(
+                        () =>
+                          adminApi.post<{ project: { id: string } }>(`/leads/${lead.id}/convert`),
+                        {
+                          success: "Project created from this request.",
+                          refresh: ["/leads", "/projects", "/overview"],
+                        },
+                      );
+                      if (result.ok) {
+                        onClose();
+                        void navigate({
+                          to: "/admin/projects/$id",
+                          params: { id: result.data.project.id },
+                        });
+                      }
+                    }}
+                  >
+                    Convert to project
+                  </Button>
+                )}
+                {canWrite && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => setConfirmDecline(true)}
+                  >
+                    Beyond our competence
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      )}
       {lead.message && (
         <blockquote className="whitespace-pre-wrap rounded-md border-l-4 border-accent bg-muted p-3 text-sm">
           {lead.message}
@@ -276,6 +365,28 @@ function DrawerBody({
           </form>
         )}
       </section>
+
+      <ConfirmDialog
+        open={confirmDecline}
+        onOpenChange={setConfirmDecline}
+        title="Decline as beyond our competence?"
+        description={
+          <p>
+            The request is closed and the sender gets one standard, polite reply saying we are not
+            the right team. The reason you write below is for our team only and is never sent to
+            them.
+          </p>
+        }
+        confirmLabel="Close and send reply"
+        reasonLabel="Reason (internal)"
+        busy={busy}
+        onConfirm={async (reason) => {
+          await run(() => adminApi.post(`/leads/${lead.id}/decline`, { reason }), {
+            success: "Request closed and the reply sent.",
+            refresh: ["/leads", "/overview"],
+          });
+        }}
+      />
 
       <ConfirmDialog
         open={confirmDelete}

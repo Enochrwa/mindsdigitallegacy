@@ -83,6 +83,26 @@ export const Route = createFileRoute("/privacy")({
               you delete your account.
             </li>
             <li>
+              If you ask us to build something for your organisation: the details you gave on the
+              form (your sector, how you work today, a rough budget and when you would like to
+              start) and your contact details, kept with the project together with proposals, signed
+              agreements, the payment plan, notes, and your answer if we ask how the work went. Only
+              the MDL team members who run client projects can see them.
+            </li>
+            <li>
+              Group training: if your school or company invites you, your email address on the
+              invitation, whether you joined, and your own choice about sharing. If you choose to
+              share, the managers of your organisation can see your name, the courses you take, your
+              quiz results and your certificates. If you choose not to, they only see that you
+              joined, as part of a count. You can change this or leave the group at any time from
+              your account.
+            </li>
+            <li>
+              Case studies: if a client agrees to be featured, we record who agreed, when and how,
+              and publish only what they agreed to. If they take their consent back, it comes down
+              at once.
+            </li>
+            <li>
               Sign-in and device records: the devices signed in to your account (browser and
               operating system, a shortened network address, an approximate country when available
               and last activity), shown to you so you can sign out any you do not recognise.
@@ -113,7 +133,11 @@ export const Route = createFileRoute("/privacy")({
           <p className="mt-2">
             Contact and interest records are deleted automatically after 24 months (period to be
             confirmed with counsel). Account data is kept while your account exists and removed
-            after you delete it.
+            after you delete it. Group training memberships, including your sharing choice, are
+            deleted with your account. Client project records are kept while we work together and
+            for the period accounting and the law require afterwards (period to be confirmed with
+            counsel). If you are a client and want your records deleted sooner, write to the privacy
+            address below and we will erase what the law allows.
           </p>
         </div>
         <div>

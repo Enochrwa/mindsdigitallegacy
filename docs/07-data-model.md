@@ -222,3 +222,35 @@ attempt. A certificate exists only for a completed enrolment.
 user. Quiz attempts, submissions and certificates are included in the self-service export.
 See [ADR 0012](adr/0012-server-side-grading.md), [0013](adr/0013-instructor-ownership-and-agreements.md) and
 [0014](adr/0014-certificates-and-public-verification.md).
+
+## 13. Sprint 9: client delivery, case studies, group training
+
+| Collection             | Fields (summary)                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `clients`              | `name`, `contactName`, `email`, `phone?`, `sector?`, `sourceLeadId?` (unique sparse), `createdBy`. Staff only.                                                                                                                                                                                                                                               |
+| `projects`             | `clientId`, `title`, `stage`, `status`, `closedReason?`, `sourceLeadId?` (**unique sparse: one project per lead**), `intake` (copy of the request), `scope`, `estimate`, `pricing`, `ownerId?`, `memberIds`, `internPlacementIds`, `organisationId?`, `milestones[]`, `notes[]`, `stageHistory[]`, `handoverAt?`, `reviewReminderAt?`, `review?`, `version`. |
+| `project_documents`    | `projectId`, `kind` (proposal/agreement), `fileName`, `format`, `size`, `status` (draft/sent/signed), `signedAt?`, `signedByName?`, `signedOn?`, `storage` (bucket/database), `data?` (never selected by default).                                                                                                                                           |
+| `review_requests`      | `projectId`, `tokenHash` (unique; the token is only in the email), `expiresAt` (TTL: removed 30 days after), `usedAt?`.                                                                                                                                                                                                                                      |
+| `case_studies`         | `slug` (unique), content fields, `evidenceUrl` (https), `clientName?`, `projectId?`, `consent` (`givenBy`, `givenOn`, `method`, `reference?`, `allowsClientName`, `recordedBy`, `recordedAt`, `withdrawnAt?`), `status`, `publishedAt?`, `version`.                                                                                                          |
+| `organisations`        | `name`, `contactName`, `contactEmail`, `courseSlugs`, `managerIds`, `status`.                                                                                                                                                                                                                                                                                |
+| `organisation_members` | `organisationId`, `email`, `tokenHash` (unique), `status` (invited/joined/revoked/left), `expiresAt`, `userId?`, `shareProgress?`, `joinedAt?`. **Partial unique `(organisationId, email)` for invited and joined**; partial TTL deletes unanswered invitations 90 days after they expire.                                                                   |
+| `leads`                | gains `sector`, `currentProcess`, `budgetBand`, `timeline`, `beyondCompetence {reason, at, by, repliedAt?}`, `projectId?`.                                                                                                                                                                                                                                   |
+| `entitlements`         | `via` gains `organisation` (`sourceId` = organisation id).                                                                                                                                                                                                                                                                                                   |
+
+**Invariants.** A project cannot enter `build` without a signed agreement. A signed document is never changed or
+removed (except by erasing the whole client). A case study is public only if published, consented, not withdrawn, and
+has a result and an https evidence link. An organisation report names only members who joined and chose to share.
+
+**Retention (privacy requirements).**
+
+| Data                     | Rule                                                                                                                                                                                                     |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Leads                    | Unchanged: deleted automatically after 24 months. Declined requests keep the internal reason until then.                                                                                                 |
+| Clients, projects, files | Kept while we work together and for the period accounting and law require (**to be confirmed with counsel, F5**; no automatic expiry yet). **Erasure on request is built**: `DELETE /admin/clients/:id`. |
+| Review links             | Deleted 30 days after they expire. The answer stays on the project.                                                                                                                                      |
+| Case study consent       | Kept with the case study. Withdrawal sets `withdrawnAt` and unpublishes.                                                                                                                                 |
+| Organisation memberships | Deleted by the account purge (7.1) and shown in the self-service export (organisation, status, sharing choice). Unanswered invitations expire on their own.                                              |
+
+**Export and purge.** The self-service export gains `organisations`. The purge deletes `organisation_members` for the
+user. Staff ids stored on projects and case studies are opaque ids that no longer resolve once an account is removed.
+See [ADR 0015](adr/0015-client-delivery-pipeline.md).

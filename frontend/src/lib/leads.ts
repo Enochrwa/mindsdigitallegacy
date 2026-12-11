@@ -1,4 +1,5 @@
 import { PRIVACY_NOTICE_VERSION } from "./api";
+import { sectors } from "./content";
 
 /**
  * Maps each website form to the API's lead schema (backend/src/modules/leads/leads.schema.ts).
@@ -17,10 +18,35 @@ export const FIELD_LIMITS: Record<FormKey, Record<string, number>> = {
   contact: { message: 1800 },
   academy: { notes: 600 },
   internships: { institution: 120, program: 120, motivation: 500 },
-  services: { organization: 120, budget: 50, details: 2000 },
+  services: { organization: 120, currentProcess: 1000, details: 2000 },
   careers: { portfolio: 150, about: 1700 },
   corporate: { organization: 120, participants: 30, details: 1700 },
 };
+
+/**
+ * Deeper intake for service requests (Sprint 9, B4). The form shows these labels; the API takes the codes, which
+ * match backend/src/modules/leads/leads.schema.ts. A label that is not in the table is never sent.
+ */
+export const BUDGET_BANDS: readonly (readonly [code: string, label: string])[] = [
+  ["under_500k", "Under 500,000 RWF"],
+  ["500k_2m", "500,000 to 2 million RWF"],
+  ["2m_5m", "2 to 5 million RWF"],
+  ["over_5m", "Over 5 million RWF"],
+  ["unsure", "Not sure yet"],
+];
+export const TIMELINES: readonly (readonly [code: string, label: string])[] = [
+  ["asap", "As soon as possible"],
+  ["within_1_month", "Within a month"],
+  ["1_3_months", "In 1 to 3 months"],
+  ["3_6_months", "In 3 to 6 months"],
+  ["flexible", "No fixed date"],
+];
+export const SECTOR_OPTIONS: readonly string[] = [...sectors.map((s) => s.title), "Other"];
+
+const codeFor = (
+  table: readonly (readonly [string, string])[],
+  label: string | undefined,
+): string | undefined => table.find(([, l]) => l === label)?.[0];
 
 const clean = (value: string | undefined): string | undefined => {
   const trimmed = value?.trim();
@@ -86,7 +112,10 @@ export function toLeadPayload(form: FormKey, s: Submission): Record<string, unkn
         ...common,
         organization: clean(v["organization"]),
         service: clean(v["service"]),
-        budget: clean(v["budget"]),
+        sector: clean(v["sector"]),
+        currentProcess: clean(v["currentProcess"]),
+        budgetBand: codeFor(BUDGET_BANDS, v["budgetBand"]),
+        timeline: codeFor(TIMELINES, v["timeline"]),
         message: clean(v["details"]),
       });
     case "corporate":

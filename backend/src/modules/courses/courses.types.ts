@@ -82,7 +82,7 @@ export type UnlockPolicy =
   { type: "open" } | { type: "referral"; threshold: number } | { type: "code" };
 
 /** Why an enrolment is unlocked. `admin` covers manual grants by staff. */
-export const UNLOCK_VIAS = ["open", "referral", "code", "admin"] as const;
+export const UNLOCK_VIAS = ["open", "referral", "code", "admin", "organisation"] as const;
 export type UnlockVia = (typeof UNLOCK_VIAS)[number];
 
 export type ContentBlock =

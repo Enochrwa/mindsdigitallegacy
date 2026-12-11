@@ -9,6 +9,7 @@ import { createLogMailer } from "../modules/auth/mailer.js";
 import { createSecretBox } from "../modules/admin/totp.js";
 import { memoryGrowthDeps } from "./memory.growth.js";
 import { memoryInternshipDeps } from "./memory.internships.js";
+import { memoryDeliveryDeps } from "./memory.delivery.js";
 import { memoryOAuthIdentities } from "./memory.oauth.js";
 import { memoryFeedback, memoryPilotInvites } from "./memory.pilot.js";
 import { PROVIDER_IDS, PROVIDER_LABEL } from "../modules/oauth/oauth.types.js";
@@ -61,6 +62,7 @@ const logger = createLogger(env);
 const catalogueData = buildCatalogueData(loadAcademyContentSync(), new Date());
 const growth = memoryGrowthDeps(catalogueData);
 const internshipDeps = memoryInternshipDeps();
+const deliveryDeps = memoryDeliveryDeps();
 
 /**
  * Pretend providers so the social sign-in screens can be tried with no keys and no internet. The "provider"
@@ -173,6 +175,7 @@ const app = createApp({
   leadAdmin: growth.leads,
   referrals: growth.referrals,
   ...internshipDeps,
+  ...deliveryDeps,
   oauthProviders: devProviders,
   oauthIdentities: memoryOAuthIdentities(),
   avatars: memoryAvatars(),

@@ -6,6 +6,7 @@ import {
   OFFER_STATUS_LABEL,
   SPECIALIST_NOTE,
   allCourses,
+  caseStudyCopy,
   corporateOffers,
   courseCategories,
   plannedCourses,
@@ -68,12 +69,20 @@ describe("portfolio (G1)", () => {
   });
 });
 
-describe("corporate checklist (G2)", () => {
-  it("never promises certificates or reports without a Coming soon label", () => {
-    for (const o of corporateOffers) {
-      if (/certificate|report/i.test(o.text)) expect(o.availability, o.text).toBe("soon");
-    }
+describe("corporate checklist (G2, restored after L4 and B7)", () => {
+  it("offers certificates and management reports, both on request and never as a standard package", () => {
     expect(corporateOffers.some((o) => /certificate/i.test(o.text))).toBe(true);
+    expect(corporateOffers.some((o) => /report/i.test(o.text))).toBe(true);
+    // Nothing on the checklist is promised as coming later: every item is something staff set up on request.
+    for (const o of corporateOffers) expect(o.availability, o.text).toBe("on_request");
+  });
+});
+
+describe("case studies (B5)", () => {
+  it("says plainly that there are none yet, and does not call examples completed work", () => {
+    expect(caseStudyCopy.empty).toMatch(/coming soon/i);
+    expect(caseStudyCopy.examplesTitle).toBe(portfolioCopy.title);
+    expect(JSON.stringify(portfolioCopy).toLowerCase()).not.toContain("completed");
   });
 });
 

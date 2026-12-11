@@ -23,7 +23,15 @@ function kindFields(input: LeadInput): Partial<NewLead> {
     case "contact":
       return { message: input.message };
     case "service_request":
-      return { service: input.service, budget: input.budget, message: input.message };
+      return {
+        service: input.service,
+        budget: input.budget,
+        sector: input.sector,
+        currentProcess: input.currentProcess,
+        budgetBand: input.budgetBand,
+        timeline: input.timeline,
+        message: input.message,
+      };
     case "partner_inquiry":
       return { partnerType: input.partnerType, message: input.message };
     case "course_interest":

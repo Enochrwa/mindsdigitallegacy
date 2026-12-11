@@ -177,6 +177,15 @@ export interface Lead {
   message?: string;
   service?: string;
   budget?: string;
+  /** Deeper intake for service requests (Sprint 9). */
+  sector?: string;
+  currentProcess?: string;
+  budgetBand?: string;
+  timeline?: string;
+  /** Set when staff judged the request outside what we can do well. The reason is internal. */
+  beyondCompetence?: { reason: string; at: string; repliedAt?: string };
+  /** The project this request became. */
+  projectId?: string;
   partnerType?: string;
   interest?: string;
   ageBracket?: string;
@@ -464,7 +473,7 @@ export function qs(params: Record<string, QueryValue> = {}): string {
 
 const BASE_URL: string = (import.meta.env["VITE_API_BASE_URL"] as string | undefined) ?? "";
 
-export type ExportKind = "leads" | "users" | "referrals" | "enrolments";
+export type ExportKind = "leads" | "users" | "referrals" | "enrolments" | "projects";
 
 /** Which filters each export honours on the server (anything else would be ignored, so it is dropped here). */
 const EXPORT_FILTERS: Record<ExportKind, readonly string[]> = {
@@ -472,13 +481,16 @@ const EXPORT_FILTERS: Record<ExportKind, readonly string[]> = {
   users: [],
   referrals: [],
   enrolments: [],
+  projects: ["stage", "status", "q"],
 };
 
 export function exportUrl(kind: ExportKind, filters: Record<string, QueryValue> = {}): string {
   const allowed = Object.fromEntries(
     Object.entries(filters).filter(([k]) => EXPORT_FILTERS[kind].includes(k)),
   );
-  return `${BASE_URL}/api/v1/admin/export/${kind}${qs(allowed)}`;
+  // Projects are exported by the projects module, next to the data it owns.
+  const path = kind === "projects" ? "projects/export.csv" : `export/${kind}`;
+  return `${BASE_URL}/api/v1/admin/${path}${qs(allowed)}`;
 }
 
 /** CSV of internship applications (needs the export and internship permissions; audited by the server). */
@@ -799,6 +811,27 @@ export const AUDIT_ACTIONS = [
   "internship.withdraw",
   "internship.accept",
   "internship.feedback",
+  "admin.lead.decline",
+  "admin.client.erase",
+  "admin.project.convert",
+  "admin.project.update",
+  "admin.project.stage",
+  "admin.project.note",
+  "admin.project.document",
+  "admin.project.review_request",
+  "project.review.submit",
+  "project.review.reminder",
+  "admin.casestudy.create",
+  "admin.casestudy.update",
+  "admin.casestudy.publish",
+  "admin.casestudy.delete",
+  "admin.organisation.create",
+  "admin.organisation.update",
+  "admin.organisation.invite",
+  "admin.organisation.member",
+  "organisation.join",
+  "organisation.sharing",
+  "organisation.leave",
 ] as const;
 
 export const ENROLMENT_STATUSES = ["active", "completed", "withdrawn"] as const;

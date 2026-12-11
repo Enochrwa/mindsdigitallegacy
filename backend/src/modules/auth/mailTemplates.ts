@@ -174,6 +174,45 @@ export const templates = {
       "If you did not apply for an internship with us, ignore this email.",
     );
   },
+  /** Sprint 9. Fixed text per kind; only the recipient's name and one staff-entered title are interpolated. */
+  delivery: (
+    name: string,
+    kind: "lead_declined" | "satisfaction_request" | "review_due" | "organisation_invite",
+    subject: string | undefined,
+    link: string | undefined,
+  ): Mail => {
+    const what = subject ?? "this";
+    switch (kind) {
+      case "lead_declined":
+        return build(
+          "About your request to Minds Digital Legacy",
+          `Hello ${name}. Thank you for telling us about your project. After looking at it carefully, we do not think we are the right team to do this work well, and we would rather say so than take it on and let you down. We are sorry we cannot help this time, and you are welcome to contact us about something else.`,
+          undefined,
+          "This is an automatic reply. You do not need to answer it.",
+        );
+      case "satisfaction_request":
+        return build(
+          "How did we do?",
+          `Hello ${name}. Our work on ${what} has been handed over. Could you tell us how it went? It takes about a minute. The link is for you only and works once.`,
+          link,
+          "Your answer helps us improve. You can ignore this email if you prefer not to answer.",
+        );
+      case "review_due":
+        return build(
+          "A post-delivery review is due",
+          `Hello ${name}. The handover of ${what} was some time ago. Please check in with the client and send them the satisfaction request from the project page.`,
+          link,
+          "This reminder is sent once per project.",
+        );
+      case "organisation_invite":
+        return build(
+          `You are invited to train with ${what}`,
+          `Hello ${name}. ${what} has asked Minds Digital Legacy to train its team, and you are on the list. Open the link, sign in or create an account with this email address, and choose whether ${what} may see your progress. The link is for you only.`,
+          link,
+          "If you were not expecting this, ignore this email: nothing happens until you use the link.",
+        );
+    }
+  },
   pilotInvite: (name: string, link: string): Mail =>
     build(
       "You are invited to the Minds Digital Legacy pilot",

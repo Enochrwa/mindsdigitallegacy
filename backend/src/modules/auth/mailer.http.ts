@@ -163,5 +163,16 @@ export function createHttpMailer(
         to,
         templates.internshipUpdate(name, title, kind, `${config.webBaseUrl}/account/internships`),
       ),
+    sendDelivery: (to, name, kind, opts) =>
+      deliver(
+        `delivery_${kind}`,
+        to,
+        templates.delivery(
+          name,
+          kind,
+          opts?.subject,
+          opts?.path === undefined ? undefined : `${config.webBaseUrl}${opts.path}`,
+        ),
+      ),
   };
 }

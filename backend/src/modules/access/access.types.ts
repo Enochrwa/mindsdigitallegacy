@@ -4,7 +4,7 @@ import type { Page } from "../../core/page.js";
  * open need none. Keeping the reason (via) and the source makes every unlock explainable and revocable.
  */
 export type EntitlementScope = { type: "all" } | { type: "course"; courseId: string };
-export type EntitlementVia = "referral" | "code" | "admin";
+export type EntitlementVia = "referral" | "code" | "admin" | "organisation";
 
 export interface Entitlement {
   id: string;

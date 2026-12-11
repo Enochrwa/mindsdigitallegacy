@@ -18,6 +18,10 @@ import type {
   EnrolmentRepository,
   ProgressRepository,
 } from "../courses/courses.repository.js";
+import type { CaseStudyService } from "../casestudies/casestudies.service.js";
+import type { Mailer } from "../auth/mailer.js";
+import type { OrganisationService } from "../organisations/organisations.service.js";
+import type { ProjectService } from "../projects/projects.service.js";
 import type { FeedbackRepository } from "../feedback/feedback.types.js";
 import type { FeedbackService } from "../feedback/feedback.service.js";
 import type { InternshipService } from "../internships/internships.service.js";
@@ -63,6 +67,12 @@ export interface AdminDeps {
   pilot: PilotService;
   feedback: FeedbackRepository;
   feedbackService: FeedbackService;
+  /** Client delivery (Sprint 9): projects, case studies and group training. */
+  projects: ProjectService;
+  caseStudies: CaseStudyService;
+  organisations: OrganisationService;
+  /** For the one fixed reply a declined request gets. */
+  mailer: Mailer;
   /** Builds the pilot readout for the last `days` days. */
   readout: (days: number) => Promise<Readout>;
   secretBox: SecretBox;

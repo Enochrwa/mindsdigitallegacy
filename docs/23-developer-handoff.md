@@ -1,20 +1,20 @@
 # 23 — Developer handoff: start here
 
-> Status: **v0.1** · 2026-12-07 · Read this first if you are picking up the work. It tells you where we stopped,
+> Status: **v0.2** · 2026-12-11 · Read this first if you are picking up the work. It tells you where we stopped,
 > how to get a working copy in minutes, how the code is organised, and what to do next, in order. The detail for
 > each task is in [`24-work-cards.md`](24-work-cards.md). The planning documents (05, 10, 22) explain _why_.
 
 ## 1. Where we left off
 
-|                                         |                                                                                                                                                                                                                                                                  |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product                                 | MDL: website and learner portal (`frontend/`), API (`backend/`), docs (`docs/`)                                                                                                                                                                                  |
-| Code state                              | Sprints 0 to 7 are **built**. Nothing has run on a hosted environment or with real learners yet                                                                                                                                                                  |
-| Verified 2026-12-06 on `main` `f51e781` | Backend: typecheck, lint, format clean; **600 tests passed, 40 skipped** (need a real MongoDB). Frontend: typecheck, lint, format clean; **194 tests passed**; production build and bundle budget pass (total JS+CSS 505 of 520 KB gzip, so **little headroom**) |
-| Not run by us                           | Playwright E2E, MongoDB integration tests, Docker image build, any GitHub Actions run, live email                                                                                                                                                                |
-| Open work branch                        | `chore/sprint-audit-and-docs` (docs only; open a PR into `main`)                                                                                                                                                                                                 |
-| Launch gate                             | `node scripts/launch-check.mjs` → 2 automatic checks pass, 6 fail, 9 need a person. Expected until founders finish their tasks                                                                                                                                   |
-| Next engineering work                   | Sprint 7 addendum G1 to G7 is **built** (branch `feat/sprint-7-honesty-fixes-g1-g7`, open a PR). Sprint 8 (L1 to L6) is **built** on `feat/sprint-8-learning-quality` (open a PR). Next: Sprints 9 and 10 starting at B1. Frontend bundle is at 518.5 of 520 KB  |
+|                                                        |                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Product                                                | MDL: website and learner portal (`frontend/`), API (`backend/`), docs (`docs/`)                                                                                                                                                                                                                                                            |
+| Code state                                             | Sprints 0 to 9 are **built** (Sprint 9 on its branch). Nothing has run on a hosted environment or with real learners yet                                                                                                                                                                                                                   |
+| Verified 2026-12-11 on `feat/sprint-9-client-delivery` | Backend: typecheck, lint, format clean; **810 passed, 3 skipped, run against a real MongoDB 8.3.7** (the integration tests were run, not skipped). Frontend: typecheck, lint, format clean; **255 passed**; production build and bundle budget pass (546.8 of 560 KB gzip)                                                                 |
+| Not run by us                                          | Playwright E2E, MongoDB integration tests, Docker image build, any GitHub Actions run, live email                                                                                                                                                                                                                                          |
+| Open work branch                                       | `chore/sprint-audit-and-docs` (docs only; open a PR into `main`)                                                                                                                                                                                                                                                                           |
+| Launch gate                                            | `node scripts/launch-check.mjs` → 2 automatic checks pass, 6 fail, 9 need a person. Expected until founders finish their tasks                                                                                                                                                                                                             |
+| Next engineering work                                  | Sprints 7 addendum, 8 and **9 (B1 to B7) are built** on their feature branches (Sprint 8 is merged; open a PR for `feat/sprint-9-client-delivery`). Next: **Sprint 10 starting at M1** (partner records and the impact dashboard, which reads project `issue` notes and review ratings). Frontend bundle budget is now 560 KB (546.8 used) |
 
 ## 2. Get a working copy (about 10 minutes)
 
@@ -142,7 +142,7 @@ Engineers cannot close these; do not wait on them for the queue above, but do no
 - **Skipped tests are not green tests:** the 40 skipped backend tests are the MongoDB integration tests. Run them
   against a local MongoDB (doc 09 path B) before trusting a change to a repository, and expect a first CI run to
   find problems.
-- **Bundle budget is nearly used** (505 of 520 KB). A new chart or editor library will break `bun run budget`; lazy-load
+- **Bundle budget** was raised to 560 KB in Sprint 9 (546.8 used; staff screens are separate route chunks, the 150 KB largest-chunk limit is unchanged). A new chart or editor library will break `bun run budget`; lazy-load
   it or raise the limit with a reason in the pull request.
 - **Per-course referral threshold is stored but unused.** One platform-wide threshold applies; the course editor
   says so. Do not "fix" this without an ADR (decided in doc 10, Sprint 6 log).
