@@ -13,6 +13,7 @@ export const Route = createFileRoute("/forgot-password")({
       text="We will email you a link if an account exists for your address."
     >
       <EmailRequestForm
+        action="forgot-password"
         submit={api.auth.forgotPassword}
         submitLabel="Send reset link"
         confirmation="If an account exists for this address, we have sent a reset link. It works once and expires in one hour."

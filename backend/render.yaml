@@ -50,6 +50,9 @@ services:
         sync: false
       - key: R2_SECRET_ACCESS_KEY
         sync: false
+      # Turnstile (docs/adr/0016). Set after the website has VITE_TURNSTILE_SITE_KEY.
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
       - key: EMAIL_PROVIDER
         sync: false
       - key: EMAIL_API_KEY

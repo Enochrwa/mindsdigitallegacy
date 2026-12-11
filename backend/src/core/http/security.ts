@@ -36,7 +36,7 @@ export function corsPolicy(allowedOrigins: readonly string[]): RequestHandler {
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "X-Requested-With", "X-Request-Id"],
+    allowedHeaders: ["Content-Type", "X-Requested-With", "X-Request-Id", "X-Turnstile-Token"],
     exposedHeaders: ["X-Request-Id", "RateLimit", "RateLimit-Policy", "Retry-After"],
     maxAge: 600,
     optionsSuccessStatus: 204,

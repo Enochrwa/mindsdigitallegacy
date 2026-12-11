@@ -7,6 +7,8 @@
  * VITE_CSP_ENFORCE=false to fall back to report-only while it is fixed. The dev server only reports.
  * Styles keep `'unsafe-inline'` because React style attributes need it.
  */
+import { TURNSTILE_ORIGIN, TURNSTILE_SITE_KEY } from "./turnstile";
+
 export const REPORT_PATH = "/api/v1/csp-report";
 
 export function isEnforcing(
@@ -40,16 +42,19 @@ export function buildCsp(
   apiOrigin: string | undefined,
   nonce?: string,
   mediaOrigin: string | undefined = mediaOriginFrom(),
+  humanCheck: boolean = TURNSTILE_SITE_KEY !== "",
 ): string {
   const api = apiOrigin ? [apiOrigin] : [];
+  // Turnstile (ADR-0016) loads one script and draws its widget in an iframe, both from Cloudflare.
+  const turnstile = humanCheck ? [TURNSTILE_ORIGIN] : [];
   return [
     "default-src 'self'",
-    ["script-src 'self'", ...(nonce ? [`'nonce-${nonce}'`] : [])].join(" "),
+    ["script-src 'self'", ...(nonce ? [`'nonce-${nonce}'`] : []), ...turnstile].join(" "),
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     // The API serves profile photos, so its origin must be allowed when it is a separate one.
     ["img-src 'self' https://i.ytimg.com data:", ...api].join(" "),
-    "frame-src https://www.youtube-nocookie.com",
+    ["frame-src https://www.youtube-nocookie.com", ...turnstile].join(" "),
     // Uploaded lesson videos play from short-lived links on the media bucket (ADR-0010).
     ["media-src 'self'", ...(mediaOrigin ? [mediaOrigin] : [])].join(" "),
     ["connect-src 'self'", ...api].join(" "),

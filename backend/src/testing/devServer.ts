@@ -53,6 +53,10 @@ const env = loadEnv({
   ...(process.env["API_PUBLIC_URL"] === undefined
     ? {}
     : { API_PUBLIC_URL: process.env["API_PUBLIC_URL"] }),
+  // Optional: exercises the human check locally (Cloudflare publishes test keys for this).
+  ...(process.env["TURNSTILE_SECRET_KEY"] === undefined
+    ? {}
+    : { TURNSTILE_SECRET_KEY: process.env["TURNSTILE_SECRET_KEY"] }),
   // Browser tests act as many people from one address, far faster than any real visitor.
   RATE_LIMIT_AUTH_PER_15MIN: "1000",
   RATE_LIMIT_GENERAL_PER_MINUTE: "5000",

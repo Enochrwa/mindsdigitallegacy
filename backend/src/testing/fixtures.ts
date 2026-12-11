@@ -4,6 +4,7 @@ import { createLogger } from "../core/logger.js";
 import type { NewLead } from "../modules/leads/leads.model.js";
 import type { LeadRepository } from "../modules/leads/leads.repository.js";
 import { noBreachCheck } from "../core/security/breach.js";
+import type { HumanCheck } from "../core/security/turnstile.js";
 import type { RateStore } from "../core/security/rateStore.js";
 import type { BreachChecker } from "../core/security/breach.js";
 import { createPasswordHasher } from "../core/security/password.js";
@@ -54,6 +55,8 @@ interface Options {
   now?: () => Date;
   breach?: BreachChecker;
   rateStore?: RateStore;
+  /** Fake Turnstile check. Absent by default: the human check is then off. */
+  humanCheck?: HumanCheck;
   /** Private media bucket. Absent by default: video upload is then switched off. */
   objectStore?: ObjectStore;
   /** Fake for pasted YouTube links. Defaults to the live resolver, which tests must not use. */
@@ -96,6 +99,7 @@ export function buildTestApp(options: Options = {}) {
   const certificates = memoryCertificates();
   const instructorAgreements = memoryAgreements();
   const app = createApp({
+    humanCheck: options.humanCheck,
     env,
     logger: createLogger(env),
     leadRepository: repository,

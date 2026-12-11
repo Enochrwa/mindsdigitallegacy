@@ -20,6 +20,8 @@ import { createLeadService } from "./modules/leads/leads.service.js";
 import type { LeadRepository } from "./modules/leads/leads.repository.js";
 import type { BreachChecker } from "./core/security/breach.js";
 import type { PasswordHasher } from "./core/security/password.js";
+import { createTurnstileCheck } from "./core/security/turnstile.js";
+import type { HumanCheck } from "./core/security/turnstile.js";
 import type { AuditLog } from "./modules/audit/audit.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
 import { apiPublicUrl, stateKey } from "./modules/oauth/oauth.config.js";
@@ -137,6 +139,8 @@ export interface AppDeps {
   youtube?: YoutubeResolver | undefined;
   /** Counters shared between instances. In memory when absent. */
   rateStore?: RateStore;
+  /** Overrides the Turnstile check built from TURNSTILE_SECRET_KEY (tests). */
+  humanCheck?: HumanCheck | undefined;
   hasher: PasswordHasher;
   breach: BreachChecker;
   now?: () => Date;
@@ -168,6 +172,17 @@ export function createApp(deps: AppDeps): Express {
     const key = hashKey(rateSecret, `mail-${purpose}`, email.trim().toLowerCase());
     return (await rateStore.hit(key, 60 * 60_000)).hits <= 3;
   };
+
+  const humanCheck =
+    deps.humanCheck ??
+    (env.TURNSTILE_SECRET_KEY === undefined
+      ? undefined
+      : createTurnstileCheck(env.TURNSTILE_SECRET_KEY, (problem) =>
+          logger.error({ problem }, "Turnstile cannot verify requests"),
+        ));
+  if (humanCheck === undefined && env.NODE_ENV === "production") {
+    logger.warn("TURNSTILE_SECRET_KEY is not set: public forms have no human check");
+  }
 
   app.disable("x-powered-by");
   app.set("trust proxy", env.TRUST_PROXY);
@@ -254,6 +269,7 @@ export function createApp(deps: AppDeps): Express {
     "/api/v1/leads",
     createLeadsRouter({
       service: leadService,
+      humanCheck,
       limiter: sharedLimiter("leads", 60 * 60_000, env.RATE_LIMIT_LEADS_PER_HOUR),
     }),
   );
@@ -359,6 +375,7 @@ export function createApp(deps: AppDeps): Express {
       auth,
       account,
       cookie,
+      humanCheck,
       limiter: sharedLimiter("auth", 15 * 60_000, env.RATE_LIMIT_AUTH_PER_15MIN),
       emailCodeLimiter: sharedLimiter("mfa-email", 15 * 60_000, 5),
       registrationOpen,

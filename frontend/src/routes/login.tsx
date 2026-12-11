@@ -10,6 +10,7 @@ import { AuthShell, Field, Notice } from "@/components/auth/AuthShell";
 import { SocialButtons } from "@/components/auth/SocialButtons";
 import { authHead, failureText, inputClass } from "@/components/auth/helpers";
 import { api } from "@/lib/api";
+import { HUMAN_CHECK_WAIT, useTurnstile } from "@/components/security/useTurnstile";
 import { PROVIDER_LABEL, failureWording, isProviderId, safeNext } from "@/lib/oauth";
 import type { ProviderId } from "@/lib/oauth";
 import { useRefreshSession } from "@/lib/session";
@@ -49,6 +50,7 @@ function LoginPage() {
   const providerProblem = failureWording(search.error);
   const navigate = useNavigate();
   const refresh = useRefreshSession();
+  const human = useTurnstile("login");
   const [error, setError] = useState<{ text: string; inactive: boolean } | null>(null);
   // Set when the password was right but the account also needs an authenticator (or recovery) code.
   const [mfaToken, setMfaToken] = useState<string | null>(null);
@@ -85,7 +87,12 @@ function LoginPage() {
 
   const onSubmit = async (values: Values) => {
     setError(null);
-    const result = await api.auth.login(values.email, values.password);
+    if (human.blocked()) {
+      setError({ text: HUMAN_CHECK_WAIT, inactive: false });
+      return;
+    }
+    const result = await api.auth.login(values.email, values.password, human.token());
+    human.reset();
     if (result.ok) {
       if (result.data.status === "mfa_required") {
         setMfaToken(result.data.mfaToken);
@@ -332,6 +339,7 @@ function LoginPage() {
           error={errors.password?.message}
           {...register("password")}
         />
+        {human.widget}
         {error && (
           <Notice kind="error">
             {error.text}{" "}

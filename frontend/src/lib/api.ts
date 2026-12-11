@@ -27,6 +27,8 @@ export type ApiFailure =
   | { ok: false; reason: "unauthenticated" | "forbidden" | "rate_limited" | "invalid_token" }
   | { ok: false; reason: "invalid_credentials" | "account_not_active" }
   | { ok: false; reason: "network" | "unavailable" }
+  /** The Turnstile check on a public form did not pass, or could not be run. */
+  | { ok: false; reason: "human_check" }
   /** Any other refusal the caller may want to react to (409 conflict, 404, 422, 503 …). `code` is the API's error code. */
   | {
       ok: false;
@@ -73,6 +75,8 @@ export function failureFor(status: number, body: ErrorEnvelope): ApiFailure {
     SPEAKING_CODES.test(code)
   )
     return { ok: false, reason: "rejected", status, code, problems: [], message };
+  if (code === "TURNSTILE_FAILED" || code === "TURNSTILE_UNAVAILABLE")
+    return { ok: false, reason: "human_check" };
   if (status === 400 && code === "INVALID_TOKEN") return { ok: false, reason: "invalid_token" };
   if (status === 400 && (code === "INVALID_CODE" || code === "CODE_ALREADY_USED"))
     return { ok: false, reason: "rejected", status, code, problems: [] };
@@ -120,6 +124,7 @@ export async function request<T>(
   method: Method,
   path: string,
   body?: unknown,
+  humanToken?: string,
 ): Promise<ApiResult<T>> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -133,6 +138,7 @@ export async function request<T>(
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         // A cross-site form cannot add this header, which is what the API checks (CSRF defence).
         ...(method === "GET" ? {} : { "X-Requested-With": "mdl-web" }),
+        ...(humanToken === undefined ? {} : { "X-Turnstile-Token": humanToken }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
@@ -358,23 +364,24 @@ export const avatarUrl = (username: string, version: number | null): string | nu
 
 export const api = {
   leads: {
-    submit: (payload: Record<string, unknown>) =>
-      request<{ status: string }>("POST", "/leads", payload),
+    submit: (payload: Record<string, unknown>, humanToken?: string) =>
+      request<{ status: string }>("POST", "/leads", payload, humanToken),
   },
   auth: {
-    register: (input: RegisterInput) =>
-      request<{ status: string }>("POST", "/auth/register", input),
-    resendVerification: (email: string) =>
-      request<{ status: string }>("POST", "/auth/verify-email/resend", { email }),
+    register: (input: RegisterInput, humanToken?: string) =>
+      request<{ status: string }>("POST", "/auth/register", input, humanToken),
+    resendVerification: (email: string, humanToken?: string) =>
+      request<{ status: string }>("POST", "/auth/verify-email/resend", { email }, humanToken),
     verifyEmail: (token: string) =>
       request<{ status: string }>("POST", "/auth/verify-email", { token }),
     confirmGuardian: (token: string) =>
       request<{ status: string }>("POST", "/auth/guardian/confirm", { token }),
-    login: (email: string, password: string) =>
+    login: (email: string, password: string, humanToken?: string) =>
       request<{ status: "signed_in" } | { status: "mfa_required"; mfaToken: string }>(
         "POST",
         "/auth/login",
         { email, password },
+        humanToken,
       ),
     /** Second step for accounts with two-step verification: an authenticator or recovery code. */
     loginMfa: (mfaToken: string, code: string, method: "code" | "email" = "code") =>
@@ -390,8 +397,8 @@ export const api = {
         `/auth/username-available?u=${encodeURIComponent(username)}`,
       ),
     logout: () => request<undefined>("POST", "/auth/logout", {}),
-    forgotPassword: (email: string) =>
-      request<{ status: string }>("POST", "/auth/password/forgot", { email }),
+    forgotPassword: (email: string, humanToken?: string) =>
+      request<{ status: string }>("POST", "/auth/password/forgot", { email }, humanToken),
     resetPassword: (token: string, password: string) =>
       request<{ status: string }>("POST", "/auth/password/reset", { token, password }),
   },

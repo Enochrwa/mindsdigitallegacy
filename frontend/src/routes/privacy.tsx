@@ -108,6 +108,11 @@ export const Route = createFileRoute("/privacy")({
               and last activity), shown to you so you can sign out any you do not recognise.
             </li>
             <li>
+              Spam and bot protection: on sign-up, sign-in, password and contact forms we use
+              Cloudflare Turnstile. Cloudflare receives technical details of your browser and
+              network address to decide whether you are a person.
+            </li>
+            <li>
               Security records: a shortened network address and the time of sign-ins and account
               changes, to detect abuse.
             </li>

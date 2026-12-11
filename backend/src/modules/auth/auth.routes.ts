@@ -3,6 +3,8 @@ import type { RequestHandler } from "express";
 import { AppError, getRequestId } from "../../core/errors.js";
 import { clearSessionCookie, setSessionCookie } from "../../core/http/cookies.js";
 import type { SessionCookieConfig } from "../../core/http/cookies.js";
+import { requireHuman } from "../../core/security/turnstile.js";
+import type { HumanCheck } from "../../core/security/turnstile.js";
 import { authLocals, contextOf, requireAuth } from "./auth.middleware.js";
 import {
   emailChangeConfirmSchema,
@@ -22,6 +24,8 @@ interface Deps {
   account: AccountService;
   cookie: SessionCookieConfig;
   limiter: RequestHandler;
+  /** Turnstile on the public forms. Absent = not configured. */
+  humanCheck?: HumanCheck | undefined;
   /** Stricter cap on "email me a code" requests, so the form cannot be used to flood a mailbox. */
   emailCodeLimiter?: RequestHandler;
   /** Emergency switch from settings: false refuses new sign-ups. */
@@ -35,6 +39,7 @@ export function createAuthRouter({
   account,
   cookie,
   limiter,
+  humanCheck,
   emailCodeLimiter,
   registrationOpen,
   pilotPrecheck,
@@ -44,7 +49,7 @@ export function createAuthRouter({
     contextOf(req, getRequestId(res));
 
   // Same response whether or not the address was already registered.
-  router.post("/register", limiter, async (req, res) => {
+  router.post("/register", limiter, requireHuman(humanCheck, "register"), async (req, res) => {
     if (registrationOpen !== undefined && !(await registrationOpen())) {
       throw new AppError(
         503,
@@ -66,7 +71,8 @@ export function createAuthRouter({
     res.json({ status: "verified" });
   });
 
-  router.post("/verify-email/resend", limiter, async (req, res) => {
+  const humanResend = requireHuman(humanCheck, "resend-verification");
+  router.post("/verify-email/resend", limiter, humanResend, async (req, res) => {
     await auth.resendVerification(forgotSchema.parse(req.body).email, ctx(req, res));
     res.status(202).json({
       status: "check_your_email",
@@ -79,7 +85,7 @@ export function createAuthRouter({
     res.json({ status: "guardian_consent_recorded" });
   });
 
-  router.post("/login", limiter, async (req, res) => {
+  router.post("/login", limiter, requireHuman(humanCheck, "login"), async (req, res) => {
     const input = loginSchema.parse(req.body);
     const result = await auth.login(input.email, input.password, ctx(req, res));
     if (result.kind === "mfa_required") {
@@ -123,7 +129,8 @@ export function createAuthRouter({
     res.status(204).end();
   });
 
-  router.post("/password/forgot", limiter, async (req, res) => {
+  const humanForgot = requireHuman(humanCheck, "forgot-password");
+  router.post("/password/forgot", limiter, humanForgot, async (req, res) => {
     await auth.requestPasswordReset(forgotSchema.parse(req.body).email, ctx(req, res));
     res.status(202).json({
       status: "check_your_email",
