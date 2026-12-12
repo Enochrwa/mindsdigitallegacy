@@ -247,6 +247,13 @@ export function memoryPlacements(): PlacementRepository & { all: Placement[] } {
       p.updatedAt = at;
       return Promise.resolve(p);
     },
+    setCompletion(id, completion, now) {
+      const p = all.find((x) => x.id === id);
+      if (p?.status !== "completed") return Promise.resolve(null);
+      p.completion = completion;
+      p.updatedAt = now;
+      return Promise.resolve(p);
+    },
     addFeedback(id, feedback, now) {
       const p = all.find((x) => x.id === id);
       if (p === undefined) return Promise.resolve(null);

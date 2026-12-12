@@ -49,6 +49,12 @@ export const PERMISSIONS = [
   /** See organisations and their consent-limited training reports. */
   "organisations:read",
   "organisations:manage",
+  /** Partner records and agreement tracking (Sprint 10). Admin only by default. */
+  "partners:read",
+  "partners:manage",
+  /** The impact dashboard and its export; `impact:manage` enters time or cost saved figures. */
+  "impact:read",
+  "impact:manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

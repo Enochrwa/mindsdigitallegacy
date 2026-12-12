@@ -14,6 +14,7 @@ import {
 } from "./internships.dto.js";
 import {
   acceptSchema,
+  completionSchema,
   alertSchema,
   applySchema,
   draftSchema,
@@ -23,6 +24,7 @@ import {
   searchQuerySchema,
   slugParam,
 } from "./internships.schema.js";
+import { letterText } from "./internships.completion.js";
 import type { ExtrasService } from "./internships.extras.service.js";
 import type { InternshipService } from "./internships.service.js";
 
@@ -165,6 +167,25 @@ export function createInternshipsRouter({
     });
   });
 
+  /** The intern's own completion letter, as data and as a plain-text download. Anyone else's id is a 404. */
+  router.get("/internships/placements/:id/completion-letter", required, async (req, res) => {
+    const letter = await internships.myCompletionLetter(
+      authLocals(res).user.id,
+      idParam.parse(req.params["id"]),
+    );
+    personal(res);
+    if (req.query["format"] === "text") {
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader(
+        "Content-Disposition",
+        'attachment; filename="internship-completion-letter.txt"',
+      );
+      res.send(letterText(letter));
+      return;
+    }
+    res.json({ letter });
+  });
+
   // --------------------------------------------------------- public posting
   router.get("/internships/:slug", async (req, res) => {
     const found = await extras.detail(slugParam.parse(req.params["slug"]), await viewer(req, res));
@@ -280,6 +301,28 @@ export function createInternshipsRouter({
       const rows = await internships.supervisorPlacements(user.id);
       const row = rows.find((r) => r.placement.id === updated.id);
       res.status(201).json({
+        placement: row ? supervisorPlacementDto(row.placement, row.posting, row.intern) : null,
+      });
+    },
+  );
+
+  router.put(
+    "/supervisor/placements/:id/completion",
+    required,
+    supervisorOnly,
+    writeLimiter,
+    async (req, res) => {
+      const { user } = authLocals(res);
+      const updated = await internships.recordCompletion(
+        user,
+        idParam.parse(req.params["id"]),
+        completionSchema.parse(req.body),
+        { asSupervisor: true },
+        contextOf(req, getRequestId(res)),
+      );
+      const rows = await internships.supervisorPlacements(user.id);
+      const row = rows.find((r) => r.placement.id === updated.id);
+      res.json({
         placement: row ? supervisorPlacementDto(row.placement, row.posting, row.intern) : null,
       });
     },

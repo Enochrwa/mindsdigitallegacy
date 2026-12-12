@@ -57,6 +57,9 @@ import type {
 import { createAccessService } from "./modules/access/access.service.js";
 import type { EntitlementRepository, UnlockCodeRepository } from "./modules/access/access.types.js";
 import { createAdminRouter } from "./modules/admin/admin.routes.js";
+import { createImpactService } from "./modules/impact/impact.service.js";
+import { createPartnerService } from "./modules/partners/partners.service.js";
+import { createPartnersRouter } from "./modules/partners/partners.routes.js";
 import { createCaseStudiesRouter } from "./modules/casestudies/casestudies.routes.js";
 import { createCaseStudyService } from "./modules/casestudies/casestudies.service.js";
 import type { DeliveryRepositories } from "./modules/delivery/delivery.repositories.js";
@@ -500,6 +503,21 @@ export function createApp(deps: AppDeps): Express {
     now,
   });
   const caseStudyService = createCaseStudyService({ caseStudies: delivery.caseStudies, now });
+  const partnerService = createPartnerService({
+    partners: delivery.partners,
+    leads: deps.leadAdmin,
+    now,
+  });
+  const impactService = createImpactService({
+    entries: delivery.impactEntries,
+    projects: delivery.projects,
+    enrolments: deps.enrolments,
+    certificates: deps.certificates,
+    applications: deps.internshipApplications,
+    placements: deps.internshipPlacements,
+    partners: delivery.partners,
+    now,
+  });
   const organisationService = createOrganisationService({
     organisations: delivery.organisations,
     members: delivery.members,
@@ -555,6 +573,8 @@ export function createApp(deps: AppDeps): Express {
       projects: projectService,
       caseStudies: caseStudyService,
       organisations: organisationService,
+      partners: partnerService,
+      impact: impactService,
       mailer: deps.mailer,
       readout: createReadoutService({
         users: deps.users,
@@ -581,6 +601,7 @@ export function createApp(deps: AppDeps): Express {
     }),
   );
   app.use("/api/v1/case-studies", createCaseStudiesRouter(caseStudyService));
+  app.use("/api/v1/partners", createPartnersRouter(partnerService));
   app.use(
     "/api/v1/reviews",
     createReviewRouter({

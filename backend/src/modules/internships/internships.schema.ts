@@ -285,6 +285,27 @@ export const feedbackSchema = z.strictObject({
   visibleToIntern: z.boolean().default(true),
 });
 
+/** Completion record (Sprint 10, M3). Links must be https and carry no credentials. */
+const httpsLink = z
+  .string()
+  .trim()
+  .max(300)
+  .refine((v) => {
+    try {
+      const u = new URL(v);
+      return u.protocol === "https:" && u.username === "" && u.password === "";
+    } catch {
+      return false;
+    }
+  }, "Use a full https:// address.");
+
+export const completionSchema = z.strictObject({
+  learningOutcomes: z.array(text(3, 200)).min(1).max(8),
+  projectLinks: z.array(httpsLink).max(5).default([]),
+  letterFeedbackAt: z.array(z.iso.datetime()).max(5).default([]),
+  letterShareable: z.boolean().default(false),
+});
+
 export const slugParam = z
   .string()
   .trim()

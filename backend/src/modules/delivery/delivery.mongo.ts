@@ -1,3 +1,5 @@
+import { createMongoImpactEntryRepository } from "../impact/impact.mongo.js";
+import { createMongoPartnerRepository } from "../partners/partners.mongo.js";
 import { createMongoCaseStudyRepository } from "../casestudies/casestudies.mongo.js";
 import {
   createMongoMembershipRepository,
@@ -20,5 +22,7 @@ export function createMongoDelivery(): DeliveryRepositories {
     caseStudies: createMongoCaseStudyRepository(),
     organisations: createMongoOrganisationRepository(),
     members: createMongoMembershipRepository(),
+    partners: createMongoPartnerRepository(),
+    impactEntries: createMongoImpactEntryRepository(),
   };
 }

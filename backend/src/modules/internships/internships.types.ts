@@ -192,6 +192,23 @@ export interface SupervisorFeedback {
   visibleToIntern: boolean;
 }
 
+/**
+ * What an intern keeps at the end of a placement (Sprint 10, M3). Written by the supervisor or staff after the
+ * placement is completed. It holds no scores and no reviewer notes: the letter is built from the facts here and
+ * from the supervisor feedback that was picked for it.
+ */
+export interface PlacementCompletion {
+  learningOutcomes: string[];
+  /** https links to what the intern built or contributed to. */
+  projectLinks: string[];
+  /** Feedback entries (by their `at` time, ISO) chosen for the letter. Used only if the entry is visible to the intern. */
+  letterFeedbackAt: string[];
+  /** Staff or the supervisor confirm the letter may be given to the intern. */
+  letterShareable: boolean;
+  recordedBy: string;
+  recordedAt: Date;
+}
+
 export interface Placement {
   id: string;
   applicationId: string;
@@ -206,6 +223,7 @@ export interface Placement {
   feedback: SupervisorFeedback[];
   /** Short wrap-up written by staff when a placement ends. */
   outcomeSummary?: string | undefined;
+  completion?: PlacementCompletion | undefined;
   endedAt?: Date | undefined;
   createdBy: string;
   createdAt: Date;

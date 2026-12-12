@@ -123,6 +123,13 @@ export type AuditAction =
   | "organisation.join"
   | "organisation.sharing"
   | "organisation.leave"
+  | "admin.partner.create"
+  | "admin.partner.update"
+  | "admin.partner.note"
+  | "admin.partner.delete"
+  | "admin.impact.entry"
+  | "admin.impact.export"
+  | "internship.completion.record"
   | "system.account.purge";
 
 export interface AuditEvent {

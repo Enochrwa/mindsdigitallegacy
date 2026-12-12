@@ -1,3 +1,5 @@
+import type { ImpactEntryRepository } from "../impact/impact.types.js";
+import type { PartnerRepository } from "../partners/partners.types.js";
 import type { CaseStudyRepository } from "../casestudies/casestudies.types.js";
 import type {
   MembershipRepository,
@@ -19,4 +21,7 @@ export interface DeliveryRepositories {
   caseStudies: CaseStudyRepository;
   organisations: OrganisationRepository;
   members: MembershipRepository;
+  /** Sprint 10: partner records and staff-entered impact figures. */
+  partners: PartnerRepository;
+  impactEntries: ImpactEntryRepository;
 }

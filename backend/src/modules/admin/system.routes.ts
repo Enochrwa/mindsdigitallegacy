@@ -67,6 +67,20 @@ export const ADMIN_MODULES: readonly {
     group: "Growth",
   },
   {
+    key: "partners",
+    label: "Partners",
+    path: "/admin/partners",
+    permission: "partners:read",
+    group: "Growth",
+  },
+  {
+    key: "impact",
+    label: "Impact",
+    path: "/admin/impact",
+    permission: "impact:read",
+    group: "Insights",
+  },
+  {
     key: "case-studies",
     label: "Case studies",
     path: "/admin/case-studies",

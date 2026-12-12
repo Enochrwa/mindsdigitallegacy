@@ -18,6 +18,8 @@ import type {
   EnrolmentRepository,
   ProgressRepository,
 } from "../courses/courses.repository.js";
+import type { ImpactService } from "../impact/impact.service.js";
+import type { PartnerService } from "../partners/partners.service.js";
 import type { CaseStudyService } from "../casestudies/casestudies.service.js";
 import type { Mailer } from "../auth/mailer.js";
 import type { OrganisationService } from "../organisations/organisations.service.js";
@@ -71,6 +73,9 @@ export interface AdminDeps {
   projects: ProjectService;
   caseStudies: CaseStudyService;
   organisations: OrganisationService;
+  /** Sprint 10: partner records and the impact dashboard. */
+  partners: PartnerService;
+  impact: ImpactService;
   /** For the one fixed reply a declined request gets. */
   mailer: Mailer;
   /** Builds the pilot readout for the last `days` days. */

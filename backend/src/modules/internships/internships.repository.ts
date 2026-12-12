@@ -6,6 +6,7 @@ import type {
   Department,
   InterviewDetails,
   Placement,
+  PlacementCompletion,
   PlacementStatus,
   Posting,
   PostingStatus,
@@ -123,4 +124,6 @@ export interface PlacementRepository {
     at: Date,
   ): Promise<Placement | null>;
   addFeedback(id: string, feedback: SupervisorFeedback, now: Date): Promise<Placement | null>;
+  /** Stores the completion record. Only a `completed` placement can have one; null otherwise. */
+  setCompletion(id: string, completion: PlacementCompletion, now: Date): Promise<Placement | null>;
 }

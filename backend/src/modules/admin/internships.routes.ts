@@ -8,6 +8,7 @@ import {
 import {
   applicationQuery,
   bulkSchema,
+  completionSchema,
   endPlacementSchema,
   idParam,
   interviewSchema,
@@ -371,6 +372,23 @@ export function createInternshipsAdminRouter(deps: AdminDeps, guards: StaffGuard
         actor.ctx,
       );
       const d = await svc.getPlacement(ended.id);
+      res.json({ placement: adminPlacementDto(d.placement, d) });
+    },
+  );
+
+  router.put(
+    "/internships/placements/:id/completion",
+    ...guards.with("internships:place"),
+    async (req, res) => {
+      const actor = actorOf(deps, req, res);
+      const updated = await svc.recordCompletion(
+        actor.user,
+        idParam.parse(req.params["id"]),
+        completionSchema.parse(req.body),
+        { asSupervisor: false },
+        actor.ctx,
+      );
+      const d = await svc.getPlacement(updated.id);
       res.json({ placement: adminPlacementDto(d.placement, d) });
     },
   );

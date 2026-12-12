@@ -103,6 +103,20 @@ export function applicantApplicationDto(a: Application, posting: Posting | null)
   };
 }
 
+/** What staff and the supervisor see of a completion record: everything in it. */
+function completionDto(p: Placement) {
+  const c = p.completion;
+  return c === undefined
+    ? null
+    : {
+        learningOutcomes: c.learningOutcomes,
+        projectLinks: c.projectLinks,
+        letterFeedbackAt: c.letterFeedbackAt,
+        letterShareable: c.letterShareable,
+        recordedAt: c.recordedAt.toISOString(),
+      };
+}
+
 export function applicantPlacementDto(
   p: Placement,
   posting: Posting | null,
@@ -116,6 +130,8 @@ export function applicantPlacementDto(
     endsOn: p.endsOn.toISOString(),
     status: p.status,
     outcomeSummary: p.outcomeSummary,
+    // The intern sees only whether a letter is ready, never who recorded it or what was left out.
+    letterReady: p.status === "completed" && p.completion?.letterShareable === true,
     // Only the feedback the supervisor chose to share.
     feedback: p.feedback
       .filter((f) => f.visibleToIntern)
@@ -207,6 +223,7 @@ export function adminPlacementDto(
       visibleToIntern: f.visibleToIntern,
     })),
     outcomeSummary: p.outcomeSummary,
+    completion: completionDto(p),
     endedAt: iso(p.endedAt),
     createdAt: p.createdAt.toISOString(),
   };
@@ -221,6 +238,7 @@ export function supervisorPlacementDto(p: Placement, posting: Posting | null, in
     startsOn: p.startsOn.toISOString(),
     endsOn: p.endsOn.toISOString(),
     status: p.status,
+    completion: completionDto(p),
     feedback: p.feedback
       .filter((f) => f.by === p.supervisorId)
       .map((f) => ({

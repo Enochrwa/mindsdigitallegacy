@@ -19,6 +19,8 @@ import {
   STAFF_TARGETS,
   validateAnswers,
 } from "./internships.rules.js";
+import { buildLetter } from "./internships.completion.js";
+import type { CompletionLetter } from "./internships.completion.js";
 import { skillMatch } from "./internships.discovery.js";
 import type { DraftRepository, ProfileRepository } from "./internships.extras.types.js";
 import type { EligibilityProblem, PlacementProblem } from "./internships.rules.js";
@@ -976,6 +978,63 @@ export function createInternshipService(deps: InternshipServiceDeps) {
         targetId: placementId,
       });
       return updated;
+    },
+
+    // ------------------------------------------------------- completion record (M3)
+    /**
+     * Records what the intern learned and built. The supervisor of that placement or staff with placement rights
+     * may write it, only after the placement ended as `completed`. Editing replaces the record.
+     */
+    async recordCompletion(
+      actor: User,
+      placementId: string,
+      input: {
+        learningOutcomes: string[];
+        projectLinks: string[];
+        letterFeedbackAt: string[];
+        letterShareable: boolean;
+      },
+      opts: { asSupervisor: boolean },
+      ctx: RequestContext,
+    ): Promise<Placement> {
+      const placement = await placements.findById(placementId);
+      if (placement === null || (opts.asSupervisor && placement.supervisorId !== actor.id))
+        throw notFound();
+      if (placement.status !== "completed")
+        throw new AppError(
+          409,
+          "NOT_COMPLETED",
+          "A completion record is for placements that ended as completed.",
+        );
+      const known = new Set(placement.feedback.map((f) => f.at.toISOString()));
+      if (input.letterFeedbackAt.some((at) => !known.has(at)))
+        throw new AppError(400, "VALIDATION_ERROR", "Pick feedback entries from this placement.");
+      const updated = await placements.setCompletion(
+        placementId,
+        { ...input, recordedBy: actor.id, recordedAt: now() },
+        now(),
+      );
+      if (updated === null) throw notFound();
+      await record("internship.completion.record", actor.id, ctx, {
+        targetType: "placement",
+        targetId: placementId,
+        detail: input.letterShareable ? "letter shareable" : "letter not shared",
+      });
+      return updated;
+    },
+
+    /** The intern's own letter. Not found for anyone else's placement, or when nothing may be shared yet. */
+    async myCompletionLetter(userId: string, placementId: string): Promise<CompletionLetter> {
+      const placement = await placements.findById(placementId);
+      if (placement?.userId !== userId) throw notFound();
+      const [posting, intern, supervisor] = await Promise.all([
+        postings.findById(placement.postingId),
+        users.findById(userId),
+        users.findById(placement.supervisorId),
+      ]);
+      const letter = intern === null ? null : buildLetter(placement, posting, intern, supervisor);
+      if (letter === null) throw notFound();
+      return letter;
     },
 
     // -------------------------------------------------------------- dashboards

@@ -2,6 +2,13 @@ import { randomUUID } from "node:crypto";
 import { paginate } from "../core/page.js";
 import { DuplicateSlugError } from "../modules/casestudies/casestudies.types.js";
 import type { CaseStudy, CaseStudyRepository } from "../modules/casestudies/casestudies.types.js";
+import type { ImpactEntry, ImpactEntryRepository } from "../modules/impact/impact.types.js";
+import { PARTNER_STATUSES } from "../modules/partners/partners.types.js";
+import type {
+  Partner,
+  PartnerRepository,
+  PartnerStatus,
+} from "../modules/partners/partners.types.js";
 import type { DeliveryRepositories } from "../modules/delivery/delivery.repositories.js";
 import type {
   Membership,
@@ -196,6 +203,94 @@ export function memoryDeliveryDeps(): { delivery: DeliveryRepositories } {
       caseStudies: memoryCaseStudies(),
       organisations: memoryOrganisations(),
       members: memoryMemberships(),
+      partners: memoryPartners(),
+      impactEntries: memoryImpactEntries(),
     },
+  };
+}
+
+/* ----- Sprint 10: partners and impact entries ----- */
+
+export function memoryPartners(): PartnerRepository & { all: Map<string, Partner> } {
+  const all = new Map<string, Partner>();
+  return {
+    all,
+    create(input, now) {
+      const p: Partner = {
+        ...input,
+        id: randomUUID(),
+        status: "prospect",
+        agreement: { status: "none" },
+        listPublicly: false,
+        notes: [],
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+      };
+      all.set(p.id, p);
+      return Promise.resolve(p);
+    },
+    findById: (id) => Promise.resolve(all.get(id) ?? null),
+    list(q) {
+      const needle = q.q?.trim().toLowerCase();
+      const rows = [...all.values()]
+        .filter((p) => q.status === undefined || p.status === q.status)
+        .filter((p) => q.profileType === undefined || p.profileType === q.profileType)
+        .filter((p) => q.model === undefined || p.models.includes(q.model))
+        .filter((p) => !needle || p.name.toLowerCase().includes(needle))
+        .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+      return Promise.resolve(paginate(rows, q));
+    },
+    listPublic: () =>
+      Promise.resolve(
+        [...all.values()].filter(
+          (p) => p.status === "working" && p.agreement.status === "signed" && p.listPublicly,
+        ),
+      ),
+    countByStatus() {
+      const out = Object.fromEntries(PARTNER_STATUSES.map((s) => [s, 0])) as Record<
+        PartnerStatus,
+        number
+      >;
+      for (const p of all.values()) out[p.status] += 1;
+      return Promise.resolve(out);
+    },
+    edit(id, version, edit, now) {
+      const p = all.get(id);
+      if (p?.version !== version) return Promise.resolve(null);
+      for (const [k, v] of Object.entries(edit)) {
+        if (v === null) delete (p as unknown as Record<string, unknown>)[k];
+        else if (v !== undefined) (p as unknown as Record<string, unknown>)[k] = v;
+      }
+      p.version += 1;
+      p.updatedAt = now;
+      return Promise.resolve(p);
+    },
+    addNote(id, note, now) {
+      const p = all.get(id);
+      if (p === undefined) return Promise.resolve(null);
+      p.notes.push(note);
+      p.version += 1;
+      p.updatedAt = now;
+      return Promise.resolve(p);
+    },
+    remove: (id) => Promise.resolve(all.delete(id)),
+  };
+}
+
+export function memoryImpactEntries(): ImpactEntryRepository & { rows: Map<string, ImpactEntry> } {
+  const rows = new Map<string, ImpactEntry>();
+  const sorted = (): ImpactEntry[] =>
+    [...rows.values()].sort((a, b) => b.recordedAt.getTime() - a.recordedAt.getTime());
+  return {
+    rows,
+    create(input, now) {
+      const e: ImpactEntry = { ...input, id: randomUUID(), recordedAt: now };
+      rows.set(e.id, e);
+      return Promise.resolve(e);
+    },
+    list: (q) => Promise.resolve(paginate(sorted(), q)),
+    all: (limit) => Promise.resolve(sorted().slice(0, limit)),
+    remove: (id) => Promise.resolve(rows.delete(id)),
   };
 }

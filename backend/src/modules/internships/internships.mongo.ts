@@ -148,6 +148,17 @@ const toPlacement = (d: any): Placement => ({
     visibleToIntern: f.visibleToIntern,
   })),
   outcomeSummary: d.outcomeSummary ?? undefined,
+  completion:
+    d.completion?.recordedAt === undefined || d.completion?.recordedAt === null
+      ? undefined
+      : {
+          learningOutcomes: (d.completion.learningOutcomes ?? []) as string[],
+          projectLinks: (d.completion.projectLinks ?? []) as string[],
+          letterFeedbackAt: (d.completion.letterFeedbackAt ?? []) as string[],
+          letterShareable: d.completion.letterShareable === true,
+          recordedBy: id(d.completion.recordedBy),
+          recordedAt: d.completion.recordedAt as Date,
+        },
   endedAt: d.endedAt ?? undefined,
   createdBy: id(d.createdBy),
   createdAt: d.createdAt,
@@ -521,6 +532,20 @@ export function createMongoPlacementRepository(): PlacementRepository {
             endedAt: at,
             updatedAt: at,
             ...(summary === undefined ? {} : { outcomeSummary: summary }),
+          },
+        },
+        { returnDocument: "after" },
+      ).lean();
+      return d === null ? null : toPlacement(d);
+    },
+    async setCompletion(pid, completion, now) {
+      if (!valid(pid)) return null;
+      const d = await PlacementModel.findOneAndUpdate(
+        { _id: oid(pid), status: "completed" },
+        {
+          $set: {
+            completion: { ...completion, recordedBy: oid(completion.recordedBy) },
+            updatedAt: now,
           },
         },
         { returnDocument: "after" },

@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { createStaffGuards } from "./admin.context.js";
 import type { AdminDeps } from "./admin.context.js";
+import { createImpactAdminRouter } from "./impact.routes.js";
+import { createPartnersAdminRouter } from "./partners.routes.js";
 import { createCaseStudiesAdminRouter } from "./casestudies.routes.js";
 import { createContentAdminRouter } from "./content.routes.js";
 import { createGrowthAdminRouter } from "./growth.routes.js";
@@ -30,6 +32,8 @@ export function createAdminRouter(deps: AdminDeps): Router {
   router.use(createPilotAdminRouter(deps, guards));
   router.use(createProjectsAdminRouter(deps, guards));
   router.use(createCaseStudiesAdminRouter(deps, guards));
+  router.use(createPartnersAdminRouter(deps, guards));
+  router.use(createImpactAdminRouter(deps, guards));
   router.use(createOrganisationsAdminRouter(deps, guards));
   return router;
 }
