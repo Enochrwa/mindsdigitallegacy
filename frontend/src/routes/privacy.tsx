@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHero } from "@/components/site/Layout";
+import { useLocale } from "@/lib/locale-context";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/api";
 import { ContactDetails } from "@/components/site/ContactDetails";
 import { CONTACT, MAILBOXES } from "@/lib/company";
@@ -11,6 +12,18 @@ import {
   legalSubtitle,
   registrationLine,
 } from "@/lib/legal";
+
+/** Kinyarwanda readers get a short plain summary. The legal text itself stays in English, which is the version that applies. */
+function KinyarwandaSummary() {
+  const { locale, t } = useLocale();
+  if (locale !== "rw") return null;
+  return (
+    <div lang="rw" className="rounded-md border border-border bg-muted p-4 text-sm text-foreground">
+      <p className="font-semibold">{t("privacy.summaryTitle")}</p>
+      <p className="mt-1">{t("privacy.summary", { email: MAILBOXES.privacy })}</p>
+    </div>
+  );
+}
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -31,6 +44,7 @@ export const Route = createFileRoute("/privacy")({
         text={legalSubtitle(PRIVACY_NOTICE_VERSION, LEGAL.privacy)}
       />
       <section className="container-mdl prose max-w-3xl space-y-6 py-16 text-muted-foreground">
+        <KinyarwandaSummary />
         {!isApproved(LEGAL.privacy) && (
           <p className="rounded-md border border-accent/40 bg-accent/10 p-4 text-sm text-foreground">
             This notice is a working draft written to match Rwanda&apos;s Law No. 058/2021 on the
@@ -111,6 +125,16 @@ export const Route = createFileRoute("/privacy")({
               Spam and bot protection: on sign-up, sign-in, password and contact forms we use
               Cloudflare Turnstile. Cloudflare receives technical details of your browser and
               network address to decide whether you are a person.
+            </li>
+            <li>
+              Partners: if you or your organisation work with us, we keep a contact name and email,
+              the written agreement details and our notes, to run the partnership. Only a name and a
+              short description are ever shown publicly, and only with the partner&apos;s written
+              permission. You can ask us to delete the record.
+            </li>
+            <li>
+              Language choice: if you switch the site to Kinyarwanda, your browser remembers the
+              choice on your own device. It is not sent to us.
             </li>
             <li>
               Security records: a shortened network address and the time of sign-ins and account

@@ -1,3 +1,4 @@
+import { useLocale } from "@/lib/locale-context";
 import { useEffect, useState } from "react";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -82,6 +83,7 @@ const schema = z
 type Values = z.infer<typeof schema>;
 
 function RegisterPage() {
+  const { t } = useLocale();
   const [done, setDone] = useState<{ email: string; needsGuardian: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const human = useTurnstile("register");
@@ -222,20 +224,20 @@ function RegisterPage() {
   return (
     <AuthShell
       eyebrow="Join MDL"
-      title="Create your account"
-      text="Free learning starts with a verified account."
+      title={t("register.title")}
+      text={t("register.text")}
       progress={progress}
     >
       <SocialButtons mode="signup" />
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-        <Field label="Full name" error={errors.displayName?.message}>
+        <Field label={t("register.name")} error={errors.displayName?.message}>
           <input autoComplete="name" {...register("displayName")} className={inputClass} />
         </Field>
-        <Field label="Email" error={errors.email?.message}>
+        <Field label={t("register.email")} error={errors.email?.message}>
           <input type="email" autoComplete="email" {...register("email")} className={inputClass} />
         </Field>
         <PasswordField
-          label="Password"
+          label={t("register.password")}
           autoComplete="new-password"
           meter
           value={password ?? ""}
@@ -262,7 +264,7 @@ function RegisterPage() {
             setValue("categories", next.categories, opts);
           }}
         />
-        <Field label="Age group" error={errors.ageBracket?.message}>
+        <Field label={t("register.age")} error={errors.ageBracket?.message}>
           <select defaultValue="" {...register("ageBracket")} className={inputClass}>
             <option value="">Select…</option>
             <option value="16_plus">16 or older</option>
@@ -270,7 +272,7 @@ function RegisterPage() {
           </select>
         </Field>
         {under16 && (
-          <Field label="Parent or guardian email" error={errors.guardianEmail?.message}>
+          <Field label={t("register.guardianEmail")} error={errors.guardianEmail?.message}>
             <input type="email" {...register("guardianEmail")} className={inputClass} />
             <span className="mt-1 block text-xs font-normal text-muted-foreground">
               We email them to confirm. Your account cannot be used until they do.
@@ -310,7 +312,7 @@ function RegisterPage() {
         {inviteOnly && (
           <InviteField value={invite} onChange={setInvite} full={pilot.data?.full === true} />
         )}
-        <Field label="Friend's invite code (optional)" error={errors.referralCode?.message}>
+        <Field label={t("register.referral")} error={errors.referralCode?.message}>
           <input
             autoComplete="off"
             autoCapitalize="characters"
@@ -341,7 +343,7 @@ function RegisterPage() {
         {human.widget}
         {error && <Notice kind="error">{error}</Notice>}
         <Button type="submit" variant="gold" size="lg" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? "Creating…" : "Create account"}
+          {isSubmitting ? t("register.submitting") : t("register.submit")}
         </Button>
         <p className="text-center text-sm text-muted-foreground">
           Already have an account?{" "}

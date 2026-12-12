@@ -9,6 +9,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
+import { LocaleProvider, TranslationNotice } from "@/lib/locale";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 
@@ -144,15 +145,18 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AnnouncementBanner />
-      <SiteHeader />
-      <main className="min-h-[60vh]">
-        <Outlet />
-      </main>
-      <SiteFooter />
-      <FeedbackWidget />
-      <Toaster />
+      <LocaleProvider>
+        <TranslationNotice />
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <AnnouncementBanner />
+        <SiteHeader />
+        <main className="min-h-[60vh]">
+          <Outlet />
+        </main>
+        <SiteFooter />
+        <FeedbackWidget />
+        <Toaster />
+      </LocaleProvider>
     </QueryClientProvider>
   );
 }

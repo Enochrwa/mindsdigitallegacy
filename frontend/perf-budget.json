@@ -1,6 +1,6 @@
 {
-  "_comment": "Gzip sizes in KB for the production build (.output/public). Measured 2026-11-16: largest JS chunk 110, CSS 16, total 386. Sprint 9 (2026-12-11) raised the total from 520 to 560: it added three staff screens (projects, case studies, organisations), the client review page, the group invitation and report pages, and the portfolio case studies, measured at 546.8 KB. Every route is its own chunk, so the staff screens do not load on a learner's first visit; the largest JS chunk limit (150) and the CSS limit are unchanged. Raise a limit only with a reason in the PR.",
+  "_comment": "Gzip sizes in KB for the production build (.output/public). Measured 2026-11-16: largest JS chunk 110, CSS 16, total 386. Sprint 9 (2026-12-11) raised the total from 520 to 560: it added three staff screens (projects, case studies, organisations), the client review page, the group invitation and report pages, and the portfolio case studies, measured at 546.8 KB. Every route is its own chunk, so the staff screens do not load on a learner's first visit; the largest JS chunk limit (150) and the CSS limit are unchanged. Sprint 10 (2026-12-12) raised the total from 560 to 575: it added two staff screens (partners, impact), the public partners page, the completion-record form and letter, and the Kinyarwanda switch, measured at 561.4 KB (Sprint 9 had left 0.6 KB of headroom). The new staff screens are their own lazy chunks and the largest JS chunk is still 113 KB against 150. Raise a limit only with a reason in the PR.",
   "maxJsChunkKb": 150,
   "maxCssKb": 30,
-  "maxTotalKb": 560
+  "maxTotalKb": 575
 }

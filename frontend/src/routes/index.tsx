@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/site/StatusBadge";
 import { pillars, services, sectors } from "@/lib/content";
 import { Pattern } from "@/components/brand/Pattern";
 import { previewMeta } from "@/lib/seo";
+import { useLocale } from "@/lib/locale-context";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -97,27 +98,23 @@ const tones = [
 ] as const;
 
 function Home() {
+  const { t } = useLocale();
   return (
     <>
       <section className="bg-primary text-primary-foreground">
         <div className="container-mdl grid items-center gap-12 py-14 md:py-20 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="animate-rise">
-            <p className="eyebrow">Technology, training and internships</p>
-            <h1 className="mt-5 text-4xl sm:text-5xl lg:text-[3.4rem]">
-              Empowering Digital Skills, Simplifying Your Daily Work.
-            </h1>
-            <p className="mt-6 max-w-xl text-lg text-primary-foreground/80">
-              Minds Digital Legacy is a multi-sector technology company delivering digital
-              solutions, practical training and professional development across Rwanda and beyond.
-            </p>
+            <p className="eyebrow">{t("home.eyebrow")}</p>
+            <h1 className="mt-5 text-4xl sm:text-5xl lg:text-[3.4rem]">{t("home.title")}</h1>
+            <p className="mt-6 max-w-xl text-lg text-primary-foreground/80">{t("home.lead")}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild variant="gold" size="lg">
                 <Link to="/academy">
-                  Start learning free <ArrowRight />
+                  {t("home.ctaLearn")} <ArrowRight />
                 </Link>
               </Button>
               <Button asChild variant="onDark" size="lg">
-                <Link to="/services">Request a service</Link>
+                <Link to="/services">{t("home.ctaService")}</Link>
               </Button>
             </div>
           </div>
@@ -126,7 +123,7 @@ function Home() {
       </section>
 
       <section className="container-mdl py-20">
-        <SectionTitle eyebrow="What we do" title="Four pillars, one digital partner" />
+        <SectionTitle eyebrow={t("home.whatEyebrow")} title={t("home.whatTitle")} />
         <div className="grid gap-4 md:grid-cols-6">
           {pillars.map((p, i) => (
             <Link

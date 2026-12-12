@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { footerContact } from "@/lib/company";
 import { nav } from "@/lib/content";
 import { companyName, registrationLine } from "@/lib/legal";
+import { LanguageSwitch } from "@/lib/locale";
+import { useLocale, useNavLabel } from "@/lib/locale-context";
 import { useSession, useSignOut } from "@/lib/session";
 
 export function Logo({ onDark = false }: { onDark?: boolean }) {
@@ -98,6 +100,7 @@ function SignOutButton({ onDone }: { onDone: () => void }) {
 }
 
 export function SiteHeader() {
+  const label = useNavLabel();
   const [open, setOpen] = useState(false);
   const session = useSession();
   const menuId = useId();
@@ -130,14 +133,15 @@ export function SiteHeader() {
                   "text-primary font-semibold underline decoration-accent decoration-2 underline-offset-[10px]",
               }}
             >
-              {n.label}
+              {label(n.to, n.label)}
             </Link>
           ))}
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
+          <LanguageSwitch />
           <AccountLink />
           <Button asChild variant="gold">
-            <Link to="/contact">Contact us</Link>
+            <Link to="/contact">{label("/contact", "Contact us")}</Link>
           </Button>
         </div>
         <button
@@ -166,9 +170,10 @@ export function SiteHeader() {
               onClick={() => setOpen(false)}
               className="rounded-md px-3 py-2 font-medium hover:bg-muted"
             >
-              {n.label}
+              {label(n.to, n.label)}
             </Link>
           ))}
+          <LanguageSwitch className="px-3 py-2" />
           <AccountLink inMenu onClick={() => setOpen(false)} />
           {session.status === "authenticated" && <SignOutButton onDone={() => setOpen(false)} />}
         </nav>
@@ -178,6 +183,7 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
+  const label = useNavLabel();
   return (
     <footer className="print:hidden bg-primary text-primary-foreground">
       <div className="zigzag-edge rotate-180 text-primary" aria-hidden="true" />
@@ -194,7 +200,7 @@ export function SiteFooter() {
             {nav.slice(0, 4).map((n) => (
               <li key={n.to}>
                 <Link to={n.to} className="hover:text-accent">
-                  {n.label}
+                  {label(n.to, n.label)}
                 </Link>
               </li>
             ))}
@@ -206,7 +212,7 @@ export function SiteFooter() {
             {nav.slice(4).map((n) => (
               <li key={n.to}>
                 <Link to={n.to} className="hover:text-accent">
-                  {n.label}
+                  {label(n.to, n.label)}
                 </Link>
               </li>
             ))}

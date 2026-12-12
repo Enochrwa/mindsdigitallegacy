@@ -1,3 +1,4 @@
+import { useLocale } from "@/lib/locale-context";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/courses/")({
 });
 
 function CataloguePage() {
+  const { t } = useLocale();
   const [category, setCategory] = useState<string>("");
   const [level, setLevel] = useState<Level | "">("");
   const query = useQuery({
@@ -58,9 +60,9 @@ function CataloguePage() {
   return (
     <>
       <PageHero
-        eyebrow="MDL Digital Academy"
-        title="Courses"
-        text="Start with the basics or pick up a new skill. Read at your own pace, on any phone."
+        eyebrow={t("courses.eyebrow")}
+        title={t("courses.title")}
+        text={t("courses.text")}
       />
       <section className="container-mdl py-12">
         {start ? (
@@ -84,13 +86,13 @@ function CataloguePage() {
         ) : null}
         <div className="mb-8 flex flex-wrap gap-4">
           <label className="text-sm">
-            <span className="mr-2 font-medium">Topic</span>
+            <span className="mr-2 font-medium">{t("courses.topic")}</span>
             <select
               className={select}
               value={category}
               onChange={(e) => setCategory(e.target.value)}
             >
-              <option value="">All topics</option>
+              <option value="">{t("courses.allTopics")}</option>
               {query.data?.categories.map((c) => (
                 <option key={c.slug} value={c.slug}>
                   {c.name}
@@ -99,13 +101,13 @@ function CataloguePage() {
             </select>
           </label>
           <label className="text-sm">
-            <span className="mr-2 font-medium">Level</span>
+            <span className="mr-2 font-medium">{t("courses.level")}</span>
             <select
               className={select}
               value={level}
               onChange={(e) => setLevel(e.target.value as Level | "")}
             >
-              <option value="">All levels</option>
+              <option value="">{t("courses.allLevels")}</option>
               {(Object.keys(LEVEL_LABEL) as Level[]).map((l) => (
                 <option key={l} value={l}>
                   {LEVEL_LABEL[l]}
@@ -116,7 +118,7 @@ function CataloguePage() {
         </div>
         {query.isPending ? (
           <p role="status" className="text-muted-foreground">
-            Loading courses…
+            {t("courses.loading")}
           </p>
         ) : null}
         {query.isError ? (
@@ -125,9 +127,7 @@ function CataloguePage() {
           </p>
         ) : null}
         {query.data && query.data.courses.length === 0 ? (
-          <p className="text-muted-foreground">
-            No courses match these filters yet. More are on the way.
-          </p>
+          <p className="text-muted-foreground">{t("courses.empty")}</p>
         ) : null}
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {query.data?.courses.map((c) => (
