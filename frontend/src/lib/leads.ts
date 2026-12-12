@@ -7,7 +7,8 @@ import { sectors } from "./content";
  * so this is the one place that translates form fields into the exact payload.
  */
 
-export type FormKey = "contact" | "academy" | "internships" | "services" | "careers" | "corporate";
+export type FormKey =
+  "contact" | "academy" | "internships" | "services" | "careers" | "corporate" | "partner";
 export type Values = Record<string, string | undefined>;
 
 /** Forms whose lead kind records age (guardian rule for applicants under 16). */
@@ -21,6 +22,7 @@ export const FIELD_LIMITS: Record<FormKey, Record<string, number>> = {
   services: { organization: 120, currentProcess: 1000, details: 2000 },
   careers: { portfolio: 150, about: 1700 },
   corporate: { organization: 120, participants: 30, details: 1700 },
+  partner: { organization: 120, offer: 800, details: 1000 },
 };
 
 /**
@@ -128,6 +130,21 @@ export function toLeadPayload(form: FormKey, s: Submission): Record<string, unkn
           [
             ["Training area", v["topic"]],
             ["Participants", v["participants"]],
+          ],
+          v["details"],
+        ),
+      });
+    case "partner":
+      // Same lead kind as a corporate request: staff turn it into a partner record in the admin console.
+      return omitEmpty({
+        kind: "partner_inquiry",
+        ...common,
+        organization: clean(v["organization"]),
+        partnerType: clean(v["profile"]),
+        message: compose(
+          [
+            ["Way of working together", v["model"]],
+            ["What we could offer", v["offer"]],
           ],
           v["details"],
         ),

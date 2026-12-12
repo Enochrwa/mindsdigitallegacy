@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/site/Layout";
 import { authHead } from "@/components/auth/helpers";
 import { KEYS, PLACEMENT_STATUS_LABEL, dateText, internshipsApi } from "@/lib/internships";
+import { CompletionForm } from "@/components/internships/CompletionForm";
 import type { SupervisorPlacement } from "@/lib/internships";
 import { useSession } from "@/lib/session";
 
@@ -89,6 +90,7 @@ function SupervisorPage() {
     if (session.status === "anonymous") void navigate({ to: "/login", replace: true });
   }, [session.status, navigate]);
 
+  const client = useQueryClient();
   const isSupervisor =
     session.status === "authenticated" && session.user.roles.includes("supervisor");
   const query = useQuery({
@@ -173,6 +175,17 @@ function SupervisorPage() {
                 </ul>
               )}
               {p.status === "active" && <FeedbackForm placement={p} />}
+              {p.status === "completed" && (
+                <CompletionForm
+                  feedback={p.feedback}
+                  completion={p.completion}
+                  save={async (input) => {
+                    const r = await internshipsApi.saveCompletion(p.id, input);
+                    if (r.ok) await client.invalidateQueries({ queryKey: KEYS.supervisor });
+                    return r.ok;
+                  }}
+                />
+              )}
             </article>
           ))}
         </div>

@@ -177,12 +177,16 @@ describe("toLeadPayload", () => {
       department: "d",
       duration: "1 month",
       motivation: "mm",
+      profile: "Employer or company",
+      model: "Technical partner",
+      offer: "Hosting credits",
     };
     for (const form of [
       "contact",
       "careers",
       "services",
       "corporate",
+      "partner",
       "academy",
       "internships",
     ] as const) {

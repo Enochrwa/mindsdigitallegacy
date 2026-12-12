@@ -493,6 +493,11 @@ export function exportUrl(kind: ExportKind, filters: Record<string, QueryValue> 
   return `${BASE_URL}/api/v1/admin/${path}${qs(allowed)}`;
 }
 
+/** CSV of the impact figures, each with its source and whether it is measured or staff-entered. */
+export function impactExportUrl(): string {
+  return `${BASE_URL}/api/v1/admin/impact/export.csv`;
+}
+
 /** CSV of internship applications (needs the export and internship permissions; audited by the server). */
 export function internshipExportUrl(filters: Record<string, QueryValue> = {}): string {
   return `${BASE_URL}/api/v1/admin/internships/applications/export.csv${qs(filters)}`;

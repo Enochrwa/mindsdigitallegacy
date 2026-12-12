@@ -211,6 +211,11 @@ export function SiteFooter() {
               </li>
             ))}
             <li>
+              <Link to="/partners" className="hover:text-accent">
+                Partner with us
+              </Link>
+            </li>
+            <li>
               <Link to="/contact" className="hover:text-accent">
                 Contact
               </Link>

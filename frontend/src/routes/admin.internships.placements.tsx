@@ -26,6 +26,7 @@ import {
 import { adminApi, formatDate, useAdminAction, useAdminQuery } from "@/lib/admin";
 import type { Page } from "@/lib/admin";
 import { PLACEMENT_STATUS_LABEL, averageRating } from "@/lib/internships";
+import { CompletionForm } from "@/components/internships/CompletionForm";
 import type { AdminPlacement, AdminPosting, SupervisorRow } from "@/lib/internships";
 
 export const Route = createFileRoute("/admin/internships/placements")({
@@ -156,6 +157,7 @@ function ReassignDialog({
 
 function PlacementsPage() {
   const canPlace = useCan("internships:place");
+  const { run } = useAdminAction();
   const [status, setStatus] = useState("active");
   const [page, setPage] = useState(1);
   const [ending, setEnding] = useState<AdminPlacement | null>(null);
@@ -312,6 +314,22 @@ function PlacementsPage() {
                       </li>
                     ))}
                   </ul>
+                )}
+                {viewing.status === "completed" && canPlace && (
+                  <CompletionForm
+                    key={`${viewing.id}-${viewing.completion?.recordedAt ?? "none"}`}
+                    feedback={viewing.feedback}
+                    completion={viewing.completion}
+                    save={async (input) => {
+                      const r = await run(
+                        () =>
+                          adminApi.put(`/internships/placements/${viewing.id}/completion`, input),
+                        { refresh: ["/internships"] },
+                      );
+                      if (r.ok) setViewing(null);
+                      return r.ok;
+                    }}
+                  />
                 )}
               </div>
             </>

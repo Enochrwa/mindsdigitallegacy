@@ -136,3 +136,27 @@ describe("staff helpers", () => {
     expect(capacityHint(2, 6, 3)).toBeNull();
   });
 });
+
+import { completionProblems } from "./internships";
+
+describe("completion form helpers (M3)", () => {
+  it("needs an outcome and https links only", () => {
+    expect(completionProblems({ outcomes: [], links: [] })).toHaveLength(1);
+    expect(
+      completionProblems({ outcomes: ["Wrote tests"], links: ["https://github.com/x/y"] }),
+    ).toEqual([]);
+    expect(
+      completionProblems({ outcomes: ["Wrote tests"], links: ["http://x.example"] }),
+    ).toHaveLength(1);
+    expect(
+      completionProblems({ outcomes: ["Wrote tests"], links: ["javascript:alert(1)"] }),
+    ).toHaveLength(1);
+    expect(completionProblems({ outcomes: ["ab"], links: [] })).toHaveLength(1);
+    expect(
+      completionProblems({
+        outcomes: Array(9).fill("Did a thing"),
+        links: Array(6).fill("https://a.rw"),
+      }),
+    ).toHaveLength(2);
+  });
+});

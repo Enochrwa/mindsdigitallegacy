@@ -24,6 +24,7 @@ import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LearningRouteImport } from './routes/learning'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OrganisationRouteImport } from './routes/organisation'
+import { Route as PartnersRouteImport } from './routes/partners'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
@@ -45,7 +46,9 @@ import { Route as AdminCaseStudiesRouteImport } from './routes/admin.case-studie
 import { Route as AdminCertificatesRouteImport } from './routes/admin.certificates'
 import { Route as AdminEnrolmentsRouteImport } from './routes/admin.enrolments'
 import { Route as AdminFeedbackRouteImport } from './routes/admin.feedback'
+import { Route as AdminImpactRouteImport } from './routes/admin.impact'
 import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
+import { Route as AdminPartnersRouteImport } from './routes/admin.partners'
 import { Route as AdminPilotRouteImport } from './routes/admin.pilot'
 import { Route as AdminReferralsRouteImport } from './routes/admin.referrals'
 import { Route as AdminSecurityRouteImport } from './routes/admin.security'
@@ -148,6 +151,11 @@ const LoginRoute = LoginRouteImport.update({
 const OrganisationRoute = OrganisationRouteImport.update({
   id: '/organisation',
   path: '/organisation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartnersRoute = PartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PortfolioRoute = PortfolioRouteImport.update({
@@ -255,9 +263,19 @@ const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
   path: '/feedback',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminImpactRoute = AdminImpactRouteImport.update({
+  id: '/impact',
+  path: '/impact',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminLeadsRoute = AdminLeadsRouteImport.update({
   id: '/leads',
   path: '/leads',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPartnersRoute = AdminPartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminPilotRoute = AdminPilotRouteImport.update({
@@ -420,6 +438,7 @@ export interface FileRoutesByFullPath {
   '/learning': typeof LearningRoute
   '/login': typeof LoginRoute
   '/organisation': typeof OrganisationRouteWithChildren
+  '/partners': typeof PartnersRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
@@ -440,7 +459,9 @@ export interface FileRoutesByFullPath {
   '/admin/certificates': typeof AdminCertificatesRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
+  '/admin/impact': typeof AdminImpactRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/admin/partners': typeof AdminPartnersRoute
   '/admin/pilot': typeof AdminPilotRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/security': typeof AdminSecurityRoute
@@ -486,6 +507,7 @@ export interface FileRoutesByTo {
   '/learning': typeof LearningRoute
   '/login': typeof LoginRoute
   '/organisation': typeof OrganisationRouteWithChildren
+  '/partners': typeof PartnersRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
@@ -506,7 +528,9 @@ export interface FileRoutesByTo {
   '/admin/certificates': typeof AdminCertificatesRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
+  '/admin/impact': typeof AdminImpactRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/admin/partners': typeof AdminPartnersRoute
   '/admin/pilot': typeof AdminPilotRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/security': typeof AdminSecurityRoute
@@ -554,6 +578,7 @@ export interface FileRoutesById {
   '/learning': typeof LearningRoute
   '/login': typeof LoginRoute
   '/organisation': typeof OrganisationRouteWithChildren
+  '/partners': typeof PartnersRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
@@ -574,7 +599,9 @@ export interface FileRoutesById {
   '/admin/certificates': typeof AdminCertificatesRoute
   '/admin/enrolments': typeof AdminEnrolmentsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
+  '/admin/impact': typeof AdminImpactRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/admin/partners': typeof AdminPartnersRoute
   '/admin/pilot': typeof AdminPilotRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/security': typeof AdminSecurityRoute
@@ -623,6 +650,7 @@ export interface FileRouteTypes {
     | '/learning'
     | '/login'
     | '/organisation'
+    | '/partners'
     | '/portfolio'
     | '/privacy'
     | '/register'
@@ -643,7 +671,9 @@ export interface FileRouteTypes {
     | '/admin/certificates'
     | '/admin/enrolments'
     | '/admin/feedback'
+    | '/admin/impact'
     | '/admin/leads'
+    | '/admin/partners'
     | '/admin/pilot'
     | '/admin/referrals'
     | '/admin/security'
@@ -689,6 +719,7 @@ export interface FileRouteTypes {
     | '/learning'
     | '/login'
     | '/organisation'
+    | '/partners'
     | '/portfolio'
     | '/privacy'
     | '/register'
@@ -709,7 +740,9 @@ export interface FileRouteTypes {
     | '/admin/certificates'
     | '/admin/enrolments'
     | '/admin/feedback'
+    | '/admin/impact'
     | '/admin/leads'
+    | '/admin/partners'
     | '/admin/pilot'
     | '/admin/referrals'
     | '/admin/security'
@@ -756,6 +789,7 @@ export interface FileRouteTypes {
     | '/learning'
     | '/login'
     | '/organisation'
+    | '/partners'
     | '/portfolio'
     | '/privacy'
     | '/register'
@@ -776,7 +810,9 @@ export interface FileRouteTypes {
     | '/admin/certificates'
     | '/admin/enrolments'
     | '/admin/feedback'
+    | '/admin/impact'
     | '/admin/leads'
+    | '/admin/partners'
     | '/admin/pilot'
     | '/admin/referrals'
     | '/admin/security'
@@ -824,6 +860,7 @@ export interface RootRouteChildren {
   LearningRoute: typeof LearningRoute
   LoginRoute: typeof LoginRoute
   OrganisationRoute: typeof OrganisationRouteWithChildren
+  PartnersRoute: typeof PartnersRoute
   PortfolioRoute: typeof PortfolioRoute
   PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
@@ -956,6 +993,13 @@ declare module '@tanstack/react-router' {
       path: '/organisation'
       fullPath: '/organisation'
       preLoaderRoute: typeof OrganisationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partners': {
+      id: '/partners'
+      path: '/partners'
+      fullPath: '/partners'
+      preLoaderRoute: typeof PartnersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/portfolio': {
@@ -1105,11 +1149,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminFeedbackRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/impact': {
+      id: '/admin/impact'
+      path: '/impact'
+      fullPath: '/admin/impact'
+      preLoaderRoute: typeof AdminImpactRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/leads': {
       id: '/admin/leads'
       path: '/leads'
       fullPath: '/admin/leads'
       preLoaderRoute: typeof AdminLeadsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/partners': {
+      id: '/admin/partners'
+      path: '/partners'
+      fullPath: '/admin/partners'
+      preLoaderRoute: typeof AdminPartnersRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/pilot': {
@@ -1318,7 +1376,9 @@ interface AdminRouteChildren {
   AdminCertificatesRoute: typeof AdminCertificatesRoute
   AdminEnrolmentsRoute: typeof AdminEnrolmentsRoute
   AdminFeedbackRoute: typeof AdminFeedbackRoute
+  AdminImpactRoute: typeof AdminImpactRoute
   AdminLeadsRoute: typeof AdminLeadsRoute
+  AdminPartnersRoute: typeof AdminPartnersRoute
   AdminPilotRoute: typeof AdminPilotRoute
   AdminReferralsRoute: typeof AdminReferralsRoute
   AdminSecurityRoute: typeof AdminSecurityRoute
@@ -1345,7 +1405,9 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCertificatesRoute: AdminCertificatesRoute,
   AdminEnrolmentsRoute: AdminEnrolmentsRoute,
   AdminFeedbackRoute: AdminFeedbackRoute,
+  AdminImpactRoute: AdminImpactRoute,
   AdminLeadsRoute: AdminLeadsRoute,
+  AdminPartnersRoute: AdminPartnersRoute,
   AdminPilotRoute: AdminPilotRoute,
   AdminReferralsRoute: AdminReferralsRoute,
   AdminSecurityRoute: AdminSecurityRoute,
@@ -1395,6 +1457,7 @@ const rootRouteChildren: RootRouteChildren = {
   LearningRoute: LearningRoute,
   LoginRoute: LoginRoute,
   OrganisationRoute: OrganisationRouteWithChildren,
+  PartnersRoute: PartnersRoute,
   PortfolioRoute: PortfolioRoute,
   PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,

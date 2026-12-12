@@ -1,3 +1,4 @@
+import { LetterButton } from "@/components/internships/LetterDialog";
 import { PLACEMENT_STATUS_LABEL, averageRating, dateText } from "@/lib/internships";
 import type { ApplicantPlacement } from "@/lib/internships";
 
@@ -50,6 +51,7 @@ export function PlacementCard({ placement: p }: { placement: ApplicantPlacement 
           </ul>
         </div>
       )}
+      {p.letterReady && <LetterButton placementId={p.id} />}
     </article>
   );
 }

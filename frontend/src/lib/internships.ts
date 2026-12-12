@@ -205,7 +205,47 @@ export interface ApplicantPlacement {
   endsOn: string;
   status: string;
   outcomeSummary?: string;
+  /** True once the supervisor or staff made the completion letter available. */
+  letterReady: boolean;
   feedback: { at: string; text: string; rating?: number }[];
+}
+
+/** What the supervisor or staff record when a placement ends as completed (Sprint 10, M3). */
+export interface CompletionRecord {
+  learningOutcomes: string[];
+  projectLinks: string[];
+  letterFeedbackAt: string[];
+  letterShareable: boolean;
+  recordedAt: string;
+}
+
+export interface CompletionLetter {
+  internName: string;
+  roleTitle: string;
+  department: string;
+  startsOn: string;
+  endsOn: string;
+  learningOutcomes: string[];
+  projectLinks: string[];
+  supervisorComments: string[];
+  statement: string;
+  disclaimer: string;
+  supervisorName: string | null;
+}
+
+export type CompletionInput = Omit<CompletionRecord, "recordedAt">;
+
+/** Problems with a completion form, in plain words. Empty means it can be sent. */
+export function completionProblems(input: { outcomes: string[]; links: string[] }): string[] {
+  const out: string[] = [];
+  if (input.outcomes.length === 0) out.push("Add at least one thing the intern learned or did.");
+  if (input.outcomes.length > 8) out.push("Keep it to 8 learning outcomes.");
+  if (input.outcomes.some((o) => o.length < 3 || o.length > 200))
+    out.push("Each learning outcome needs 3 to 200 characters.");
+  if (input.links.length > 5) out.push("Keep it to 5 project links.");
+  if (input.links.some((l) => !/^https:\/\/[^\s/]+\S*$/.test(l) || l.length > 300))
+    out.push("Each project link must start with https://.");
+  return out;
 }
 
 export interface SupervisorPlacement {
@@ -215,6 +255,7 @@ export interface SupervisorPlacement {
   startsOn: string;
   endsOn: string;
   status: string;
+  completion: CompletionRecord | null;
   feedback: { at: string; text: string; rating?: number; visibleToIntern: boolean }[];
 }
 
@@ -519,6 +560,17 @@ export const internshipsApi = {
   myPlacements: () => request<{ items: ApplicantPlacement[] }>("GET", "/internships/placements/me"),
   supervisorPlacements: () =>
     request<{ items: SupervisorPlacement[] }>("GET", "/supervisor/placements"),
+  saveCompletion: (id: string, input: CompletionInput) =>
+    request<{ placement: SupervisorPlacement | null }>(
+      "PUT",
+      `/supervisor/placements/${encodeURIComponent(id)}/completion`,
+      input,
+    ),
+  myLetter: (id: string) =>
+    request<{ letter: CompletionLetter }>(
+      "GET",
+      `/internships/placements/${encodeURIComponent(id)}/completion-letter`,
+    ),
   addFeedback: (id: string, input: { text: string; rating?: number; visibleToIntern: boolean }) =>
     request<{ placement: SupervisorPlacement | null }>(
       "POST",
@@ -788,6 +840,7 @@ export interface AdminPlacement {
   status: "active" | "completed" | "ended_early" | "cancelled";
   feedback: { at: string; by: string; text: string; rating?: number; visibleToIntern: boolean }[];
   outcomeSummary?: string;
+  completion: CompletionRecord | null;
   endedAt?: string;
 }
 
